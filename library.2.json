@@ -1,5 +1,5 @@
 {
- "set": "f5607ddeea2e83fd",
+ "set": "c343d85d278dfd1c",
  "part": 2,
  "assets": [
   {
@@ -77870,17 +77870,27 @@
     "strength": 0
    },
    "defense": 1,
-   "effects": [],
+   "effects": [
+    {
+     "id": "5rqjf8y",
+     "type": "roll",
+     "mult": 2,
+     "time": 10,
+     "cool": 10,
+     "animByBody": {},
+     "lastFit": "default"
+    }
+   ],
    "categories": [
     "T1",
     "Hat",
     "Furry"
    ],
    "ignoreHideIfHat": false,
-   "value": 8,
-   "rank": "common",
-   "savedAt": 1795897610110,
-   "editedFrom": 1795831344182
+   "value": 12,
+   "rank": "rare",
+   "savedAt": 1795904028445,
+   "editedFrom": 1795897610110
   },
   {
    "id": "hdvsyng",
