@@ -1,4 +1,5 @@
 import {
+  animActorParts,
   rankRollWeight,
   rankWeightedIndex,
   pickRankWeighted,
@@ -19584,5 +19585,22 @@ describe("throwables are not blown up on pedestals (11-28)", () => {
     expect(groundItemScale(cap / 2, nade, 20)).toBeCloseTo(cap / 2);
     expect(groundItemScale(cap * 3, shirt, 20)).toBeCloseTo(cap * 3);
     expect(groundItemScale(0.7, null, 20)).toBe(0.7);
+  });
+});
+
+// Blake 2026-11-28: the opening's blanket distorted on Robert — the "3" on Dale Undies is a text piece
+// with a 135-wide box round a ~15-wide digit, and the blanket's body outline used the whole box.
+describe("the blanket's body outline counts a text piece only where it paints (11-28)", () => {
+  test("a one-digit text piece in a wide box spans its glyph, not the box", () => {
+    const three = { kind: "text", text: "3", x: 62, y: 170, w: 135, h: 22 };
+    const [part] = animActorParts([three], { x: 100, y: 170 });
+    const xs = part.pts.map((q) => q[0]);
+    const spanCells = Math.max(...xs) - Math.min(...xs);
+    const glyph = textPieceBox(three);
+    expect(glyph.w).toBeLessThan(20);
+    expect(spanCells).toBeCloseTo((glyph.w / 200) * (7 * 200 / 260), 5); // PLAYER_RENDER_W_CELLS over W
+    const rect = { kind: "rect", x: 62, y: 170, w: 135, h: 22 };
+    const [whole] = animActorParts([rect], { x: 100, y: 170 });
+    expect(Math.max(...whole.pts.map((q) => q[0])) - Math.min(...whole.pts.map((q) => q[0]))).toBeGreaterThan(spanCells * 6);
   });
 });

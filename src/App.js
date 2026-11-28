@@ -9955,7 +9955,11 @@ export const animActorParts = (posed, hip) => {
     if (!p || p.isCutter || p.isHitbox || p.isMuzzle || !(p.w > 0) || !(p.h > 0)) continue;
     const [fx, fy] = pieceOriginFrac(p), ox = p.x + fx * p.w, oy = p.y + fy * p.h, mir = !!p._m;
     const r = ((mir && p.mirrorTwist === false ? -(p.rot || 0) : (p.rot || 0)) * Math.PI) / 180, c = Math.cos(r), sn = Math.sin(r);
-    const pts = [[p.x, p.y], [p.x + p.w, p.y], [p.x + p.w, p.y + p.h], [p.x, p.y + p.h]].map(([x, y]) => {
+    // A TEXT piece counts only where its glyphs paint (textPieceBox), not its whole box (Blake,
+    // 2026-11-28: the "3" on Dale Undies is a 135-wide box round a ~15-wide digit, wider than the
+    // body, and the opening's blanket wrapped that box and came out distorted).
+    const b = p.kind === "text" ? textPieceBox(p) : p;
+    const pts = [[b.x, b.y], [b.x + b.w, b.y], [b.x + b.w, b.y + b.h], [b.x, b.y + b.h]].map(([x, y]) => {
       const dx = x - ox, dy = y - oy, rx = (dx * c - dy * sn) * (mir ? -1 : 1), ry = dx * sn + dy * c;
       return [((ox + rx - hip.x) / W) * PLAYER_RENDER_W_CELLS, ((oy + ry - hip.y) / H) * PLAYER_H_CELLS];
     });
