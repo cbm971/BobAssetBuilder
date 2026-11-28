@@ -19335,3 +19335,36 @@ describe("the Unlocks Enemies tab lists only who a run can deal (Blake, 2026-11-
     expect(gameKillableIds(assets, null).size).toBe(0);
   });
 });
+
+describe("Winged Shoes (wngshoe) structural invariants and 5-second flight", () => {
+  test("ships fitted to BoB and Bobbett across all five poses with zero editorReachIssues", () => {
+    const lib = require("./libraryFiles").readLibraryFile(require("path").join(__dirname, "../asset-data/library.json"));
+    const eq = lib.assets.find((a) => a && a.id === "wngshoe");
+    expect(eq).toBeDefined();
+    expect(eq.type).toBe("equipment");
+    expect(eq.slot).toBe("shoes");
+    expect(eq.confirmedFits).toEqual(expect.arrayContaining(["telfv37", "oipvf3l"]));
+    for (const fit of ["default", "telfv37", "oipvf3l"]) {
+      expect(eq.variants && eq.variants[fit]).toBeDefined();
+      expect(eq.variants[fit].angles).toBeUndefined();
+      for (const ang of ["front", "back", "side", "up", "crouch"]) {
+        expect(Array.isArray(eq.variants[fit][ang])).toBe(true);
+        expect(eq.variants[fit][ang].length).toBeGreaterThanOrEqual(4);
+        expect(eq.variants[fit][ang].length).toBeLessThanOrEqual(8);
+      }
+    }
+    expect(editorReachIssues(eq)).toEqual([]);
+    expect(equipKindTags(lib.assets).has("speed")).toBe(false);
+  });
+  test("a 5-second fly effect flies for 300 60fps-frames and stops once the budget is spent", () => {
+    const eff = { type: "fly", lift: 8, control: 1, time: 5 };
+    expect(flyFramesLeft(eff, 0)).toBe(300);
+    expect(flyFramesLeft(eff, 299)).toBe(1);
+    expect(flyFramesLeft(eff, 300)).toBe(0);
+    const takeOff = flyKeys({ up: true, down: false }, false, false, false, false);
+    const climb = flyKeys({ up: true, down: false }, false, true, false, false);
+    expect(flyState(eff, takeOff, false, false, false, 0, 30)).toMatchObject({ active: true, control: 1 });
+    expect(flyState(eff, climb, false, false, true, 299, 30)).toMatchObject({ active: true });
+    expect(flyState(eff, climb, false, false, true, 300, 30)).toBeNull();
+  });
+});

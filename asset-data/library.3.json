@@ -1,5 +1,5 @@
 {
- "set": "641f1714f8d23245",
+ "set": "564cfe384431b07d",
  "part": 3,
  "assets": [
   {
@@ -129598,6 +129598,2394 @@
     "oipvf3l"
    ],
    "savedAt": 1795885812221
+  },
+  {
+   "id": "wngshoe",
+   "name": "Winged Shoes",
+   "type": "equipment",
+   "slot": "shoes",
+   "guideId": "telfv37",
+   "angles": {
+    "front": [
+     {
+      "id": "wsaf0",
+      "kind": "stadium",
+      "x": 44,
+      "y": 243,
+      "w": 22,
+      "h": 6.5,
+      "color": "#efe9dc",
+      "mirror": true,
+      "fx": {
+       "opacity": 1,
+       "glow": 0,
+       "glowColor": "#ffd76b",
+       "bright": 1
+      },
+      "rot": 14,
+      "outline": true,
+      "outlineColor": "#1d1b1b",
+      "limb": "leg"
+     },
+     {
+      "id": "wsaf1",
+      "kind": "stadium",
+      "x": 41,
+      "y": 238,
+      "w": 25,
+      "h": 7,
+      "color": "#efe9dc",
+      "mirror": true,
+      "fx": {
+       "opacity": 1,
+       "glow": 0,
+       "glowColor": "#ffd76b",
+       "bright": 1
+      },
+      "rot": 26,
+      "outline": true,
+      "outlineColor": "#1d1b1b",
+      "limb": "leg"
+     },
+     {
+      "id": "wsaf2",
+      "kind": "stadium",
+      "x": 39,
+      "y": 232,
+      "w": 28,
+      "h": 7.5,
+      "color": "#efe9dc",
+      "mirror": true,
+      "fx": {
+       "opacity": 1,
+       "glow": 0,
+       "glowColor": "#ffd76b",
+       "bright": 1
+      },
+      "rot": 38,
+      "outline": true,
+      "outlineColor": "#1d1b1b",
+      "limb": "leg"
+     },
+     {
+      "id": "wsaf3",
+      "kind": "roundrect",
+      "x": 58.5,
+      "y": 253,
+      "w": 41,
+      "h": 9,
+      "color": "#1d1b1b",
+      "mirror": true,
+      "fx": {
+       "opacity": 1,
+       "glow": 0,
+       "glowColor": "#ffd76b",
+       "bright": 1
+      },
+      "limb": "leg"
+     },
+     {
+      "id": "wsaf4",
+      "kind": "roundrect",
+      "x": 59,
+      "y": 240,
+      "w": 39.5,
+      "h": 16,
+      "color": "#c8a23c",
+      "mirror": true,
+      "fx": {
+       "opacity": 1,
+       "glow": 0,
+       "glowColor": "#ffd76b",
+       "bright": 1
+      },
+      "outline": true,
+      "outlineColor": "#1d1b1b",
+      "limb": "leg"
+     },
+     {
+      "id": "wsaf5",
+      "kind": "roundrect",
+      "x": 68,
+      "y": 237,
+      "w": 26,
+      "h": 6,
+      "color": "#efe9dc",
+      "mirror": true,
+      "fx": {
+       "opacity": 1,
+       "glow": 0,
+       "glowColor": "#ffd76b",
+       "bright": 1
+      },
+      "outline": true,
+      "outlineColor": "#1d1b1b",
+      "limb": "leg"
+     }
+    ],
+    "back": [
+     {
+      "id": "wsab0",
+      "kind": "stadium",
+      "x": 44,
+      "y": 243,
+      "w": 22,
+      "h": 6.5,
+      "color": "#efe9dc",
+      "mirror": true,
+      "fx": {
+       "opacity": 1,
+       "glow": 0,
+       "glowColor": "#ffd76b",
+       "bright": 1
+      },
+      "rot": 14,
+      "outline": true,
+      "outlineColor": "#1d1b1b",
+      "limb": "leg"
+     },
+     {
+      "id": "wsab1",
+      "kind": "stadium",
+      "x": 41,
+      "y": 238,
+      "w": 25,
+      "h": 7,
+      "color": "#efe9dc",
+      "mirror": true,
+      "fx": {
+       "opacity": 1,
+       "glow": 0,
+       "glowColor": "#ffd76b",
+       "bright": 1
+      },
+      "rot": 26,
+      "outline": true,
+      "outlineColor": "#1d1b1b",
+      "limb": "leg"
+     },
+     {
+      "id": "wsab2",
+      "kind": "stadium",
+      "x": 39,
+      "y": 232,
+      "w": 28,
+      "h": 7.5,
+      "color": "#efe9dc",
+      "mirror": true,
+      "fx": {
+       "opacity": 1,
+       "glow": 0,
+       "glowColor": "#ffd76b",
+       "bright": 1
+      },
+      "rot": 38,
+      "outline": true,
+      "outlineColor": "#1d1b1b",
+      "limb": "leg"
+     },
+     {
+      "id": "wsab3",
+      "kind": "roundrect",
+      "x": 58.5,
+      "y": 253,
+      "w": 41,
+      "h": 9,
+      "color": "#1d1b1b",
+      "mirror": true,
+      "fx": {
+       "opacity": 1,
+       "glow": 0,
+       "glowColor": "#ffd76b",
+       "bright": 1
+      },
+      "limb": "leg"
+     },
+     {
+      "id": "wsab4",
+      "kind": "roundrect",
+      "x": 59,
+      "y": 240,
+      "w": 39.5,
+      "h": 16,
+      "color": "#c8a23c",
+      "mirror": true,
+      "fx": {
+       "opacity": 1,
+       "glow": 0,
+       "glowColor": "#ffd76b",
+       "bright": 1
+      },
+      "outline": true,
+      "outlineColor": "#1d1b1b",
+      "limb": "leg"
+     },
+     {
+      "id": "wsab5",
+      "kind": "rect",
+      "x": 74,
+      "y": 241,
+      "w": 14,
+      "h": 8,
+      "color": "#efe9dc",
+      "mirror": true,
+      "fx": {
+       "opacity": 1,
+       "glow": 0,
+       "glowColor": "#ffd76b",
+       "bright": 1
+      },
+      "limb": "leg"
+     }
+    ],
+    "side": [
+     {
+      "id": "wsas0",
+      "kind": "stadium",
+      "x": 56,
+      "y": 242,
+      "w": 27,
+      "h": 7,
+      "color": "#efe9dc",
+      "mirror": false,
+      "fx": {
+       "opacity": 1,
+       "glow": 0,
+       "glowColor": "#ffd76b",
+       "bright": 1
+      },
+      "rot": 12,
+      "outline": true,
+      "outlineColor": "#1d1b1b",
+      "limb": "leg"
+     },
+     {
+      "id": "wsas1",
+      "kind": "stadium",
+      "x": 52,
+      "y": 236.5,
+      "w": 31,
+      "h": 7.5,
+      "color": "#efe9dc",
+      "mirror": false,
+      "fx": {
+       "opacity": 1,
+       "glow": 0,
+       "glowColor": "#ffd76b",
+       "bright": 1
+      },
+      "rot": 24,
+      "outline": true,
+      "outlineColor": "#1d1b1b",
+      "limb": "leg"
+     },
+     {
+      "id": "wsas2",
+      "kind": "stadium",
+      "x": 48,
+      "y": 230,
+      "w": 35,
+      "h": 8,
+      "color": "#efe9dc",
+      "mirror": false,
+      "fx": {
+       "opacity": 1,
+       "glow": 0,
+       "glowColor": "#ffd76b",
+       "bright": 1
+      },
+      "rot": 36,
+      "outline": true,
+      "outlineColor": "#1d1b1b",
+      "limb": "leg"
+     },
+     {
+      "id": "wsas3",
+      "kind": "roundrect",
+      "x": 75,
+      "y": 253,
+      "w": 59,
+      "h": 9.5,
+      "color": "#1d1b1b",
+      "mirror": false,
+      "fx": {
+       "opacity": 1,
+       "glow": 0,
+       "glowColor": "#ffd76b",
+       "bright": 1
+      },
+      "limb": "leg"
+     },
+     {
+      "id": "wsas4",
+      "kind": "roundrect",
+      "x": 76,
+      "y": 240,
+      "w": 56,
+      "h": 16,
+      "color": "#c8a23c",
+      "mirror": false,
+      "fx": {
+       "opacity": 1,
+       "glow": 0,
+       "glowColor": "#ffd76b",
+       "bright": 1
+      },
+      "outline": true,
+      "outlineColor": "#1d1b1b",
+      "limb": "leg"
+     },
+     {
+      "id": "wsas5",
+      "kind": "roundrect",
+      "x": 79,
+      "y": 237,
+      "w": 31,
+      "h": 5.5,
+      "color": "#efe9dc",
+      "mirror": false,
+      "fx": {
+       "opacity": 1,
+       "glow": 0,
+       "glowColor": "#ffd76b",
+       "bright": 1
+      },
+      "outline": true,
+      "outlineColor": "#1d1b1b",
+      "limb": "leg"
+     }
+    ],
+    "up": [
+     {
+      "id": "wsau0",
+      "kind": "stadium",
+      "x": 44,
+      "y": 243,
+      "w": 22,
+      "h": 6.5,
+      "color": "#efe9dc",
+      "mirror": true,
+      "fx": {
+       "opacity": 1,
+       "glow": 0,
+       "glowColor": "#ffd76b",
+       "bright": 1
+      },
+      "rot": 14,
+      "outline": true,
+      "outlineColor": "#1d1b1b",
+      "limb": "leg"
+     },
+     {
+      "id": "wsau1",
+      "kind": "stadium",
+      "x": 41,
+      "y": 238,
+      "w": 25,
+      "h": 7,
+      "color": "#efe9dc",
+      "mirror": true,
+      "fx": {
+       "opacity": 1,
+       "glow": 0,
+       "glowColor": "#ffd76b",
+       "bright": 1
+      },
+      "rot": 26,
+      "outline": true,
+      "outlineColor": "#1d1b1b",
+      "limb": "leg"
+     },
+     {
+      "id": "wsau2",
+      "kind": "stadium",
+      "x": 39,
+      "y": 232,
+      "w": 28,
+      "h": 7.5,
+      "color": "#efe9dc",
+      "mirror": true,
+      "fx": {
+       "opacity": 1,
+       "glow": 0,
+       "glowColor": "#ffd76b",
+       "bright": 1
+      },
+      "rot": 38,
+      "outline": true,
+      "outlineColor": "#1d1b1b",
+      "limb": "leg"
+     },
+     {
+      "id": "wsau3",
+      "kind": "roundrect",
+      "x": 58.5,
+      "y": 253,
+      "w": 41,
+      "h": 9,
+      "color": "#1d1b1b",
+      "mirror": true,
+      "fx": {
+       "opacity": 1,
+       "glow": 0,
+       "glowColor": "#ffd76b",
+       "bright": 1
+      },
+      "limb": "leg"
+     },
+     {
+      "id": "wsau4",
+      "kind": "roundrect",
+      "x": 59,
+      "y": 240,
+      "w": 39.5,
+      "h": 16,
+      "color": "#c8a23c",
+      "mirror": true,
+      "fx": {
+       "opacity": 1,
+       "glow": 0,
+       "glowColor": "#ffd76b",
+       "bright": 1
+      },
+      "outline": true,
+      "outlineColor": "#1d1b1b",
+      "limb": "leg"
+     },
+     {
+      "id": "wsau5",
+      "kind": "roundrect",
+      "x": 68,
+      "y": 237,
+      "w": 26,
+      "h": 6,
+      "color": "#efe9dc",
+      "mirror": true,
+      "fx": {
+       "opacity": 1,
+       "glow": 0,
+       "glowColor": "#ffd76b",
+       "bright": 1
+      },
+      "outline": true,
+      "outlineColor": "#1d1b1b",
+      "limb": "leg"
+     }
+    ],
+    "crouch": [
+     {
+      "id": "wsac0",
+      "kind": "stadium",
+      "x": 41,
+      "y": 220,
+      "w": 22,
+      "h": 6.5,
+      "color": "#efe9dc",
+      "mirror": true,
+      "fx": {
+       "opacity": 1,
+       "glow": 0,
+       "glowColor": "#ffd76b",
+       "bright": 1
+      },
+      "rot": 14,
+      "outline": true,
+      "outlineColor": "#1d1b1b",
+      "limb": "leg"
+     },
+     {
+      "id": "wsac1",
+      "kind": "stadium",
+      "x": 38,
+      "y": 215,
+      "w": 25,
+      "h": 7,
+      "color": "#efe9dc",
+      "mirror": true,
+      "fx": {
+       "opacity": 1,
+       "glow": 0,
+       "glowColor": "#ffd76b",
+       "bright": 1
+      },
+      "rot": 26,
+      "outline": true,
+      "outlineColor": "#1d1b1b",
+      "limb": "leg"
+     },
+     {
+      "id": "wsac2",
+      "kind": "stadium",
+      "x": 36,
+      "y": 209,
+      "w": 28,
+      "h": 7.5,
+      "color": "#efe9dc",
+      "mirror": true,
+      "fx": {
+       "opacity": 1,
+       "glow": 0,
+       "glowColor": "#ffd76b",
+       "bright": 1
+      },
+      "rot": 38,
+      "outline": true,
+      "outlineColor": "#1d1b1b",
+      "limb": "leg"
+     },
+     {
+      "id": "wsac3",
+      "kind": "roundrect",
+      "x": 55.5,
+      "y": 230,
+      "w": 41.5,
+      "h": 9,
+      "color": "#1d1b1b",
+      "mirror": true,
+      "fx": {
+       "opacity": 1,
+       "glow": 0,
+       "glowColor": "#ffd76b",
+       "bright": 1
+      },
+      "limb": "leg"
+     },
+     {
+      "id": "wsac4",
+      "kind": "roundrect",
+      "x": 56,
+      "y": 217,
+      "w": 40,
+      "h": 16,
+      "color": "#c8a23c",
+      "mirror": true,
+      "fx": {
+       "opacity": 1,
+       "glow": 0,
+       "glowColor": "#ffd76b",
+       "bright": 1
+      },
+      "outline": true,
+      "outlineColor": "#1d1b1b",
+      "limb": "leg"
+     },
+     {
+      "id": "wsac5",
+      "kind": "roundrect",
+      "x": 64,
+      "y": 214,
+      "w": 28,
+      "h": 6,
+      "color": "#efe9dc",
+      "mirror": true,
+      "fx": {
+       "opacity": 1,
+       "glow": 0,
+       "glowColor": "#ffd76b",
+       "bright": 1
+      },
+      "outline": true,
+      "outlineColor": "#1d1b1b",
+      "limb": "leg"
+     }
+    ]
+   },
+   "groups": {
+    "front": [],
+    "back": [],
+    "side": [],
+    "up": [],
+    "crouch": []
+   },
+   "variants": {
+    "default": {
+     "front": [
+      {
+       "id": "wsdf0",
+       "kind": "stadium",
+       "x": 44,
+       "y": 243,
+       "w": 22,
+       "h": 6.5,
+       "color": "#efe9dc",
+       "mirror": true,
+       "fx": {
+        "opacity": 1,
+        "glow": 0,
+        "glowColor": "#ffd76b",
+        "bright": 1
+       },
+       "rot": 14,
+       "outline": true,
+       "outlineColor": "#1d1b1b",
+       "limb": "leg"
+      },
+      {
+       "id": "wsdf1",
+       "kind": "stadium",
+       "x": 41,
+       "y": 238,
+       "w": 25,
+       "h": 7,
+       "color": "#efe9dc",
+       "mirror": true,
+       "fx": {
+        "opacity": 1,
+        "glow": 0,
+        "glowColor": "#ffd76b",
+        "bright": 1
+       },
+       "rot": 26,
+       "outline": true,
+       "outlineColor": "#1d1b1b",
+       "limb": "leg"
+      },
+      {
+       "id": "wsdf2",
+       "kind": "stadium",
+       "x": 39,
+       "y": 232,
+       "w": 28,
+       "h": 7.5,
+       "color": "#efe9dc",
+       "mirror": true,
+       "fx": {
+        "opacity": 1,
+        "glow": 0,
+        "glowColor": "#ffd76b",
+        "bright": 1
+       },
+       "rot": 38,
+       "outline": true,
+       "outlineColor": "#1d1b1b",
+       "limb": "leg"
+      },
+      {
+       "id": "wsdf3",
+       "kind": "roundrect",
+       "x": 58.5,
+       "y": 253,
+       "w": 41,
+       "h": 9,
+       "color": "#1d1b1b",
+       "mirror": true,
+       "fx": {
+        "opacity": 1,
+        "glow": 0,
+        "glowColor": "#ffd76b",
+        "bright": 1
+       },
+       "limb": "leg"
+      },
+      {
+       "id": "wsdf4",
+       "kind": "roundrect",
+       "x": 59,
+       "y": 240,
+       "w": 39.5,
+       "h": 16,
+       "color": "#c8a23c",
+       "mirror": true,
+       "fx": {
+        "opacity": 1,
+        "glow": 0,
+        "glowColor": "#ffd76b",
+        "bright": 1
+       },
+       "outline": true,
+       "outlineColor": "#1d1b1b",
+       "limb": "leg"
+      },
+      {
+       "id": "wsdf5",
+       "kind": "roundrect",
+       "x": 68,
+       "y": 237,
+       "w": 26,
+       "h": 6,
+       "color": "#efe9dc",
+       "mirror": true,
+       "fx": {
+        "opacity": 1,
+        "glow": 0,
+        "glowColor": "#ffd76b",
+        "bright": 1
+       },
+       "outline": true,
+       "outlineColor": "#1d1b1b",
+       "limb": "leg"
+      }
+     ],
+     "back": [
+      {
+       "id": "wsdb0",
+       "kind": "stadium",
+       "x": 44,
+       "y": 243,
+       "w": 22,
+       "h": 6.5,
+       "color": "#efe9dc",
+       "mirror": true,
+       "fx": {
+        "opacity": 1,
+        "glow": 0,
+        "glowColor": "#ffd76b",
+        "bright": 1
+       },
+       "rot": 14,
+       "outline": true,
+       "outlineColor": "#1d1b1b",
+       "limb": "leg"
+      },
+      {
+       "id": "wsdb1",
+       "kind": "stadium",
+       "x": 41,
+       "y": 238,
+       "w": 25,
+       "h": 7,
+       "color": "#efe9dc",
+       "mirror": true,
+       "fx": {
+        "opacity": 1,
+        "glow": 0,
+        "glowColor": "#ffd76b",
+        "bright": 1
+       },
+       "rot": 26,
+       "outline": true,
+       "outlineColor": "#1d1b1b",
+       "limb": "leg"
+      },
+      {
+       "id": "wsdb2",
+       "kind": "stadium",
+       "x": 39,
+       "y": 232,
+       "w": 28,
+       "h": 7.5,
+       "color": "#efe9dc",
+       "mirror": true,
+       "fx": {
+        "opacity": 1,
+        "glow": 0,
+        "glowColor": "#ffd76b",
+        "bright": 1
+       },
+       "rot": 38,
+       "outline": true,
+       "outlineColor": "#1d1b1b",
+       "limb": "leg"
+      },
+      {
+       "id": "wsdb3",
+       "kind": "roundrect",
+       "x": 58.5,
+       "y": 253,
+       "w": 41,
+       "h": 9,
+       "color": "#1d1b1b",
+       "mirror": true,
+       "fx": {
+        "opacity": 1,
+        "glow": 0,
+        "glowColor": "#ffd76b",
+        "bright": 1
+       },
+       "limb": "leg"
+      },
+      {
+       "id": "wsdb4",
+       "kind": "roundrect",
+       "x": 59,
+       "y": 240,
+       "w": 39.5,
+       "h": 16,
+       "color": "#c8a23c",
+       "mirror": true,
+       "fx": {
+        "opacity": 1,
+        "glow": 0,
+        "glowColor": "#ffd76b",
+        "bright": 1
+       },
+       "outline": true,
+       "outlineColor": "#1d1b1b",
+       "limb": "leg"
+      },
+      {
+       "id": "wsdb5",
+       "kind": "rect",
+       "x": 74,
+       "y": 241,
+       "w": 14,
+       "h": 8,
+       "color": "#efe9dc",
+       "mirror": true,
+       "fx": {
+        "opacity": 1,
+        "glow": 0,
+        "glowColor": "#ffd76b",
+        "bright": 1
+       },
+       "limb": "leg"
+      }
+     ],
+     "side": [
+      {
+       "id": "wsds0",
+       "kind": "stadium",
+       "x": 56,
+       "y": 242,
+       "w": 27,
+       "h": 7,
+       "color": "#efe9dc",
+       "mirror": false,
+       "fx": {
+        "opacity": 1,
+        "glow": 0,
+        "glowColor": "#ffd76b",
+        "bright": 1
+       },
+       "rot": 12,
+       "outline": true,
+       "outlineColor": "#1d1b1b",
+       "limb": "leg"
+      },
+      {
+       "id": "wsds1",
+       "kind": "stadium",
+       "x": 52,
+       "y": 236.5,
+       "w": 31,
+       "h": 7.5,
+       "color": "#efe9dc",
+       "mirror": false,
+       "fx": {
+        "opacity": 1,
+        "glow": 0,
+        "glowColor": "#ffd76b",
+        "bright": 1
+       },
+       "rot": 24,
+       "outline": true,
+       "outlineColor": "#1d1b1b",
+       "limb": "leg"
+      },
+      {
+       "id": "wsds2",
+       "kind": "stadium",
+       "x": 48,
+       "y": 230,
+       "w": 35,
+       "h": 8,
+       "color": "#efe9dc",
+       "mirror": false,
+       "fx": {
+        "opacity": 1,
+        "glow": 0,
+        "glowColor": "#ffd76b",
+        "bright": 1
+       },
+       "rot": 36,
+       "outline": true,
+       "outlineColor": "#1d1b1b",
+       "limb": "leg"
+      },
+      {
+       "id": "wsds3",
+       "kind": "roundrect",
+       "x": 75,
+       "y": 253,
+       "w": 59,
+       "h": 9.5,
+       "color": "#1d1b1b",
+       "mirror": false,
+       "fx": {
+        "opacity": 1,
+        "glow": 0,
+        "glowColor": "#ffd76b",
+        "bright": 1
+       },
+       "limb": "leg"
+      },
+      {
+       "id": "wsds4",
+       "kind": "roundrect",
+       "x": 76,
+       "y": 240,
+       "w": 56,
+       "h": 16,
+       "color": "#c8a23c",
+       "mirror": false,
+       "fx": {
+        "opacity": 1,
+        "glow": 0,
+        "glowColor": "#ffd76b",
+        "bright": 1
+       },
+       "outline": true,
+       "outlineColor": "#1d1b1b",
+       "limb": "leg"
+      },
+      {
+       "id": "wsds5",
+       "kind": "roundrect",
+       "x": 79,
+       "y": 237,
+       "w": 31,
+       "h": 5.5,
+       "color": "#efe9dc",
+       "mirror": false,
+       "fx": {
+        "opacity": 1,
+        "glow": 0,
+        "glowColor": "#ffd76b",
+        "bright": 1
+       },
+       "outline": true,
+       "outlineColor": "#1d1b1b",
+       "limb": "leg"
+      }
+     ],
+     "up": [
+      {
+       "id": "wsdu0",
+       "kind": "stadium",
+       "x": 44,
+       "y": 243,
+       "w": 22,
+       "h": 6.5,
+       "color": "#efe9dc",
+       "mirror": true,
+       "fx": {
+        "opacity": 1,
+        "glow": 0,
+        "glowColor": "#ffd76b",
+        "bright": 1
+       },
+       "rot": 14,
+       "outline": true,
+       "outlineColor": "#1d1b1b",
+       "limb": "leg"
+      },
+      {
+       "id": "wsdu1",
+       "kind": "stadium",
+       "x": 41,
+       "y": 238,
+       "w": 25,
+       "h": 7,
+       "color": "#efe9dc",
+       "mirror": true,
+       "fx": {
+        "opacity": 1,
+        "glow": 0,
+        "glowColor": "#ffd76b",
+        "bright": 1
+       },
+       "rot": 26,
+       "outline": true,
+       "outlineColor": "#1d1b1b",
+       "limb": "leg"
+      },
+      {
+       "id": "wsdu2",
+       "kind": "stadium",
+       "x": 39,
+       "y": 232,
+       "w": 28,
+       "h": 7.5,
+       "color": "#efe9dc",
+       "mirror": true,
+       "fx": {
+        "opacity": 1,
+        "glow": 0,
+        "glowColor": "#ffd76b",
+        "bright": 1
+       },
+       "rot": 38,
+       "outline": true,
+       "outlineColor": "#1d1b1b",
+       "limb": "leg"
+      },
+      {
+       "id": "wsdu3",
+       "kind": "roundrect",
+       "x": 58.5,
+       "y": 253,
+       "w": 41,
+       "h": 9,
+       "color": "#1d1b1b",
+       "mirror": true,
+       "fx": {
+        "opacity": 1,
+        "glow": 0,
+        "glowColor": "#ffd76b",
+        "bright": 1
+       },
+       "limb": "leg"
+      },
+      {
+       "id": "wsdu4",
+       "kind": "roundrect",
+       "x": 59,
+       "y": 240,
+       "w": 39.5,
+       "h": 16,
+       "color": "#c8a23c",
+       "mirror": true,
+       "fx": {
+        "opacity": 1,
+        "glow": 0,
+        "glowColor": "#ffd76b",
+        "bright": 1
+       },
+       "outline": true,
+       "outlineColor": "#1d1b1b",
+       "limb": "leg"
+      },
+      {
+       "id": "wsdu5",
+       "kind": "roundrect",
+       "x": 68,
+       "y": 237,
+       "w": 26,
+       "h": 6,
+       "color": "#efe9dc",
+       "mirror": true,
+       "fx": {
+        "opacity": 1,
+        "glow": 0,
+        "glowColor": "#ffd76b",
+        "bright": 1
+       },
+       "outline": true,
+       "outlineColor": "#1d1b1b",
+       "limb": "leg"
+      }
+     ],
+     "crouch": [
+      {
+       "id": "wsdc0",
+       "kind": "stadium",
+       "x": 41,
+       "y": 220,
+       "w": 22,
+       "h": 6.5,
+       "color": "#efe9dc",
+       "mirror": true,
+       "fx": {
+        "opacity": 1,
+        "glow": 0,
+        "glowColor": "#ffd76b",
+        "bright": 1
+       },
+       "rot": 14,
+       "outline": true,
+       "outlineColor": "#1d1b1b",
+       "limb": "leg"
+      },
+      {
+       "id": "wsdc1",
+       "kind": "stadium",
+       "x": 38,
+       "y": 215,
+       "w": 25,
+       "h": 7,
+       "color": "#efe9dc",
+       "mirror": true,
+       "fx": {
+        "opacity": 1,
+        "glow": 0,
+        "glowColor": "#ffd76b",
+        "bright": 1
+       },
+       "rot": 26,
+       "outline": true,
+       "outlineColor": "#1d1b1b",
+       "limb": "leg"
+      },
+      {
+       "id": "wsdc2",
+       "kind": "stadium",
+       "x": 36,
+       "y": 209,
+       "w": 28,
+       "h": 7.5,
+       "color": "#efe9dc",
+       "mirror": true,
+       "fx": {
+        "opacity": 1,
+        "glow": 0,
+        "glowColor": "#ffd76b",
+        "bright": 1
+       },
+       "rot": 38,
+       "outline": true,
+       "outlineColor": "#1d1b1b",
+       "limb": "leg"
+      },
+      {
+       "id": "wsdc3",
+       "kind": "roundrect",
+       "x": 55.5,
+       "y": 230,
+       "w": 41.5,
+       "h": 9,
+       "color": "#1d1b1b",
+       "mirror": true,
+       "fx": {
+        "opacity": 1,
+        "glow": 0,
+        "glowColor": "#ffd76b",
+        "bright": 1
+       },
+       "limb": "leg"
+      },
+      {
+       "id": "wsdc4",
+       "kind": "roundrect",
+       "x": 56,
+       "y": 217,
+       "w": 40,
+       "h": 16,
+       "color": "#c8a23c",
+       "mirror": true,
+       "fx": {
+        "opacity": 1,
+        "glow": 0,
+        "glowColor": "#ffd76b",
+        "bright": 1
+       },
+       "outline": true,
+       "outlineColor": "#1d1b1b",
+       "limb": "leg"
+      },
+      {
+       "id": "wsdc5",
+       "kind": "roundrect",
+       "x": 64,
+       "y": 214,
+       "w": 28,
+       "h": 6,
+       "color": "#efe9dc",
+       "mirror": true,
+       "fx": {
+        "opacity": 1,
+        "glow": 0,
+        "glowColor": "#ffd76b",
+        "bright": 1
+       },
+       "outline": true,
+       "outlineColor": "#1d1b1b",
+       "limb": "leg"
+      }
+     ]
+    },
+    "telfv37": {
+     "front": [
+      {
+       "id": "wsbf0",
+       "kind": "stadium",
+       "x": 44,
+       "y": 243,
+       "w": 22,
+       "h": 6.5,
+       "color": "#efe9dc",
+       "mirror": true,
+       "fx": {
+        "opacity": 1,
+        "glow": 0,
+        "glowColor": "#ffd76b",
+        "bright": 1
+       },
+       "rot": 14,
+       "outline": true,
+       "outlineColor": "#1d1b1b",
+       "limb": "leg"
+      },
+      {
+       "id": "wsbf1",
+       "kind": "stadium",
+       "x": 41,
+       "y": 238,
+       "w": 25,
+       "h": 7,
+       "color": "#efe9dc",
+       "mirror": true,
+       "fx": {
+        "opacity": 1,
+        "glow": 0,
+        "glowColor": "#ffd76b",
+        "bright": 1
+       },
+       "rot": 26,
+       "outline": true,
+       "outlineColor": "#1d1b1b",
+       "limb": "leg"
+      },
+      {
+       "id": "wsbf2",
+       "kind": "stadium",
+       "x": 39,
+       "y": 232,
+       "w": 28,
+       "h": 7.5,
+       "color": "#efe9dc",
+       "mirror": true,
+       "fx": {
+        "opacity": 1,
+        "glow": 0,
+        "glowColor": "#ffd76b",
+        "bright": 1
+       },
+       "rot": 38,
+       "outline": true,
+       "outlineColor": "#1d1b1b",
+       "limb": "leg"
+      },
+      {
+       "id": "wsbf3",
+       "kind": "roundrect",
+       "x": 58.5,
+       "y": 253,
+       "w": 41,
+       "h": 9,
+       "color": "#1d1b1b",
+       "mirror": true,
+       "fx": {
+        "opacity": 1,
+        "glow": 0,
+        "glowColor": "#ffd76b",
+        "bright": 1
+       },
+       "limb": "leg"
+      },
+      {
+       "id": "wsbf4",
+       "kind": "roundrect",
+       "x": 59,
+       "y": 240,
+       "w": 39.5,
+       "h": 16,
+       "color": "#c8a23c",
+       "mirror": true,
+       "fx": {
+        "opacity": 1,
+        "glow": 0,
+        "glowColor": "#ffd76b",
+        "bright": 1
+       },
+       "outline": true,
+       "outlineColor": "#1d1b1b",
+       "limb": "leg"
+      },
+      {
+       "id": "wsbf5",
+       "kind": "roundrect",
+       "x": 68,
+       "y": 237,
+       "w": 26,
+       "h": 6,
+       "color": "#efe9dc",
+       "mirror": true,
+       "fx": {
+        "opacity": 1,
+        "glow": 0,
+        "glowColor": "#ffd76b",
+        "bright": 1
+       },
+       "outline": true,
+       "outlineColor": "#1d1b1b",
+       "limb": "leg"
+      }
+     ],
+     "back": [
+      {
+       "id": "wsbb0",
+       "kind": "stadium",
+       "x": 44,
+       "y": 243,
+       "w": 22,
+       "h": 6.5,
+       "color": "#efe9dc",
+       "mirror": true,
+       "fx": {
+        "opacity": 1,
+        "glow": 0,
+        "glowColor": "#ffd76b",
+        "bright": 1
+       },
+       "rot": 14,
+       "outline": true,
+       "outlineColor": "#1d1b1b",
+       "limb": "leg"
+      },
+      {
+       "id": "wsbb1",
+       "kind": "stadium",
+       "x": 41,
+       "y": 238,
+       "w": 25,
+       "h": 7,
+       "color": "#efe9dc",
+       "mirror": true,
+       "fx": {
+        "opacity": 1,
+        "glow": 0,
+        "glowColor": "#ffd76b",
+        "bright": 1
+       },
+       "rot": 26,
+       "outline": true,
+       "outlineColor": "#1d1b1b",
+       "limb": "leg"
+      },
+      {
+       "id": "wsbb2",
+       "kind": "stadium",
+       "x": 39,
+       "y": 232,
+       "w": 28,
+       "h": 7.5,
+       "color": "#efe9dc",
+       "mirror": true,
+       "fx": {
+        "opacity": 1,
+        "glow": 0,
+        "glowColor": "#ffd76b",
+        "bright": 1
+       },
+       "rot": 38,
+       "outline": true,
+       "outlineColor": "#1d1b1b",
+       "limb": "leg"
+      },
+      {
+       "id": "wsbb3",
+       "kind": "roundrect",
+       "x": 58.5,
+       "y": 253,
+       "w": 41,
+       "h": 9,
+       "color": "#1d1b1b",
+       "mirror": true,
+       "fx": {
+        "opacity": 1,
+        "glow": 0,
+        "glowColor": "#ffd76b",
+        "bright": 1
+       },
+       "limb": "leg"
+      },
+      {
+       "id": "wsbb4",
+       "kind": "roundrect",
+       "x": 59,
+       "y": 240,
+       "w": 39.5,
+       "h": 16,
+       "color": "#c8a23c",
+       "mirror": true,
+       "fx": {
+        "opacity": 1,
+        "glow": 0,
+        "glowColor": "#ffd76b",
+        "bright": 1
+       },
+       "outline": true,
+       "outlineColor": "#1d1b1b",
+       "limb": "leg"
+      },
+      {
+       "id": "wsbb5",
+       "kind": "rect",
+       "x": 74,
+       "y": 241,
+       "w": 14,
+       "h": 8,
+       "color": "#efe9dc",
+       "mirror": true,
+       "fx": {
+        "opacity": 1,
+        "glow": 0,
+        "glowColor": "#ffd76b",
+        "bright": 1
+       },
+       "limb": "leg"
+      }
+     ],
+     "side": [
+      {
+       "id": "wsbs0",
+       "kind": "stadium",
+       "x": 56,
+       "y": 242,
+       "w": 27,
+       "h": 7,
+       "color": "#efe9dc",
+       "mirror": false,
+       "fx": {
+        "opacity": 1,
+        "glow": 0,
+        "glowColor": "#ffd76b",
+        "bright": 1
+       },
+       "rot": 12,
+       "outline": true,
+       "outlineColor": "#1d1b1b",
+       "limb": "leg"
+      },
+      {
+       "id": "wsbs1",
+       "kind": "stadium",
+       "x": 52,
+       "y": 236.5,
+       "w": 31,
+       "h": 7.5,
+       "color": "#efe9dc",
+       "mirror": false,
+       "fx": {
+        "opacity": 1,
+        "glow": 0,
+        "glowColor": "#ffd76b",
+        "bright": 1
+       },
+       "rot": 24,
+       "outline": true,
+       "outlineColor": "#1d1b1b",
+       "limb": "leg"
+      },
+      {
+       "id": "wsbs2",
+       "kind": "stadium",
+       "x": 48,
+       "y": 230,
+       "w": 35,
+       "h": 8,
+       "color": "#efe9dc",
+       "mirror": false,
+       "fx": {
+        "opacity": 1,
+        "glow": 0,
+        "glowColor": "#ffd76b",
+        "bright": 1
+       },
+       "rot": 36,
+       "outline": true,
+       "outlineColor": "#1d1b1b",
+       "limb": "leg"
+      },
+      {
+       "id": "wsbs3",
+       "kind": "roundrect",
+       "x": 75,
+       "y": 253,
+       "w": 59,
+       "h": 9.5,
+       "color": "#1d1b1b",
+       "mirror": false,
+       "fx": {
+        "opacity": 1,
+        "glow": 0,
+        "glowColor": "#ffd76b",
+        "bright": 1
+       },
+       "limb": "leg"
+      },
+      {
+       "id": "wsbs4",
+       "kind": "roundrect",
+       "x": 76,
+       "y": 240,
+       "w": 56,
+       "h": 16,
+       "color": "#c8a23c",
+       "mirror": false,
+       "fx": {
+        "opacity": 1,
+        "glow": 0,
+        "glowColor": "#ffd76b",
+        "bright": 1
+       },
+       "outline": true,
+       "outlineColor": "#1d1b1b",
+       "limb": "leg"
+      },
+      {
+       "id": "wsbs5",
+       "kind": "roundrect",
+       "x": 79,
+       "y": 237,
+       "w": 31,
+       "h": 5.5,
+       "color": "#efe9dc",
+       "mirror": false,
+       "fx": {
+        "opacity": 1,
+        "glow": 0,
+        "glowColor": "#ffd76b",
+        "bright": 1
+       },
+       "outline": true,
+       "outlineColor": "#1d1b1b",
+       "limb": "leg"
+      }
+     ],
+     "up": [
+      {
+       "id": "wsbu0",
+       "kind": "stadium",
+       "x": 44,
+       "y": 243,
+       "w": 22,
+       "h": 6.5,
+       "color": "#efe9dc",
+       "mirror": true,
+       "fx": {
+        "opacity": 1,
+        "glow": 0,
+        "glowColor": "#ffd76b",
+        "bright": 1
+       },
+       "rot": 14,
+       "outline": true,
+       "outlineColor": "#1d1b1b",
+       "limb": "leg"
+      },
+      {
+       "id": "wsbu1",
+       "kind": "stadium",
+       "x": 41,
+       "y": 238,
+       "w": 25,
+       "h": 7,
+       "color": "#efe9dc",
+       "mirror": true,
+       "fx": {
+        "opacity": 1,
+        "glow": 0,
+        "glowColor": "#ffd76b",
+        "bright": 1
+       },
+       "rot": 26,
+       "outline": true,
+       "outlineColor": "#1d1b1b",
+       "limb": "leg"
+      },
+      {
+       "id": "wsbu2",
+       "kind": "stadium",
+       "x": 39,
+       "y": 232,
+       "w": 28,
+       "h": 7.5,
+       "color": "#efe9dc",
+       "mirror": true,
+       "fx": {
+        "opacity": 1,
+        "glow": 0,
+        "glowColor": "#ffd76b",
+        "bright": 1
+       },
+       "rot": 38,
+       "outline": true,
+       "outlineColor": "#1d1b1b",
+       "limb": "leg"
+      },
+      {
+       "id": "wsbu3",
+       "kind": "roundrect",
+       "x": 58.5,
+       "y": 253,
+       "w": 41,
+       "h": 9,
+       "color": "#1d1b1b",
+       "mirror": true,
+       "fx": {
+        "opacity": 1,
+        "glow": 0,
+        "glowColor": "#ffd76b",
+        "bright": 1
+       },
+       "limb": "leg"
+      },
+      {
+       "id": "wsbu4",
+       "kind": "roundrect",
+       "x": 59,
+       "y": 240,
+       "w": 39.5,
+       "h": 16,
+       "color": "#c8a23c",
+       "mirror": true,
+       "fx": {
+        "opacity": 1,
+        "glow": 0,
+        "glowColor": "#ffd76b",
+        "bright": 1
+       },
+       "outline": true,
+       "outlineColor": "#1d1b1b",
+       "limb": "leg"
+      },
+      {
+       "id": "wsbu5",
+       "kind": "roundrect",
+       "x": 68,
+       "y": 237,
+       "w": 26,
+       "h": 6,
+       "color": "#efe9dc",
+       "mirror": true,
+       "fx": {
+        "opacity": 1,
+        "glow": 0,
+        "glowColor": "#ffd76b",
+        "bright": 1
+       },
+       "outline": true,
+       "outlineColor": "#1d1b1b",
+       "limb": "leg"
+      }
+     ],
+     "crouch": [
+      {
+       "id": "wsbc0",
+       "kind": "stadium",
+       "x": 41,
+       "y": 220,
+       "w": 22,
+       "h": 6.5,
+       "color": "#efe9dc",
+       "mirror": true,
+       "fx": {
+        "opacity": 1,
+        "glow": 0,
+        "glowColor": "#ffd76b",
+        "bright": 1
+       },
+       "rot": 14,
+       "outline": true,
+       "outlineColor": "#1d1b1b",
+       "limb": "leg"
+      },
+      {
+       "id": "wsbc1",
+       "kind": "stadium",
+       "x": 38,
+       "y": 215,
+       "w": 25,
+       "h": 7,
+       "color": "#efe9dc",
+       "mirror": true,
+       "fx": {
+        "opacity": 1,
+        "glow": 0,
+        "glowColor": "#ffd76b",
+        "bright": 1
+       },
+       "rot": 26,
+       "outline": true,
+       "outlineColor": "#1d1b1b",
+       "limb": "leg"
+      },
+      {
+       "id": "wsbc2",
+       "kind": "stadium",
+       "x": 36,
+       "y": 209,
+       "w": 28,
+       "h": 7.5,
+       "color": "#efe9dc",
+       "mirror": true,
+       "fx": {
+        "opacity": 1,
+        "glow": 0,
+        "glowColor": "#ffd76b",
+        "bright": 1
+       },
+       "rot": 38,
+       "outline": true,
+       "outlineColor": "#1d1b1b",
+       "limb": "leg"
+      },
+      {
+       "id": "wsbc3",
+       "kind": "roundrect",
+       "x": 55.5,
+       "y": 230,
+       "w": 41.5,
+       "h": 9,
+       "color": "#1d1b1b",
+       "mirror": true,
+       "fx": {
+        "opacity": 1,
+        "glow": 0,
+        "glowColor": "#ffd76b",
+        "bright": 1
+       },
+       "limb": "leg"
+      },
+      {
+       "id": "wsbc4",
+       "kind": "roundrect",
+       "x": 56,
+       "y": 217,
+       "w": 40,
+       "h": 16,
+       "color": "#c8a23c",
+       "mirror": true,
+       "fx": {
+        "opacity": 1,
+        "glow": 0,
+        "glowColor": "#ffd76b",
+        "bright": 1
+       },
+       "outline": true,
+       "outlineColor": "#1d1b1b",
+       "limb": "leg"
+      },
+      {
+       "id": "wsbc5",
+       "kind": "roundrect",
+       "x": 64,
+       "y": 214,
+       "w": 28,
+       "h": 6,
+       "color": "#efe9dc",
+       "mirror": true,
+       "fx": {
+        "opacity": 1,
+        "glow": 0,
+        "glowColor": "#ffd76b",
+        "bright": 1
+       },
+       "outline": true,
+       "outlineColor": "#1d1b1b",
+       "limb": "leg"
+      }
+     ]
+    },
+    "oipvf3l": {
+     "front": [
+      {
+       "id": "wsff0",
+       "kind": "stadium",
+       "x": 45,
+       "y": 244,
+       "w": 22,
+       "h": 6.5,
+       "color": "#efe9dc",
+       "mirror": true,
+       "fx": {
+        "opacity": 1,
+        "glow": 0,
+        "glowColor": "#ffd76b",
+        "bright": 1
+       },
+       "rot": 14,
+       "outline": true,
+       "outlineColor": "#1d1b1b",
+       "limb": "leg"
+      },
+      {
+       "id": "wsff1",
+       "kind": "stadium",
+       "x": 42,
+       "y": 239,
+       "w": 25,
+       "h": 7,
+       "color": "#efe9dc",
+       "mirror": true,
+       "fx": {
+        "opacity": 1,
+        "glow": 0,
+        "glowColor": "#ffd76b",
+        "bright": 1
+       },
+       "rot": 26,
+       "outline": true,
+       "outlineColor": "#1d1b1b",
+       "limb": "leg"
+      },
+      {
+       "id": "wsff2",
+       "kind": "stadium",
+       "x": 40,
+       "y": 233,
+       "w": 28,
+       "h": 7.5,
+       "color": "#efe9dc",
+       "mirror": true,
+       "fx": {
+        "opacity": 1,
+        "glow": 0,
+        "glowColor": "#ffd76b",
+        "bright": 1
+       },
+       "rot": 38,
+       "outline": true,
+       "outlineColor": "#1d1b1b",
+       "limb": "leg"
+      },
+      {
+       "id": "wsff3",
+       "kind": "roundrect",
+       "x": 59.5,
+       "y": 253,
+       "w": 40,
+       "h": 9,
+       "color": "#1d1b1b",
+       "mirror": true,
+       "fx": {
+        "opacity": 1,
+        "glow": 0,
+        "glowColor": "#ffd76b",
+        "bright": 1
+       },
+       "limb": "leg"
+      },
+      {
+       "id": "wsff4",
+       "kind": "roundrect",
+       "x": 60,
+       "y": 241,
+       "w": 38.5,
+       "h": 15,
+       "color": "#c8a23c",
+       "mirror": true,
+       "fx": {
+        "opacity": 1,
+        "glow": 0,
+        "glowColor": "#ffd76b",
+        "bright": 1
+       },
+       "outline": true,
+       "outlineColor": "#1d1b1b",
+       "limb": "leg"
+      },
+      {
+       "id": "wsff5",
+       "kind": "roundrect",
+       "x": 69,
+       "y": 238,
+       "w": 24,
+       "h": 6,
+       "color": "#efe9dc",
+       "mirror": true,
+       "fx": {
+        "opacity": 1,
+        "glow": 0,
+        "glowColor": "#ffd76b",
+        "bright": 1
+       },
+       "outline": true,
+       "outlineColor": "#1d1b1b",
+       "limb": "leg"
+      }
+     ],
+     "back": [
+      {
+       "id": "wsfb0",
+       "kind": "stadium",
+       "x": 45,
+       "y": 244,
+       "w": 22,
+       "h": 6.5,
+       "color": "#efe9dc",
+       "mirror": true,
+       "fx": {
+        "opacity": 1,
+        "glow": 0,
+        "glowColor": "#ffd76b",
+        "bright": 1
+       },
+       "rot": 14,
+       "outline": true,
+       "outlineColor": "#1d1b1b",
+       "limb": "leg"
+      },
+      {
+       "id": "wsfb1",
+       "kind": "stadium",
+       "x": 42,
+       "y": 239,
+       "w": 25,
+       "h": 7,
+       "color": "#efe9dc",
+       "mirror": true,
+       "fx": {
+        "opacity": 1,
+        "glow": 0,
+        "glowColor": "#ffd76b",
+        "bright": 1
+       },
+       "rot": 26,
+       "outline": true,
+       "outlineColor": "#1d1b1b",
+       "limb": "leg"
+      },
+      {
+       "id": "wsfb2",
+       "kind": "stadium",
+       "x": 40,
+       "y": 233,
+       "w": 28,
+       "h": 7.5,
+       "color": "#efe9dc",
+       "mirror": true,
+       "fx": {
+        "opacity": 1,
+        "glow": 0,
+        "glowColor": "#ffd76b",
+        "bright": 1
+       },
+       "rot": 38,
+       "outline": true,
+       "outlineColor": "#1d1b1b",
+       "limb": "leg"
+      },
+      {
+       "id": "wsfb3",
+       "kind": "roundrect",
+       "x": 59.5,
+       "y": 253,
+       "w": 40,
+       "h": 9,
+       "color": "#1d1b1b",
+       "mirror": true,
+       "fx": {
+        "opacity": 1,
+        "glow": 0,
+        "glowColor": "#ffd76b",
+        "bright": 1
+       },
+       "limb": "leg"
+      },
+      {
+       "id": "wsfb4",
+       "kind": "roundrect",
+       "x": 60,
+       "y": 241,
+       "w": 38.5,
+       "h": 15,
+       "color": "#c8a23c",
+       "mirror": true,
+       "fx": {
+        "opacity": 1,
+        "glow": 0,
+        "glowColor": "#ffd76b",
+        "bright": 1
+       },
+       "outline": true,
+       "outlineColor": "#1d1b1b",
+       "limb": "leg"
+      },
+      {
+       "id": "wsfb5",
+       "kind": "rect",
+       "x": 75,
+       "y": 242,
+       "w": 12,
+       "h": 8,
+       "color": "#efe9dc",
+       "mirror": true,
+       "fx": {
+        "opacity": 1,
+        "glow": 0,
+        "glowColor": "#ffd76b",
+        "bright": 1
+       },
+       "limb": "leg"
+      }
+     ],
+     "side": [
+      {
+       "id": "wsfs0",
+       "kind": "stadium",
+       "x": 60,
+       "y": 243,
+       "w": 27,
+       "h": 7,
+       "color": "#efe9dc",
+       "mirror": false,
+       "fx": {
+        "opacity": 1,
+        "glow": 0,
+        "glowColor": "#ffd76b",
+        "bright": 1
+       },
+       "rot": 12,
+       "outline": true,
+       "outlineColor": "#1d1b1b",
+       "limb": "leg"
+      },
+      {
+       "id": "wsfs1",
+       "kind": "stadium",
+       "x": 56,
+       "y": 237.5,
+       "w": 31,
+       "h": 7.5,
+       "color": "#efe9dc",
+       "mirror": false,
+       "fx": {
+        "opacity": 1,
+        "glow": 0,
+        "glowColor": "#ffd76b",
+        "bright": 1
+       },
+       "rot": 24,
+       "outline": true,
+       "outlineColor": "#1d1b1b",
+       "limb": "leg"
+      },
+      {
+       "id": "wsfs2",
+       "kind": "stadium",
+       "x": 52,
+       "y": 231,
+       "w": 35,
+       "h": 8,
+       "color": "#efe9dc",
+       "mirror": false,
+       "fx": {
+        "opacity": 1,
+        "glow": 0,
+        "glowColor": "#ffd76b",
+        "bright": 1
+       },
+       "rot": 36,
+       "outline": true,
+       "outlineColor": "#1d1b1b",
+       "limb": "leg"
+      },
+      {
+       "id": "wsfs3",
+       "kind": "roundrect",
+       "x": 82,
+       "y": 253.5,
+       "w": 53,
+       "h": 9.5,
+       "color": "#1d1b1b",
+       "mirror": false,
+       "fx": {
+        "opacity": 1,
+        "glow": 0,
+        "glowColor": "#ffd76b",
+        "bright": 1
+       },
+       "limb": "leg"
+      },
+      {
+       "id": "wsfs4",
+       "kind": "roundrect",
+       "x": 83,
+       "y": 241,
+       "w": 50,
+       "h": 15.5,
+       "color": "#c8a23c",
+       "mirror": false,
+       "fx": {
+        "opacity": 1,
+        "glow": 0,
+        "glowColor": "#ffd76b",
+        "bright": 1
+       },
+       "outline": true,
+       "outlineColor": "#1d1b1b",
+       "limb": "leg"
+      },
+      {
+       "id": "wsfs5",
+       "kind": "roundrect",
+       "x": 86,
+       "y": 238,
+       "w": 27,
+       "h": 5.5,
+       "color": "#efe9dc",
+       "mirror": false,
+       "fx": {
+        "opacity": 1,
+        "glow": 0,
+        "glowColor": "#ffd76b",
+        "bright": 1
+       },
+       "outline": true,
+       "outlineColor": "#1d1b1b",
+       "limb": "leg"
+      }
+     ],
+     "up": [
+      {
+       "id": "wsfu0",
+       "kind": "stadium",
+       "x": 45,
+       "y": 244,
+       "w": 22,
+       "h": 6.5,
+       "color": "#efe9dc",
+       "mirror": true,
+       "fx": {
+        "opacity": 1,
+        "glow": 0,
+        "glowColor": "#ffd76b",
+        "bright": 1
+       },
+       "rot": 14,
+       "outline": true,
+       "outlineColor": "#1d1b1b",
+       "limb": "leg"
+      },
+      {
+       "id": "wsfu1",
+       "kind": "stadium",
+       "x": 42,
+       "y": 239,
+       "w": 25,
+       "h": 7,
+       "color": "#efe9dc",
+       "mirror": true,
+       "fx": {
+        "opacity": 1,
+        "glow": 0,
+        "glowColor": "#ffd76b",
+        "bright": 1
+       },
+       "rot": 26,
+       "outline": true,
+       "outlineColor": "#1d1b1b",
+       "limb": "leg"
+      },
+      {
+       "id": "wsfu2",
+       "kind": "stadium",
+       "x": 40,
+       "y": 233,
+       "w": 28,
+       "h": 7.5,
+       "color": "#efe9dc",
+       "mirror": true,
+       "fx": {
+        "opacity": 1,
+        "glow": 0,
+        "glowColor": "#ffd76b",
+        "bright": 1
+       },
+       "rot": 38,
+       "outline": true,
+       "outlineColor": "#1d1b1b",
+       "limb": "leg"
+      },
+      {
+       "id": "wsfu3",
+       "kind": "roundrect",
+       "x": 59.5,
+       "y": 253,
+       "w": 40,
+       "h": 9,
+       "color": "#1d1b1b",
+       "mirror": true,
+       "fx": {
+        "opacity": 1,
+        "glow": 0,
+        "glowColor": "#ffd76b",
+        "bright": 1
+       },
+       "limb": "leg"
+      },
+      {
+       "id": "wsfu4",
+       "kind": "roundrect",
+       "x": 60,
+       "y": 241,
+       "w": 38.5,
+       "h": 15,
+       "color": "#c8a23c",
+       "mirror": true,
+       "fx": {
+        "opacity": 1,
+        "glow": 0,
+        "glowColor": "#ffd76b",
+        "bright": 1
+       },
+       "outline": true,
+       "outlineColor": "#1d1b1b",
+       "limb": "leg"
+      },
+      {
+       "id": "wsfu5",
+       "kind": "roundrect",
+       "x": 69,
+       "y": 238,
+       "w": 24,
+       "h": 6,
+       "color": "#efe9dc",
+       "mirror": true,
+       "fx": {
+        "opacity": 1,
+        "glow": 0,
+        "glowColor": "#ffd76b",
+        "bright": 1
+       },
+       "outline": true,
+       "outlineColor": "#1d1b1b",
+       "limb": "leg"
+      }
+     ],
+     "crouch": [
+      {
+       "id": "wsfc0",
+       "kind": "stadium",
+       "x": 43,
+       "y": 209,
+       "w": 22,
+       "h": 6.5,
+       "color": "#efe9dc",
+       "mirror": true,
+       "fx": {
+        "opacity": 1,
+        "glow": 0,
+        "glowColor": "#ffd76b",
+        "bright": 1
+       },
+       "rot": 14,
+       "outline": true,
+       "outlineColor": "#1d1b1b",
+       "limb": "leg"
+      },
+      {
+       "id": "wsfc1",
+       "kind": "stadium",
+       "x": 40,
+       "y": 204,
+       "w": 25,
+       "h": 7,
+       "color": "#efe9dc",
+       "mirror": true,
+       "fx": {
+        "opacity": 1,
+        "glow": 0,
+        "glowColor": "#ffd76b",
+        "bright": 1
+       },
+       "rot": 26,
+       "outline": true,
+       "outlineColor": "#1d1b1b",
+       "limb": "leg"
+      },
+      {
+       "id": "wsfc2",
+       "kind": "stadium",
+       "x": 38,
+       "y": 198,
+       "w": 28,
+       "h": 7.5,
+       "color": "#efe9dc",
+       "mirror": true,
+       "fx": {
+        "opacity": 1,
+        "glow": 0,
+        "glowColor": "#ffd76b",
+        "bright": 1
+       },
+       "rot": 38,
+       "outline": true,
+       "outlineColor": "#1d1b1b",
+       "limb": "leg"
+      },
+      {
+       "id": "wsfc3",
+       "kind": "roundrect",
+       "x": 57.5,
+       "y": 218,
+       "w": 40,
+       "h": 9,
+       "color": "#1d1b1b",
+       "mirror": true,
+       "fx": {
+        "opacity": 1,
+        "glow": 0,
+        "glowColor": "#ffd76b",
+        "bright": 1
+       },
+       "limb": "leg"
+      },
+      {
+       "id": "wsfc4",
+       "kind": "roundrect",
+       "x": 58,
+       "y": 206,
+       "w": 38.5,
+       "h": 15,
+       "color": "#c8a23c",
+       "mirror": true,
+       "fx": {
+        "opacity": 1,
+        "glow": 0,
+        "glowColor": "#ffd76b",
+        "bright": 1
+       },
+       "outline": true,
+       "outlineColor": "#1d1b1b",
+       "limb": "leg"
+      },
+      {
+       "id": "wsfc5",
+       "kind": "roundrect",
+       "x": 66,
+       "y": 203,
+       "w": 25,
+       "h": 6,
+       "color": "#efe9dc",
+       "mirror": true,
+       "fx": {
+        "opacity": 1,
+        "glow": 0,
+        "glowColor": "#ffd76b",
+        "bright": 1
+       },
+       "outline": true,
+       "outlineColor": "#1d1b1b",
+       "limb": "leg"
+      }
+     ]
+    }
+   },
+   "lastFit": "telfv37",
+   "confirmedFits": [
+    "telfv37",
+    "oipvf3l"
+   ],
+   "statBoosts": {
+    "hp": 0,
+    "speed": 1,
+    "agility": 1,
+    "intelligence": 0,
+    "strength": 0
+   },
+   "defense": 0,
+   "effects": [
+    {
+     "id": "wngshfl",
+     "type": "fly",
+     "lift": 8,
+     "control": 1,
+     "time": 5,
+     "animByBody": {},
+     "lastFit": "default"
+    }
+   ],
+   "categories": [
+    "T1",
+    "Shoes",
+    "Speed"
+   ],
+   "rank": "rare",
+   "value": 13,
+   "savedAt": 1795903279241
   }
  ],
  "levels": [
