@@ -6690,7 +6690,7 @@ export const resolvePlayerCrouch = (held, onGround, wasCrouch) => !!held && (!!o
 // One shared player-art pose rule for rendering and for the weapon/hitbox geometry that must match
 // it. Walking does not cancel crouch: a created character must keep its authored Crouch pose while
 // the shorter physics box moves, then the ordinary walk animation can animate that crouched art.
-export const playerPoseKey = ({ transitioning, climbing, climbKind, climbJumpKind, aiming, aimDir, crouch, walking, topdown, tdView } = {}) => {
+export const playerPoseKey = ({ transitioning, climbing, climbKind, climbJumpKind, aiming, aimDir, crouch, walking, topdown, tdView, rolling } = {}) => {
   if (transitioning) return "back";
   if (climbing) return climbKind === "bars" ? "side" : "back";
   // PUSHING OFF a ladder/vine keeps the climbing pose for the rest of the leap. You were facing
@@ -6704,7 +6704,9 @@ export const playerPoseKey = ({ transitioning, climbing, climbKind, climbJumpKin
   if (aiming && aimDir === -1 && !walking) return "up";
   // The authored Crouch pose is a stationary, front-facing duck. Moving keeps the established
   // sideways Side walk and the renderer lowers that complete artwork as one aligned assembly.
-  if (crouch && !walking) return "crouch";
+  // 🦔 ...except a ROLL: the ball is the Crouch pose, curled and spun (rollBallCss). The tucked duck
+  // is the compact drawing; the side walk turned about its middle is a whole standing body cartwheeling.
+  if (crouch && (!walking || rolling)) return "crouch";
   // On a 🚶 Top-down surface the pose is the direction you last WALKED on it: Side for ←/→ exactly
   // as everywhere else, Back walking up the screen (away from the camera), Front walking down it
   // (towards the camera). It HOLDS when you stop, the way a top-down character keeps facing the
@@ -7625,6 +7627,88 @@ export const creatureBiteBox = (x, y, w, h, face, cellPx) => {
     h: h * 0.6,
   };
 };
+// 🦔 ROLL (EFFECT_TYPES.roll, 2026-11-28). Blake: "an ability where when crouched you kind of curl into
+// a ball and move at twice your normal speed but can only do this for 10 seconds with a 10 second cool
+// down? Think sonic the hedge hog for inspiration." Put on his Hedgehog Hat the same day.
+// * WHEN: crouched AND walking (A/D held) on your feet. Crouching still is the old crouch, so the
+//   duck under a shot and a 🧎 Crouch Guard stand exactly as they did; a crouch-walk is what curls.
+//   Sonic's own rule: down while running rolls, down while standing ducks. Rolled off a ledge or
+//   jumped out of, the ball stays a ball in the air for as long as crouch is held.
+// * HOW FAST: Speed × your STANDING walk (playerWalkSpeed(speed, false)) — "twice your normal speed"
+//   is twice the walk, not twice the half-speed crouch crawl. Speed stats and chill still apply.
+// * HOW LONG: a bar, the 🪚 saw's shape (stepAutomatic) — Roll time of rolling, used in any pieces;
+//   it fills while you are not rolling at the same Roll-time-over-Cooldown rate, and run dry it is
+//   LOCKED until full, which is the 10 s cool down. One difference from the saw, on purpose: a dry
+//   saw only refills once you let go of the trigger, a dry roll refills while you keep crouch-walking,
+//   because "10 second cool down" means ten seconds, not ten seconds after you notice.
+// * ARMS: you cannot shoot, swing or throw from inside a ball; doing any of them uncurls you for as
+//   long as it lasts (you crouch-walk at crouch speed meanwhile). The held weapon is not drawn in the ball.
+// * BOTH WAYS (his rule): a unit wearing it rolls in to close a gap of more than ROLL_UNIT_MIN_CELLS,
+//   off the same bar (unitWantsRoll), and does not wind up an attack while curled.
+export const ROLL_DEFAULT_MULT = 2;
+export const ROLL_DEFAULT_SECS = 10;
+export const ROLL_DEFAULT_COOL_SECS = 10;
+export const ROLL_UNIT_MIN_CELLS = 6;
+const rollNum = (v, d, lo, hi) => { const n = Number(v); return Number.isFinite(n) && n > 0 ? Math.max(lo, Math.min(hi, n)) : d; };
+// The worn Roll, resolved: { mult, runSecs, coolSecs }, or null when nothing worn has it. Takes an
+// asset (its .effects) or an effects list. Two Roll items do not stack: the first one counts.
+export const rollOf = (src) => {
+  const list = Array.isArray(src) ? src : (src && src.effects) || [];
+  const e = list.find((x) => x && x.type === "roll");
+  if (!e) return null;
+  return { mult: rollNum(e.mult, ROLL_DEFAULT_MULT, 1, 3), runSecs: rollNum(e.time, ROLL_DEFAULT_SECS, 0.5, 30), coolSecs: rollNum(e.cool, ROLL_DEFAULT_COOL_SECS, 0.5, 30) };
+};
+// One frame of the bar. `s` = last { meter, locked } (null = full). `want` = this frame asks to roll.
+// Returns the next { meter, locked } plus `rolling` (this frame IS a rolling frame: wanted and not
+// locked — the frame that runs it dry still rolls, the next one does not).
+export const rollStep = (s, want, roll, dtMul = 1) => {
+  const step = dtMul > 0 ? dtMul : 0;
+  let meter = s && Number.isFinite(s.meter) ? Math.max(0, Math.min(1, s.meter)) : 1, locked = !!(s && s.locked);
+  if (!roll) return { meter: 1, locked: false, rolling: false };
+  const rolling = !!want && !locked;
+  if (rolling) {
+    meter = Math.max(0, meter - step / (roll.runSecs * 60));
+    if (meter <= 1e-9) { meter = 0; locked = true; }
+  } else {
+    meter = Math.min(1, meter + step / (roll.coolSecs * 60));
+    if (meter >= 1 - 1e-9) { meter = 1; locked = false; }
+  }
+  return { meter, locked, rolling };
+};
+// A UNIT ROLLS TO COVER GROUND, not to fight: it is on its feet, its arms are free (`busy` = a swing,
+// wind-up, aim, throw or stamp under way), its walk this frame is a FULL step (a route inching onto a
+// ladder's column is not a run), and what it is walking at is more than ROLL_UNIT_MIN_CELLS away.
+export const unitWantsRoll = ({ roll, onGround, busy, dxMove, fullStep, gapPx, cellPx }) =>
+  !!roll && !!onGround && !busy && !!dxMove && Math.abs(dxMove) >= Math.abs(fullStep || 0) * 0.99 && Math.abs(gapPx || 0) > ROLL_UNIT_MIN_CELLS * (cellPx || 30);
+// The drawn art's box, in design-canvas units, for the ball: every visible piece at its DRAWN corners
+// (pieceDrawnSpan / pieceDrawnVSpan — a crouch is mostly bent, rotated pieces). null for no art.
+export const rollArtBox = (blocks) => {
+  const art = (blocks || []).filter((b) => b && !b.isHitbox && !b.isMuzzle);
+  if (!art.length) return null;
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  for (const b of art) { const h = pieceDrawnSpan(b), v = pieceDrawnVSpan(b); x0 = Math.min(x0, h.left); x1 = Math.max(x1, h.right); y0 = Math.min(y0, v.top); y1 = Math.max(y1, v.bottom); }
+  return { x0, x1, y0, y1 };
+};
+// THE BALL: the sprite's wrapper turned `deg` about the middle of the drawn art (`box`, in the
+// wrapper's own px, before its facing flip), shrunk so the circle the turning art sweeps is no wider
+// than `maxD`, and set down so that circle stands on `floorY`. Rotating a rectangle about its middle
+// sweeps a circle as wide as its DIAGONAL, so the corners reach that far below the middle at some
+// point of every turn: the circle, not the box, is what has to stand on the floor, or the ball dips
+// into the ground four times a turn. Written for the wrapper's default 50% 50% origin, so the facing
+// scaleX(-1) in front of it still mirrors about the middle of the box as it always did.
+export const rollBallCss = (box, wrapW, wrapH, floorY, maxD, deg) => {
+  if (!box || !(box.x1 > box.x0) || !(box.y1 > box.y0)) return "";
+  const bx = (box.x0 + box.x1) / 2, by = (box.y0 + box.y1) / 2;
+  const R = Math.hypot(box.x1 - box.x0, box.y1 - box.y0) / 2;
+  const k = maxD > 0 ? Math.min(1, maxD / 2 / R) : 1;
+  const ty = floorY - k * R - by;
+  const dx = bx - wrapW / 2, dy = by - wrapH / 2;
+  const f = (n) => (+n).toFixed(2);
+  return "translate(0px," + f(ty) + "px) translate(" + f(dx) + "px," + f(dy) + "px) rotate(" + f(deg || 0) + "deg) scale(" + k.toFixed(3) + ") translate(" + f(-dx) + "px," + f(-dy) + "px)";
+};
+// How far the ball turns for a sideways move, in degrees: rolling, not sliding, so one radius of
+// travel is one radian. `radiusPx` is the ball's (half the crouched box). Positive = clockwise on screen.
+export const rollSpinDeg = (movedPx, radiusPx) => (radiusPx > 0 ? (movedPx / radiusPx) * (180 / Math.PI) : 0);
 // Equipment-only: additive on top of the wearer's own stat (5 + a +2 item reads as 7). 0 = no change.
 const DEFAULT_STAT_BOOSTS = () => ({ hp: 0, speed: 0, agility: 0, intelligence: 0, strength: 0 });
 // Effects catalog (equipment only). Each entry's `params` drives the sliders generically — adding
@@ -7729,6 +7813,19 @@ export const EFFECT_TYPES = {
     params: [
       { key: "grip", label: "Grip", min: 0.05, max: 1, step: 0.05, def: 0.15 },
       { key: "slope", label: "Downhill", min: 1, max: 4, step: 0.5, def: 2 },
+    ],
+  },
+  // 🦔 Crouch and walk to curl into a ball and roll (rollStep / rollOf). No designed animation
+  // (noAnim): the ball is the body's own Crouch pose spun about its middle (rollBallCss), Fly's rule.
+  roll: {
+    label: "Roll", icon: "🦔",
+    blurb: "Crouch while you walk to curl into a ball and roll at the Speed you set (×2 is twice your normal walking speed). Roll time is how long you can keep it up: it runs down while you roll and fills back up while you don't, and if it runs dry it takes the whole Cooldown to fill before you can roll again. Shooting, swinging or throwing uncurls you. Worn by a 👹 Enemy it rolls in to close a long gap on its target.",
+    brief: (p) => "crouch and walk to roll at ×" + briefNum(p.mult) + " speed",
+    noAnim: true,
+    params: [
+      { key: "mult", label: "Speed ×", min: 1.25, max: 3, step: 0.25, def: ROLL_DEFAULT_MULT, fmt: (v) => "×" + (+v) },
+      { key: "time", label: "Roll time", min: 1, max: 30, step: 0.5, def: ROLL_DEFAULT_SECS, fmt: (v) => v + "s" },
+      { key: "cool", label: "Cooldown", min: 1, max: 30, step: 0.5, def: ROLL_DEFAULT_COOL_SECS, fmt: (v) => v + "s" },
     ],
   },
   // A clothing ability that empowers a KIND of weapon: any equipped weapon whose category
@@ -15493,7 +15590,7 @@ export const runGridOrder = (a, b) => (a.row - b.row) || (a.col - b.col);
 // Trailor Park M15 (2026-10-11): an idle unit's state does not change at all between frames, so it
 // hits every frame; a walking one changes walkPhase and misses, as before. null (a field that cannot
 // be written out) means draw it fresh.
-export const UNIT_ART_SIG_SKIP = new Set(["x", "y", "vy", "slideVx", "stepEase", "flapPhase", "uid", "sawMeter", "sawLocked", "sawAcc", "sawRunT", "sawHold", "sawHitT"]); // 🪚 the saw's clocks: its picture is ep.auto
+export const UNIT_ART_SIG_SKIP = new Set(["x", "y", "vy", "slideVx", "stepEase", "flapPhase", "uid", "sawMeter", "sawLocked", "sawAcc", "sawRunT", "sawHold", "sawHitT", "rollMeter", "rollLocked", "rollDeg"]); // 🪚 the saw's clocks: its picture is ep.auto · 🦔 the roll's bar and spin: the spin turns the wrapper, never the art (ep.rolling stays in)
 export const unitArtSig = (ep) => {
   if (!ep) return "";
   let s = "";
@@ -18992,6 +19089,8 @@ export default function AssetStudio({ game = false } = {}) {
     // 🦎 Tail Swing ({damage, reach, push}), null when nothing worn has it — the same tailSwingOf a
     // unit's lookup goes through, so the croc pants do the same thing on Bob and on an enemy.
     const tailSwing = tailSwingOf(playerAsset);
+    // 🦔 Roll ({mult, runSecs, coolSecs}), null when nothing worn has it — the same rollOf a unit's lookup uses.
+    const rollFx = rollOf(playerAsset);
     // The ally ceiling, read the same way every other worn effect is. 0 when nothing grants it,
     // which makes unitMaxHP collapse back to plain enemyMaxHP for every unit in the level.
     const allyHpBonus = allyMaxHPBonus(playerAsset?.effects);
@@ -20045,7 +20144,18 @@ export default function AssetStudio({ game = false } = {}) {
       // an unscaled character, which is what "sends you to the moon" was actually describing.
       // (playerWalkSpeed — the same function a dressed look walking as a unit is moved by.)
       p.chillMult = pColdMult;
-      const speed = playerWalkSpeed(pstats.speed, crouch) * chillMoveMult(p) * dtMul; // ❄️ half while chilled · px per 60fps-frame — dtMul makes this real-time, not per-rendered-frame
+      // 🦔 ROLL (see rollStep): crouched and walking on your feet curls you into a ball at the item's
+      // Speed × your STANDING walk; once rolling, the ball keeps going through the air while crouch is
+      // held (off a ledge, or a jump). Anything the arms do uncurls you — a gun, a swing, a block, a
+      // throw being aimed — and so does anything that owns your feet (a ladder, a plane, a flight of
+      // stairs, flying, a tail hold, the floor, a daze).
+      const rollWant = !!rollFx && crouch && !frozen && (p.onGround ? !!K.left !== !!K.right : !!p.rolling)
+        && !p.climbing && !p.topdown && !p.stairs && !p.flying && !p.tailHold && !p.transitioning && !((p.down || 0) > 0) && !((p.stun || 0) > 0)
+        && !p.firing && !p.throwAiming && !((p.throwFiring || 0) > 0) && !p.blocking && !K.fire && !K.melee;
+      const rollNow = rollStep(p.rollMeter != null ? { meter: p.rollMeter, locked: p.rollLocked } : null, rollWant, rollFx, dtMul);
+      p.rollMeter = rollNow.meter; p.rollLocked = rollNow.locked; p.rolling = rollNow.rolling;
+      if (!p.rolling) p.rollDeg = 0; // every curl starts the right way up
+      const speed = (p.rolling ? playerWalkSpeed(pstats.speed, false) * rollFx.mult : playerWalkSpeed(pstats.speed, crouch)) * chillMoveMult(p) * dtMul; // ❄️ half while chilled · px per 60fps-frame — dtMul makes this real-time, not per-rendered-frame
       // Jump height is specified directly in BLOCKS, not as a multiplier: 1 block at Agility 1,
       // rising half a block per point (1.5 at 2, 2 at 3, ... 3 at baseline 5, 5.5 at 10).
       // Converted to launch velocity via h = v²/2g (inverted: v = √(2gh)) so a stated block
@@ -20200,6 +20310,8 @@ export default function AssetStudio({ game = false } = {}) {
       // ...and the shove is spent by what you actually moved: a wall (or the level's edge) that
       // stopped it ends it, rather than pinning you against the wall for the rest of its distance.
       if (p.knock && knockStepPx > 0) { p.knock.left -= knockStepPx; if (p.knock.left <= 0.01 || Math.abs(p.x - prevX) < knockStepPx * 0.5) p.knock = null; }
+      // 🦔 The ball turns by how far it actually went (rollSpinDeg) — a wall that stopped it stops the spin too.
+      if (p.rolling) p.rollDeg = ((p.rollDeg || 0) + rollSpinDeg(p.x - prevX, ph / 2)) % 360;
 
       // "climbJump" suppresses ladder re-grab while ascending after jumping off one —
       // without it, the very next frame would see you still overlapping the climb zone
@@ -21142,6 +21254,7 @@ export default function AssetStudio({ game = false } = {}) {
           // ...and its 🦎 Tail Swing, through the same tailSwingOf as yours (the swing itself is after
           // the attack commit below, which is also where it decides to turn its back on you).
           const eTail = tailSwingOf(ea);
+          const eRoll = rollOf(ea); // 🦔 (unitWantsRoll below)
           // The movement abilities THIS unit is wearing, picked the way the player's are (the first
           // of each kind): ⤴️ Double Jump, used in the dodge below, and 🪂 Glide, in its fall.
           const eDoubleJump = (ea.effects || []).find((e) => e && e.type === "doubleJump") || null;
@@ -21280,6 +21393,10 @@ export default function AssetStudio({ game = false } = {}) {
             else if (ep.duckUnder) { ep.duckUnder = false; if (!(ep.crouchT > 0)) ep.crouch = false; }
           } else if (!ep.crouch) ep.duckUnder = false;
           if (stunned) { ep.walking = false; ep.aimHold = 0; ep.stomp = null; } // frozen pose — no walk cycle, no aim tracking, and a raised foot never lands
+          // 🦔 A unit that chose to roll (unitWantsRoll, decided once its walk is known, further down) is
+          // curled: its crouch, held a couple of frames past the last rolling one so it stands up the way
+          // a dodge's duck runs out (crouchT).
+          if (ep.rolling && canCrouch && !stunned) { ep.crouch = true; ep.crouchT = Math.max(ep.crouchT || 0, 2); }
           let newEph = ep.crouch ? crouchEph : standEph;
           if (newEph !== oldEph) ep.y += (oldEph - newEph); // keep feet planted through the height change, same trick the player's own crouch uses
 
@@ -21681,6 +21798,17 @@ export default function AssetStudio({ game = false } = {}) {
           // it faces and whether it is following); stepX is where its feet actually go. Off the
           // ground a unit steers as it always has. (The item's Downhill setting multiplies the pull a
           // ramp gives the PLAYER; units have no ramp pull to multiply, so there it has nothing to do.)
+          // 🦔 ROLL ON A UNIT (unitWantsRoll): a full walking step at somebody more than ROLL_UNIT_MIN_CELLS
+          // away curls it into a ball at the item's Speed × its STANDING walk (your rule), off the same bar
+          // as yours (rollStep). Its feet must be its own: no ladder, plane, flight, flying or tail hold.
+          // Curled, it does not wind up an attack (the reactT gate below); in reach, it uncurls and fights.
+          const eRollBusy = (ep.swingT || 0) > 0 || (ep.reactT || 0) > 0 || (ep.aimHold || 0) > 0 || (ep.throwT || 0) > 0 || !!ep.stomp || (ep.tailT || 0) > 0;
+          const eRollWant = canCrouch && !stunned && acts && !ep.climbing && !ep.topdown && !ep.stairs && !ep.flying && !ep.tailHold && !eCreatureFlies
+            && unitWantsRoll({ roll: eRoll, onGround: ep.onGround, busy: eRollBusy, dxMove, fullStep: charging ? chargeSpeed : aiSpeed, gapPx: distToTarget, cellPx: CW });
+          const eRollNow = rollStep(ep.rollMeter != null ? { meter: ep.rollMeter, locked: ep.rollLocked } : null, eRollWant, eRoll, dtMul);
+          ep.rollMeter = eRollNow.meter; ep.rollLocked = eRollNow.locked; ep.rolling = eRollNow.rolling;
+          if (ep.rolling) dxMove = (Math.sign(dxMove) || ep.face || 1) * unitMoveSpeed(ea, false) * eRoll.mult * chillMoveMult(ep) * dtMul;
+          else ep.rollDeg = 0;
           const eSlide = slideState((ea.effects || []).find((e) => e && e.type === "slide") || null);
           const walkStepX = (eSlide && (ep.onGround || ep.topdown)) ? horizVel({ left: dxMove < 0, right: dxMove > 0 }, Math.abs(dxMove), true, ep.slideVx || 0, null, eSlide, dtMul) : dxMove;
           ep.slideVx = walkStepX;
@@ -21792,6 +21920,7 @@ export default function AssetStudio({ game = false } = {}) {
           // The shove is spent by what the unit actually moved: a wall that stopped it ends it.
           if (ep.knock) { ep.knock.left -= eKnockStep; if (!(eKnockStep > 0) || ep.knock.left <= 0.01 || Math.abs(ep.x - exBefore) < eKnockStep * 0.5) ep.knock = null; }
           ep.stepEase = easeStep(ep.stepEase, dtMul);
+          if (ep.rolling) ep.rollDeg = ((ep.rollDeg || 0) + rollSpinDeg(ep.x - exBefore, crouchEph / 2)) % 360; // 🦔 turned by how far it really went
 
           // 🚶 A TOP-DOWN PLANE IS A FLOOR TO AN ENEMY TOO. Found the way the player finds it — by
           // the FEET (topdownAt), never by box overlap — and held by the same rule (topdownHolds):
@@ -22736,7 +22865,7 @@ export default function AssetStudio({ game = false } = {}) {
                 fireUnitShot();
               }
             }
-          } else if (!inSight || !rangedReady) ep.reactT = 0; // lost the target or is reloading: abandon the wind-up, don't bank the delay
+          } else if (!inSight || !rangedReady || ep.rolling) ep.reactT = 0; // lost the target or is reloading (or 🦔 curled in a ball): abandon the wind-up, don't bank the delay
           else if (ep.attackT <= 0) {
             if (ep.reactT <= 0) ep.reactT = enemyReactionFrames(eIntel); // spotted the target — start winding up
             else {
@@ -33259,7 +33388,7 @@ export default function AssetStudio({ game = false } = {}) {
                     const { legIds, armIds } = identifyLimbs(blocks);
                     const stride = Math.sin(p.walkPhase || 0);
                     blocks = applyLimbSwing(blocks, legIds, armIds, 0, { alternate: true, legLift: stride * 8, armReach: stride * 5 });
-                  } else if (blocks && p.walking) {
+                  } else if (blocks && p.walking && !p.rolling) { // 🦔 a ball has no stride
                     // Legs and non-weapon arms swing back and forth, opposite phase, like a normal
                     // walk cycle. Uses flags where set; otherwise the ground-nearest piece(s) and
                     // the weapon arm are used automatically so this never just does nothing.
@@ -33461,7 +33590,7 @@ export default function AssetStudio({ game = false } = {}) {
                   // 🪃 ...and a boomerang gun that is out of your hand (its one throw spent: in the air) is
                   // not drawn in it. It comes back into the hand the frame it is caught (boomerangAmmo).
                   const boomerangAway = isBoomerang(playtestWeapon) && isRanged(playtestWeapon.wtype) && !!wpn.current && wpn.current.clip > 0 && wpn.current.ammo <= 0;
-                  if (blocks && playtestWeapon && !throwingNow && !playerAtkPose && !boomerangAway) {
+                  if (blocks && playtestWeapon && !throwingNow && !playerAtkPose && !boomerangAway && !p.rolling) { // 🦔 curled up, the gun is tucked in with you
                     const curArm = heldArmOf(blocks, heldMir);
                     if (curArm) {
                       const wfit = weaponFitFor(playtestWeapon, equippedBodyIdFor(playerAsset));
@@ -33575,7 +33704,18 @@ export default function AssetStudio({ game = false } = {}) {
                   const downLift = downed ? layFlatLiftPx(blocks, renderW, ph) : 0; // every-frame path: don't walk the pieces unless someone is actually on the floor
                   const stompDip = p.stomp ? stompDipPx(p.stomp.t, p.stomp.dur) : 0; // the weight landing on the stamping foot
                   const flyBob = (p.flying && !creatureFlies(basePlayerAsset)) ? flyPoseOf(p).bob : 0; // the hover's gentle bob — the sprite only, never the hitbox
-                  const style = { left: p.x - (bodyShape.centerFrac * renderW - pw / 2), top: p.y + (p.stepEase || 0) - climbLift + stompDip + flyBob, width: renderW, height: ph, transform: (dyingDeg != null ? [flip, shrink, "translateY(" + (-fallOverLiftPx(blocks, renderW, ph, dyingDeg)).toFixed(2) + "px)", "rotate(" + dyingDeg.toFixed(1) + "deg)"] : downed ? [flip, shrink, "translateY(" + (-downLift).toFixed(2) + "px)", LAY_FLAT_ROT_CSS] : [flip, shrink, lean]).filter(Boolean).join(" ") || "none", ...((dyingDeg != null || downed || p.hsFall || doorT < 1) ? { transformOrigin: "50% 100%" } : {}), opacity: doorT < 1 ? (DOOR_MIN_OPACITY + (1 - DOOR_MIN_OPACITY) * doorT) : (p.invuln > 0 && Math.floor(p.invuln / 4) % 2 ? 0.5 : 1) };
+                  // 🦔 THE BALL (rollBallCss): the Crouch drawing on its plane, turned about its own middle
+                  // by how far it has rolled, shrunk to the crouched box's height and stood on the floor.
+                  // Only with the wrapper's own origin — not dying, floored, stomping or in a doorway,
+                  // which pivot about the feet. Mirrored art turns the other way inside its flip, so the
+                  // ball always spins the way it is going on screen.
+                  const rollCss = (p.rolling && blocks && crouchPlane && dyingDeg == null && !downed && !p.hsFall && doorT >= 1) ? (() => {
+                    const ab = rollArtBox(blocks); if (!ab) return "";
+                    const sc = renderW / W;
+                    const box = { x0: ab.x0 * sc, x1: ab.x1 * sc, y0: crouchPlane.top + ab.y0 * sc, y1: crouchPlane.top + ab.y1 * sc };
+                    return rollBallCss(box, renderW, ph, ph, ph, heldMir ? -(p.rollDeg || 0) : (p.rollDeg || 0));
+                  })() : "";
+                  const style = { left: p.x - (bodyShape.centerFrac * renderW - pw / 2), top: p.y + (p.stepEase || 0) - climbLift + stompDip + flyBob, width: renderW, height: ph, transform: (dyingDeg != null ? [flip, shrink, "translateY(" + (-fallOverLiftPx(blocks, renderW, ph, dyingDeg)).toFixed(2) + "px)", "rotate(" + dyingDeg.toFixed(1) + "deg)"] : downed ? [flip, shrink, "translateY(" + (-downLift).toFixed(2) + "px)", LAY_FLAT_ROT_CSS] : rollCss ? [flip, rollCss] : [flip, shrink, lean]).filter(Boolean).join(" ") || "none", ...((dyingDeg != null || downed || p.hsFall || doorT < 1) ? { transformOrigin: "50% 100%" } : {}), opacity: doorT < 1 ? (DOOR_MIN_OPACITY + (1 - DOOR_MIN_OPACITY) * doorT) : (p.invuln > 0 && Math.floor(p.invuln / 4) % 2 ? 0.5 : 1) };
                   const pStatusCss = bodyStatusFilter(p); // 🔥 the burn's glow / ❄️ the white rim, for the whole of each
                   if (pStatusCss) style.filter = pStatusCss;
                   else if (doorT < 1) style.filter = "brightness(" + (0.35 + 0.65 * doorT).toFixed(2) + ")"; // dimmer the deeper into the doorway you are
@@ -33605,6 +33745,13 @@ export default function AssetStudio({ game = false } = {}) {
                       {p.auto && p.auto.meter < 1 && automaticOf(playtestWeapon) && (
                         <div className="playerReloadTrack" style={{ left: p.x, top: p.y - 17 + (p.stepEase || 0) - climbLift, width: pw }}><div className={"playerSawFill" + (p.auto.locked ? " locked" : "")} style={{ width: (Math.max(0, p.auto.meter) * 100) + "%" }} /></div>
                       )}
+                      {/* 🦔 The roll's bar (rollStep), the saw bar's look: down while you roll, up while you
+                          don't, red while it fills from dry, gone when full. One row higher when the saw's or
+                          the reload's bar is up too. */}
+                      {p.rollMeter != null && p.rollMeter < 1 && (() => { /* rollStep hands back a full bar the frame nothing worn rolls */
+                        const busyRow = (p.auto && p.auto.meter < 1 && automaticOf(playtestWeapon)) || (wpn.current && wpn.current.reloadT > 0 && playtestWeapon && isRanged(playtestWeapon.wtype));
+                        return <div className="playerReloadTrack" style={{ left: p.x, top: p.y - (busyRow ? 24 : 17) + (p.stepEase || 0) - climbLift, width: pw }}><div className={"playerSawFill" + (p.rollLocked ? " locked" : "")} style={{ width: (Math.max(0, p.rollMeter) * 100) + "%" }} /></div>;
+                      })()}
                       {/* 💫 dazed on your feet, 😵 flat on your back — the same two badges, in the
                           same two states, that an enemy shows when you do this to them. Without one
                           a stun reads as the controls having died rather than as something that was
@@ -33629,7 +33776,7 @@ export default function AssetStudio({ game = false } = {}) {
                       <div className={blocks ? "playerWrap" : "player"} style={style}>
                         {blocks ? (() => {
                           const art = renderPieceRuns({ pieces: blocks.filter((pc) => !pc.isHitbox && !pc.isMuzzle), cacheKey: "player", keyPrefix: "pl", alphaOf: spriteAlphaOf(playerAsset, showThrowInHand ? carriedThrowRender : playtestWeapon), drawPiece: (pc, k, cut) => Static(pc, null, false, !!pc._m, k, undefined, cut) });
-                          const crouchWalk = p.crouch && p.walking;
+                          const crouchWalk = p.crouch && p.walking && !p.rolling; // 🦔 the ball is the whole Crouch drawing, not a lowered walk
                           return crouchPlane ? <div style={{ position: "absolute", left: 0, top: crouchPlane.top, width: renderW, height: crouchPlane.height, transform: crouchWalk ? `scaleY(${crouchPlane.walkScaleY})` : undefined, transformOrigin: crouchWalk ? `50% ${crouchPlane.originY}px` : undefined }}>{art}</div> : art;
                         })() : <><div className="peye" /><div className="pbody" /></>}
                         {p.hsFall && (() => { const hsH = Math.min(3 * LV_CELL, 12 + (p.vy || 0) * 6); return <div className="stompStreaks" style={{ left: bodyShape.centerFrac * renderW - pw * 0.35, width: pw * 0.7, top: bodyShape.topFrac * ph - hsH, height: hsH, opacity: Math.min(0.8, 0.3 + (p.vy || 0) * 0.06) }} />; })()}
@@ -34085,7 +34232,7 @@ export default function AssetStudio({ game = false } = {}) {
                   }
                   // 🪃 A unit's boomerang gun in the air is out of its hand too, as yours is (weaponAmmo is in unitArtSig).
                   const eBoomerangAway = isBoomerang(ew) && eRanged && !!(ep && ep.weaponAmmo) && ep.weaponAmmo.clip > 0 && ep.weaponAmmo.ammo <= 0;
-                  if (ew && !eUseAtkPose && !eThrowingNow && !eBoomerangAway) {
+                  if (ew && !eUseAtkPose && !eThrowingNow && !eBoomerangAway && !(ep && ep.rolling)) { // 🦔 tucked in with it while it rolls, as yours is
                     const curArm = eHeldArmNow();
                     if (curArm) {
                       const ebid = ea.type === "enemy" ? ea.id : equippedBodyIdFor(ea);
@@ -34159,8 +34306,18 @@ export default function AssetStudio({ game = false } = {}) {
                   const eHsFall = !!(ep && ep.hsFall && !downed && !eFrontPose && !isCreatureUnit(ea));
                   // 🐒 ...and a unit hanging by the tail swings from the hook behind its back, as you do.
                   const eThSwing = (ep && ep.tailHold && !downed && !eFrontPose && !isCreatureUnit(ea)) ? tailHoldSwingCss(ep.thT, ep.thAim, eRenderW, eph, enemyArtFacesRight(ea)) : "";
+                  // 🦔 ...and a rolling unit is the ball yours is (rollBallCss): its crouch drawing on its own
+                  // art plane (spriteArtPlane), stood on its own floor line (spriteFloorY), turned the way it goes.
+                  const eRollCss = (ep && ep.rolling && ducking && !downed && !eHsFall && !eFrontPose) ? (() => {
+                    const ab = rollArtBox(eBlocks); if (!ab) return "";
+                    const plane = spriteArtPlane(eRenderW, eph, eAnchor);
+                    const yOf = (y) => (plane ? plane.top + (y / H) * plane.height : (y / H) * eph);
+                    const box = { x0: (ab.x0 / W) * eRenderW, x1: (ab.x1 / W) * eRenderW, y0: yOf(ab.y0), y1: yOf(ab.y1) };
+                    return rollBallCss(box, eRenderW, eph, spriteFloorY(eph, eAnchor), eph, flip === "none" ? (ep.rollDeg || 0) : -(ep.rollDeg || 0));
+                  })() : "";
                   const wrapTransform = downed
                     ? (flip === "none" ? "" : flip + " ") + "translateY(" + (-layFlatLiftPx(eBlocks, eRenderW, eph)).toFixed(2) + "px) " + LAY_FLAT_ROT_CSS
+                    : eRollCss ? ((flip === "none" ? "" : flip + " ") + eRollCss)
                     : Math.abs(eFlyTip) > 0.5 ? ((flip === "none" ? "" : flip + " ") + "rotate(" + eFlyTip.toFixed(1) + "deg)")
                     : eThSwing ? ((flip === "none" ? "" : flip + " ") + eThSwing)
                     : eHsFall ? ((flip === "none" ? "" : flip + " ") + headStompScaleCss(ep.vy))

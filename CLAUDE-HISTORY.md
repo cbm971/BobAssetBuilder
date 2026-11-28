@@ -6537,3 +6537,20 @@ outline) was drawn in play too. The first scan read element borders only, never 
   fail with a warning; now the word is posted as **** and the rest of the name stays. Racism and hate speech
   only (the old list's one non-slur entry was dropped). The Worker was redeployed the same day and a live
   post to a throwaway board came back masked.
+
+## 🦔 ROLL, AND THE HEDGEHOG HAT GOES GOOD (2026-11-28)
+
+He asked for a crouch ability that curls you into a ball and moves you at twice your normal speed, for 10
+seconds with a 10 second cooldown, "think sonic the hedge hog for inspiration", then to put it on the Hedgehog
+Hat and re-rank it, aiming for Good and moving its stats only if needed. The hat scored 2.2 pts (Speed 1,
+Agility 1, Defense 1); Roll is worth 3, which makes 5.2, already inside Good's 4.5–7.5. So the stats were left
+alone and only the rank (Common → Good) and the value ($8 → $12) moved.
+
+- "Normal speed" was read as the standing walk. Crouch-walk is a crawl at half of that, so ×2 of the crawl would
+  only have been walking pace.
+- The ball reuses his Crouch drawing, turned on the sprite's wrapper. No new art was made, and nothing in
+  the look's pieces changes, so the unit art cache keeps working.
+- The hat was saved through the real editor on a dev copy loaded with his newest records. That re-baked Spike,
+  the one look wearing it, the same way his own save would. Spike's art came out identical except for piece ids.
+- Playtest proof, at `/?mute`: Spike walked at 5.3 px/frame and rolled at 10.6. He rolled for 10.02 s, then was
+  locked for 10.02 s. Spike placed as a Seek enemy 22 cells out rolled in, then uncurled 6 cells away.

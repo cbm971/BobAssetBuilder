@@ -80,6 +80,7 @@
   { "k": "⏩", "l": "Double shot", "g": "Abilities", "d": "gi:double-shot" },
   { "k": "🍄", "l": "One up", "g": "Abilities", "d": "gi:super-mushroom", "c": "#7cd67a" },
   { "k": "🐢", "l": "Game speed", "g": "Abilities", "d": "gi:turtle", "c": "#7cd67a" },
+  { "k": "🦔", "l": "Roll", "g": "Abilities", "d": "gi:hedgehog", "c": "#4a7bd7" },
   { "k": "🪚", "l": "Automatic", "g": "Abilities", "d": "gi:chainsaw", "c": "#f0a030" },
   { "k": "🔪", "l": "Backstab", "g": "Abilities", "d": "gi:backstab", "c": "#d94a38" },
   { "k": "📢", "l": "Sound wave", "g": "Abilities", "d": "gi:megaphone", "c": "#e8f6ff" },

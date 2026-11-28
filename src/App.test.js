@@ -13977,7 +13977,9 @@ describe("a unit plays by the player's rules", () => {
 
   test("the player's own loop walks through the same function", () => {
     const src = require("fs").readFileSync(require("path").join(__dirname, "App.js"), "utf8");
-    expect(src).toContain("const speed = playerWalkSpeed(pstats.speed, crouch) * chillMoveMult(p) * dtMul;");
+    // 🦔 a Roll is the same function too, standing pace × the item's Speed (rollStep)
+    expect(src).toContain("const speed = (p.rolling ? playerWalkSpeed(pstats.speed, false) * rollFx.mult : playerWalkSpeed(pstats.speed, crouch)) * chillMoveMult(p) * dtMul;");
+    expect(src).toContain("unitMoveSpeed(ea, false) * eRoll.mult * chillMoveMult(ep) * dtMul");
     expect(src).toContain("const aiSpeed = unitMoveSpeed(ea, ep.crouch) * chillMoveMult(ep) * dtMul;"); // ❄️ the same half speed on both sides
   });
 
@@ -19333,6 +19335,91 @@ describe("the Unlocks Enemies tab lists only who a run can deal (Blake, 2026-11-
   test("no levels, nobody", () => {
     expect(gameKillableIds(assets, []).size).toBe(0);
     expect(gameKillableIds(assets, null).size).toBe(0);
+  });
+});
+
+/* 🦔 ROLL (EFFECT_TYPES.roll, 2026-11-28). Blake: "when crouched you kind of curl into a ball and move
+   at twice your normal speed but can only do this for 10 seconds with a 10 second cool down". */
+import { ROLL_DEFAULT_MULT, ROLL_DEFAULT_SECS, ROLL_DEFAULT_COOL_SECS, ROLL_UNIT_MIN_CELLS, rollOf, rollStep, unitWantsRoll, rollArtBox, rollBallCss, rollSpinDeg, UNIT_ART_SIG_SKIP } from "./App";
+describe("🦔 Roll", () => {
+  test("in the registry with his defaults: ×2, 10 s, 10 s cool down, no designed animation", () => {
+    const def = EFFECT_TYPES.roll;
+    expect(def.icon).toBe("🦔");
+    expect(def.noAnim).toBe(true);
+    const defs = Object.fromEntries(def.params.map((p) => [p.key, p.def]));
+    expect(defs).toEqual({ mult: 2, time: 10, cool: 10 });
+    expect([ROLL_DEFAULT_MULT, ROLL_DEFAULT_SECS, ROLL_DEFAULT_COOL_SECS]).toEqual([2, 10, 10]);
+    expect(effectBrief({ type: "roll" }).desc).toBe("crouch and walk to roll at ×2 speed");
+  });
+  test("rollOf reads a worn Roll off an asset or a list, clamped, and null without one", () => {
+    expect(rollOf({ effects: [{ type: "roll" }] })).toEqual({ mult: 2, runSecs: 10, coolSecs: 10 });
+    expect(rollOf([{ type: "roll", mult: 9, time: 0.1, cool: 99 }])).toEqual({ mult: 3, runSecs: 0.5, coolSecs: 30 });
+    expect(rollOf({ effects: [{ type: "fly" }] })).toBeNull();
+    expect(rollOf(null)).toBeNull();
+  });
+  test("ten seconds of rolling empties the bar, then it is locked for ten seconds however long you hold", () => {
+    const roll = rollOf([{ type: "roll" }]);
+    // Crouch + walk held the whole time: count the rolling frames, then the frames until it rolls again.
+    let s = null, frames = 0, cool = 0;
+    while (frames < 2000) { s = rollStep(s, true, roll, 1); if (!s.rolling) break; frames++; }
+    expect(frames).toBe(600); // 10 s at 60 fps
+    expect(s.locked).toBe(true);
+    cool = 1; // the frame that just found it locked
+    while (cool < 2000) { s = rollStep(s, true, roll, 1); if (s.rolling) break; cool++; }
+    expect(cool).toBe(600); // the cool down runs while held, not only once you let go
+  });
+  test("used in pieces it refills at the same rate, and nothing worn is always a full bar", () => {
+    const roll = rollOf([{ type: "roll" }]);
+    let s = null;
+    for (let i = 0; i < 180; i++) s = rollStep(s, true, roll, 1); // 3 s
+    expect(s.meter).toBeCloseTo(0.7, 5);
+    expect(s.locked).toBe(false);
+    for (let i = 0; i < 180; i++) s = rollStep(s, false, roll, 1); // 3 s off
+    expect(s.meter).toBe(1);
+    expect(rollStep({ meter: 0.2, locked: true }, true, null, 1)).toEqual({ meter: 1, locked: false, rolling: false });
+  });
+  test("a unit rolls to cover ground: a full step, arms free, on its feet, more than six cells to go", () => {
+    const roll = rollOf([{ type: "roll" }]);
+    const base = { roll, onGround: true, busy: false, dxMove: 3.85, fullStep: 3.85, gapPx: 30 * (ROLL_UNIT_MIN_CELLS + 1), cellPx: 30 };
+    expect(unitWantsRoll(base)).toBe(true);
+    expect(unitWantsRoll({ ...base, gapPx: -30 * (ROLL_UNIT_MIN_CELLS + 1), dxMove: -3.85 })).toBe(true);
+    expect(unitWantsRoll({ ...base, gapPx: 30 * ROLL_UNIT_MIN_CELLS })).toBe(false); // close enough to fight
+    expect(unitWantsRoll({ ...base, busy: true })).toBe(false);
+    expect(unitWantsRoll({ ...base, onGround: false })).toBe(false);
+    expect(unitWantsRoll({ ...base, dxMove: 1 })).toBe(false); // inching onto a route's column
+    expect(unitWantsRoll({ ...base, dxMove: 0 })).toBe(false);
+    expect(unitWantsRoll({ ...base, roll: null })).toBe(false);
+  });
+  test("the ball: the art's circle stands on the floor, no wider than asked, turned about its middle", () => {
+    const box = { x0: 40, x1: 100, y0: 20, y1: 100 }; // 60 x 80 drawn, diagonal 100
+    const css = rollBallCss(box, 200, 120, 120, 80, 90);
+    const nums = css.match(/-?\d+(\.\d+)?/g).map(Number);
+    // translate(0, ty) translate(dx, dy) rotate(90) scale(0.8) translate(-dx, -dy)
+    const [, ty, dx, dy, deg, k, ndx, ndy] = nums;
+    expect(k).toBeCloseTo(0.8, 3); // 80 across / 100 swept
+    expect(deg).toBe(90);
+    expect([dx, dy, ndx, ndy].map((n) => Math.round(n) + 0)).toEqual([-30, 0, 30, 0]);
+    // the middle (70, 60) lands one swept radius (0.8 * 50) above the floor at 120
+    expect(60 + ty).toBeCloseTo(120 - 40, 5);
+    expect(rollBallCss(null, 200, 120, 120, 80, 0)).toBe("");
+    expect(rollBallCss(box, 200, 120, 120, 1000, 0)).toContain("scale(1.000)"); // never grown
+  });
+  test("the art box reads the drawn corners, and the spin is one radian per radius rolled", () => {
+    expect(rollArtBox([{ x: 10, y: 20, w: 30, h: 40 }, { x: 0, y: 0, w: 5, h: 5, isHitbox: true }])).toEqual({ x0: 10, x1: 40, y0: 20, y1: 60 });
+    const turned = rollArtBox([{ x: 0, y: 0, w: 100, h: 10, rot: 90 }]);
+    expect(turned.y1 - turned.y0).toBeCloseTo(100, 3);
+    expect(rollArtBox([])).toBeNull();
+    expect(rollSpinDeg(Math.PI * 10, 10)).toBeCloseTo(180, 6);
+    expect(rollSpinDeg(-5, 0)).toBe(0);
+  });
+  test("a rolling player is drawn in the Crouch pose, a crouch-walk still in Side", () => {
+    expect(playerPoseKey({ crouch: true, walking: true, rolling: true })).toBe("crouch");
+    expect(playerPoseKey({ crouch: true, walking: true })).toBe("side");
+    expect(playerPoseKey({ crouch: true })).toBe("crouch");
+  });
+  test("the roll's clocks are not part of a unit's drawing; whether it rolls is", () => {
+    for (const f of ["rollMeter", "rollLocked", "rollDeg"]) expect(UNIT_ART_SIG_SKIP.has(f)).toBe(true);
+    expect(UNIT_ART_SIG_SKIP.has("rolling")).toBe(false);
   });
 });
 
