@@ -1,5 +1,5 @@
 {
- "set": "19e553bbeb669b62",
+ "set": "ab1fe909f4cc4dec",
  "part": 3,
  "assets": [
   {
@@ -217234,7 +217234,7 @@
    "angles": {
     "front": [
      {
-      "id": "wsaf0",
+      "id": "wsbf0",
       "kind": "roundrect",
       "x": 60,
       "y": 253.5,
@@ -217251,7 +217251,7 @@
       "limb": "leg"
      },
      {
-      "id": "wsaf1",
+      "id": "wsbf1",
       "kind": "rect",
       "x": 60.5,
       "y": 245,
@@ -217270,7 +217270,7 @@
       "limb": "leg"
      },
      {
-      "id": "wsaf2",
+      "id": "wsbf2",
       "kind": "rect",
       "x": 70,
       "y": 236,
@@ -217289,7 +217289,7 @@
       "limb": "leg"
      },
      {
-      "id": "wsaf3",
+      "id": "wsbf3",
       "kind": "rect",
       "x": 68,
       "y": 245,
@@ -217306,7 +217306,7 @@
       "limb": "leg"
      },
      {
-      "id": "wsaf4",
+      "id": "wsbf4",
       "kind": "rect",
       "x": 70,
       "y": 236,
@@ -217323,7 +217323,7 @@
       "limb": "leg"
      },
      {
-      "id": "wsaf5",
+      "id": "wsbf5",
       "kind": "poly",
       "x": 78,
       "y": 234,
@@ -217380,7 +217380,7 @@
     ],
     "back": [
      {
-      "id": "wsab0",
+      "id": "wsbb0",
       "kind": "roundrect",
       "x": 60,
       "y": 253.5,
@@ -217397,7 +217397,7 @@
       "limb": "leg"
      },
      {
-      "id": "wsab1",
+      "id": "wsbb1",
       "kind": "rect",
       "x": 60.5,
       "y": 245,
@@ -217416,7 +217416,7 @@
       "limb": "leg"
      },
      {
-      "id": "wsab2",
+      "id": "wsbb2",
       "kind": "rect",
       "x": 70,
       "y": 236,
@@ -217435,7 +217435,7 @@
       "limb": "leg"
      },
      {
-      "id": "wsab3",
+      "id": "wsbb3",
       "kind": "rect",
       "x": 68,
       "y": 245,
@@ -217452,7 +217452,7 @@
       "limb": "leg"
      },
      {
-      "id": "wsab4",
+      "id": "wsbb4",
       "kind": "rect",
       "x": 70,
       "y": 236,
@@ -217469,7 +217469,7 @@
       "limb": "leg"
      },
      {
-      "id": "wsab5",
+      "id": "wsbb5",
       "kind": "poly",
       "x": 78,
       "y": 234,
@@ -217526,7 +217526,7 @@
     ],
     "side": [
      {
-      "id": "wsas0",
+      "id": "wsbs0",
       "kind": "roundrect",
       "x": 76,
       "y": 253.5,
@@ -217543,7 +217543,7 @@
       "limb": "leg"
      },
      {
-      "id": "wsas1",
+      "id": "wsbs1",
       "kind": "rect",
       "x": 77,
       "y": 245,
@@ -217562,7 +217562,7 @@
       "limb": "leg"
      },
      {
-      "id": "wsas2",
+      "id": "wsbs2",
       "kind": "rect",
       "x": 77,
       "y": 236,
@@ -217581,7 +217581,7 @@
       "limb": "leg"
      },
      {
-      "id": "wsas3",
+      "id": "wsbs3",
       "kind": "rect",
       "x": 77,
       "y": 245,
@@ -217598,7 +217598,7 @@
       "limb": "leg"
      },
      {
-      "id": "wsas4",
+      "id": "wsbs4",
       "kind": "rect",
       "x": 77,
       "y": 236,
@@ -217615,7 +217615,7 @@
       "limb": "leg"
      },
      {
-      "id": "wsas5",
+      "id": "wsbs5",
       "kind": "poly",
       "x": 64,
       "y": 234,
@@ -217672,7 +217672,7 @@
     ],
     "up": [
      {
-      "id": "wsau0",
+      "id": "wsbu0",
       "kind": "roundrect",
       "x": 60,
       "y": 253.5,
@@ -217689,7 +217689,7 @@
       "limb": "leg"
      },
      {
-      "id": "wsau1",
+      "id": "wsbu1",
       "kind": "rect",
       "x": 60.5,
       "y": 245,
@@ -217708,7 +217708,7 @@
       "limb": "leg"
      },
      {
-      "id": "wsau2",
+      "id": "wsbu2",
       "kind": "rect",
       "x": 70,
       "y": 236,
@@ -217727,7 +217727,7 @@
       "limb": "leg"
      },
      {
-      "id": "wsau3",
+      "id": "wsbu3",
       "kind": "rect",
       "x": 68,
       "y": 245,
@@ -217744,7 +217744,7 @@
       "limb": "leg"
      },
      {
-      "id": "wsau4",
+      "id": "wsbu4",
       "kind": "rect",
       "x": 70,
       "y": 236,
@@ -217761,7 +217761,7 @@
       "limb": "leg"
      },
      {
-      "id": "wsau5",
+      "id": "wsbu5",
       "kind": "poly",
       "x": 78,
       "y": 234,
@@ -217818,7 +217818,7 @@
     ],
     "crouch": [
      {
-      "id": "wsac0",
+      "id": "wsbc0",
       "kind": "roundrect",
       "x": 54,
       "y": 227.5,
@@ -217835,7 +217835,7 @@
       "limb": "leg"
      },
      {
-      "id": "wsac1",
+      "id": "wsbc1",
       "kind": "rect",
       "x": 54.5,
       "y": 219,
@@ -217854,7 +217854,7 @@
       "limb": "leg"
      },
      {
-      "id": "wsac2",
+      "id": "wsbc2",
       "kind": "rect",
       "x": 64,
       "y": 210,
@@ -217873,7 +217873,7 @@
       "limb": "leg"
      },
      {
-      "id": "wsac3",
+      "id": "wsbc3",
       "kind": "rect",
       "x": 62,
       "y": 219,
@@ -217890,7 +217890,7 @@
       "limb": "leg"
      },
      {
-      "id": "wsac4",
+      "id": "wsbc4",
       "kind": "rect",
       "x": 64,
       "y": 210,
@@ -217907,7 +217907,7 @@
       "limb": "leg"
      },
      {
-      "id": "wsac5",
+      "id": "wsbc5",
       "kind": "poly",
       "x": 75,
       "y": 208,
@@ -220176,7 +220176,7 @@
    "statBoosts": {
     "hp": 0,
     "speed": 1,
-    "agility": 1,
+    "agility": 2,
     "intelligence": 0,
     "strength": 0
    },
@@ -220199,8 +220199,8 @@
    ],
    "rank": "rare",
    "value": 13,
-   "editedFrom": 1795903279241,
-   "savedAt": 1795906214280
+   "editedFrom": 1795906214280,
+   "savedAt": 1795906526892
   },
   {
    "id": "wugsq40",
