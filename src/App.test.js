@@ -15893,7 +15893,7 @@ describe("🐞 Lucky, 🪞 Reflect and 🚒 Fire Resistance", () => {
   test("every hit site asks shrugsHit before it takes HP off, on the player and on units", () => {
     const src = require("fs").readFileSync(require("path").join(__dirname, "App.js"), "utf8");
     const calls = (src.match(/shrugsHit\(/g) || []).length; // the definition reads "shrugsHit = (", so it is not counted
-    expect(calls).toBe(17); // +1: a 🚗 car knocking a body flying (vehRam)
+    expect(calls).toBe(18); // +1: a 🚗 car knocking a body flying (vehRam) · +1: your 🦔 roll ball running into a unit (2026-11-28)
   });
 });
 
@@ -16908,7 +16908,7 @@ describe("enemy armor and piercing barrel hits stay intact", () => {
   test("every direct hit site on units routes through incomingUnitDamage", () => {
     const src = require("fs").readFileSync(require("path").join(__dirname, "App.js"), "utf8");
     const calls = (src.match(/incomingUnitDamage\(/g) || []).length; // definition is "incomingUnitDamage = ("
-    expect(calls).toBe(12);
+    expect(calls).toBe(13); // +1: your 🦔 roll ball running into a unit (2026-11-28)
   });
 });
 
@@ -19340,20 +19340,20 @@ describe("the Unlocks Enemies tab lists only who a run can deal (Blake, 2026-11-
 
 /* 🦔 ROLL (EFFECT_TYPES.roll, 2026-11-28). Blake: "when crouched you kind of curl into a ball and move
    at twice your normal speed but can only do this for 10 seconds with a 10 second cool down". */
-import { ROLL_DEFAULT_MULT, ROLL_DEFAULT_SECS, ROLL_DEFAULT_COOL_SECS, ROLL_UNIT_MIN_CELLS, rollOf, rollStep, unitWantsRoll, rollArtBox, rollBallCss, rollSpinDeg, UNIT_ART_SIG_SKIP } from "./App";
+import { ROLL_DEFAULT_MULT, ROLL_DEFAULT_SECS, ROLL_DEFAULT_COOL_SECS, ROLL_UNIT_MIN_CELLS, ROLL_DEFAULT_DAMAGE, ROLL_DEFAULT_PUSH, ROLL_HIT_AHEAD_CELLS, rollHitTargets, rollCarriesOn, unitRollDir, rollOf, rollStep, unitWantsRoll, rollArtBox, rollBallCss, rollSpinDeg, UNIT_ART_SIG_SKIP } from "./App";
 describe("🦔 Roll", () => {
   test("in the registry with his defaults: ×2, 10 s, 10 s cool down, no designed animation", () => {
     const def = EFFECT_TYPES.roll;
     expect(def.icon).toBe("🦔");
     expect(def.noAnim).toBe(true);
     const defs = Object.fromEntries(def.params.map((p) => [p.key, p.def]));
-    expect(defs).toEqual({ mult: 2, time: 10, cool: 10 });
+    expect(defs).toEqual({ mult: 2, time: 10, cool: 10, damage: 10, push: 1.5 }); // + the hit, his "Yes, add a hit"
     expect([ROLL_DEFAULT_MULT, ROLL_DEFAULT_SECS, ROLL_DEFAULT_COOL_SECS]).toEqual([2, 10, 10]);
     expect(effectBrief({ type: "roll" }).desc).toBe("crouch and walk to roll at ×2 speed");
   });
   test("rollOf reads a worn Roll off an asset or a list, clamped, and null without one", () => {
-    expect(rollOf({ effects: [{ type: "roll" }] })).toEqual({ mult: 2, runSecs: 10, coolSecs: 10 });
-    expect(rollOf([{ type: "roll", mult: 9, time: 0.1, cool: 99 }])).toEqual({ mult: 3, runSecs: 0.5, coolSecs: 30 });
+    expect(rollOf({ effects: [{ type: "roll" }] })).toEqual({ mult: 2, runSecs: 10, coolSecs: 10, damage: 10, push: 1.5 });
+    expect(rollOf([{ type: "roll", mult: 9, time: 0.1, cool: 99, damage: 999, push: 99 }])).toEqual({ mult: 3, runSecs: 0.5, coolSecs: 30, damage: 200, push: 8 });
     expect(rollOf({ effects: [{ type: "fly" }] })).toBeNull();
     expect(rollOf(null)).toBeNull();
   });
@@ -19418,8 +19418,76 @@ describe("🦔 Roll", () => {
     expect(playerPoseKey({ crouch: true })).toBe("crouch");
   });
   test("the roll's clocks are not part of a unit's drawing; whether it rolls is", () => {
-    for (const f of ["rollMeter", "rollLocked", "rollDeg"]) expect(UNIT_ART_SIG_SKIP.has(f)).toBe(true);
+    for (const f of ["rollMeter", "rollLocked", "rollDeg", "rollDir"]) expect(UNIT_ART_SIG_SKIP.has(f)).toBe(true);
     expect(UNIT_ART_SIG_SKIP.has("rolling")).toBe(false);
+  });
+  // THE HIT (2026-11-28, his "Yes, add a hit" to "should rolling into enemies hurt them, Sonic-style?").
+  test("the hit's defaults are the tail's blow and a cell and a half of knockback; 0 damage means no hit, not the default", () => {
+    expect([ROLL_DEFAULT_DAMAGE, ROLL_DEFAULT_PUSH]).toEqual([10, 1.5]);
+    // The hat as saved before the hit existed ({mult, time, cool}) gets the hit by default.
+    expect(rollOf([{ type: "roll", mult: 2, time: 10, cool: 10 }])).toMatchObject({ damage: 10, push: 1.5 });
+    expect(rollOf([{ type: "roll", damage: 0, push: 0 }])).toMatchObject({ damage: 0, push: 0 });
+    expect(rollOf([{ type: "roll", damage: -5, push: "x" }])).toMatchObject({ damage: 10, push: 1.5 });
+    const keys = EFFECT_TYPES.roll.params.map((p) => p.key);
+    expect(keys).toEqual(["mult", "time", "cool", "damage", "push"]);
+    expect(EFFECT_TYPES.roll.params.find((p) => p.key === "damage").min).toBe(0);
+  });
+  test("rollHitTargets: bodies the ball runs into ahead of it, nearest first, never one behind or out of reach", () => {
+    const cell = 30, ahead = ROLL_HIT_AHEAD_CELLS * cell;
+    const ball = { x: 100, y: 200, w: 40, h: 40, cellPx: cell };
+    const body = (key, x, y = 180, w = 30, h = 60) => ({ key, x, y, w, h });
+    // Rolling right: touching the leading edge counts (bodies block bodies), a reach past it does not.
+    expect(rollHitTargets({ ...ball, dir: 1, bodies: [body("touch", 140)] }).map((b) => b.key)).toEqual(["touch"]);
+    expect(rollHitTargets({ ...ball, dir: 1, bodies: [body("far", 140 + ahead + 1)] })).toEqual([]);
+    expect(rollHitTargets({ ...ball, dir: 1, bodies: [body("near", 140 + ahead - 1)] }).map((b) => b.key)).toEqual(["near"]);
+    // ...nobody behind it, even overlapping its back half: it is not run into twice.
+    expect(rollHitTargets({ ...ball, dir: 1, bodies: [body("behind", 80)] })).toEqual([]);
+    // Rolling left mirrors it.
+    expect(rollHitTargets({ ...ball, dir: -1, bodies: [body("left", 100 - 30 - ahead + 1)] }).map((b) => b.key)).toEqual(["left"]);
+    expect(rollHitTargets({ ...ball, dir: -1, bodies: [body("right", 140)] })).toEqual([]);
+    // Over the ball's head or under its feet misses.
+    expect(rollHitTargets({ ...ball, dir: 1, bodies: [body("above", 130, 100, 30, 100)] })).toEqual([]);
+    expect(rollHitTargets({ ...ball, dir: 1, bodies: [body("below", 130, 240, 30, 30)] })).toEqual([]);
+    // Two in the way: nearest first. No direction: nobody.
+    expect(rollHitTargets({ ...ball, dir: 1, bodies: [body("b", 145), body("a", 128)] }).map((b) => b.key)).toEqual(["a", "b"]);
+    expect(rollHitTargets({ ...ball, dir: 0, bodies: [body("x", 130)] })).toEqual([]);
+  });
+  test("a unit's hitting ball carries on into its target: no stand-off, no 6-cell floor, and the hit ends it", () => {
+    const roll = rollOf([{ type: "roll" }]);
+    const base = { roll, onGround: true, busy: false, fullStep: 5, cellPx: 30 };
+    // Starting still needs the long gap and a full step...
+    expect(unitWantsRoll({ ...base, dxMove: -5, gapPx: -100 })).toBe(false);
+    // ...but a ball already rolling at its target keeps going however close, stand-off step or not,
+    expect(unitWantsRoll({ ...base, dxMove: 0, gapPx: -20, rollingAt: -1 })).toBe(true);
+    expect(unitWantsRoll({ ...base, dxMove: 2, gapPx: -20, rollingAt: -1 })).toBe(true);
+    // ...not once the target is behind it, and not with no hit on the Roll (that one just covers ground).
+    expect(unitWantsRoll({ ...base, dxMove: -5, gapPx: 20, rollingAt: -1 })).toBe(false);
+    expect(unitWantsRoll({ ...base, roll: rollOf([{ type: "roll", damage: 0 }]), dxMove: -5, gapPx: -20, rollingAt: -1 })).toBe(false);
+    // The hit clears the unit's rollDir, so the next frame asks with rollingAt 0: back to the start rule.
+    expect(unitWantsRoll({ ...base, dxMove: -5, gapPx: -20, rollingAt: 0 })).toBe(false);
+    // A ball over a bump stays a ball; a unit that was not rolling does not start one in the air.
+    expect(unitWantsRoll({ ...base, onGround: false, dxMove: -5, gapPx: -400, rollingAt: -1 })).toBe(true);
+    expect(unitWantsRoll({ ...base, onGround: false, dxMove: -5, gapPx: -400, rollingAt: 0 })).toBe(false);
+    expect(unitWantsRoll({ ...base, busy: true, dxMove: -5, gapPx: -20, rollingAt: -1 })).toBe(false);
+    expect(rollCarriesOn({ roll, rollingAt: 1, gapPx: 50 })).toBe(true);
+    expect(rollCarriesOn({ roll, rollingAt: 0, gapPx: 50 })).toBe(false);
+  });
+  test("unitRollDir: a carrying-on ball holds its line through a back-off step; otherwise it goes where the walk goes", () => {
+    const roll = rollOf([{ type: "roll" }]);
+    // Rolling left at you, 20 px out, its walk backs off (+): the ball keeps coming (this turned it round short of you).
+    expect(unitRollDir({ roll, rollingAt: -1, gapPx: -20, dxMove: 3, face: -1 })).toBe(-1);
+    // Not carrying on (just started, or no hit): the walk decides; no walk, the way it was rolling; neither, its facing.
+    expect(unitRollDir({ roll, rollingAt: 0, gapPx: -300, dxMove: -5, face: 1 })).toBe(-1);
+    expect(unitRollDir({ roll: rollOf([{ type: "roll", damage: 0 }]), rollingAt: -1, gapPx: -20, dxMove: 3, face: -1 })).toBe(1);
+    expect(unitRollDir({ roll, rollingAt: 1, gapPx: -20, dxMove: 0, face: -1 })).toBe(1);
+    expect(unitRollDir({ roll, rollingAt: 0, gapPx: 0, dxMove: 0, face: -1 })).toBe(-1);
+    expect(unitRollDir({ roll, rollingAt: 0, gapPx: 0, dxMove: 0, face: 1 })).toBe(1);
+  });
+  test("both halves run it: your ball through shotTargetsFor, a unit's through applyHitTo", () => {
+    const src = require("fs").readFileSync(require("path").join(__dirname, "App.js"), "utf8");
+    expect(src).toContain("rollHitTargets({ x: p.x, y: p.y, w: pw, h: ph, dir: rollDir, cellPx: CW, bodies: shotTargetsFor(false, false, null) })");
+    expect(src).toContain("playerMeleeDamage(eRoll.damage, ea.stats?.strength), true)");
+    expect(src).toContain("ep.rollDir = 0; // the hit uncurls it");
   });
 });
 

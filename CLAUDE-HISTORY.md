@@ -6554,3 +6554,19 @@ alone and only the rank (Common → Good) and the value ($8 → $12) moved.
   the one look wearing it, the same way his own save would. Spike's art came out identical except for piece ids.
 - Playtest proof, at `/?mute`: Spike walked at 5.3 px/frame and rolled at 10.6. He rolled for 10.02 s, then was
   locked for 10.02 s. Spike placed as a Seek enemy 22 cells out rolled in, then uncurled 6 cells away.
+
+### Same day: the roll hits
+
+Asked "should rolling into enemies hurt them, Sonic-style?", he said "Yes, add a hit". The ball now hits whoever it
+runs into for Hit damage (10 by default, the same blow as the Tail Swing, scaled by Strength) and knocks them on
+1.5 cells. Hits use the target's i-frames, so a ball rolling through a crowd lands one blow on each.
+
+- The unit half needed more than the hit. A unit uncurled at 6 cells out, so its ball could never reach you.
+  Now a unit whose roll does damage carries on into its target once rolling, and the hit uncurls it.
+- The first live run still missed: at close range the unit's walk backs off a step to its stand-off distance,
+  and that step turned the ball round. A carrying-on ball now holds its line (`unitRollDir`).
+- It also stays a ball over a bump in the floor, which used to uncurl it for two frames.
+- Proof at `/?mute`, player half: Spike rolled into a Guard Army Bob, who went from 35 to 30 HP and was knocked
+  45 px. One hit per pass.
+- Proof, unit half: a Seek Spike 16–18 cells out rolled in and hit BoB on arrival (i-frames 40, knockback),
+  then uncurled and fought normally. Three trials out of three.

@@ -7645,10 +7645,20 @@ export const creatureBiteBox = (x, y, w, h, face, cellPx) => {
 //   long as it lasts (you crouch-walk at crouch speed meanwhile). The held weapon is not drawn in the ball.
 // * BOTH WAYS (his rule): a unit wearing it rolls in to close a gap of more than ROLL_UNIT_MIN_CELLS,
 //   off the same bar (unitWantsRoll), and does not wind up an attack while curled.
+// * THE HIT (his answer the same day, "Yes, add a hit", to "should rolling into enemies hurt them,
+//   Sonic-style?"): the ball rolling into somebody hits them for Hit damage by a melee blow's rule
+//   (x Strength/5, the Intelligence crit, then their armour, 🐞/🪞 included) and knocks them on ahead
+//   of it by Knockback cells (rollHitTargets). The target's i-frames are the re-hit clock, so the ball
+//   ploughs through a crowd, one blow each, instead of grinding one body down every frame. A unit's
+//   ball hits you and your allies the same way (applyHitTo). Hit damage 0 is a roll that hits nobody.
 export const ROLL_DEFAULT_MULT = 2;
 export const ROLL_DEFAULT_SECS = 10;
 export const ROLL_DEFAULT_COOL_SECS = 10;
 export const ROLL_UNIT_MIN_CELLS = 6;
+export const ROLL_DEFAULT_DAMAGE = 10;   // the 🦎 tail's blow
+export const ROLL_DEFAULT_PUSH = 1.5;    // cells it knocks a body on ahead of the ball
+export const ROLL_HIT_AHEAD_CELLS = 0.35; // the ball reaches this far past its leading edge: bodies block bodies, so touching is not overlapping
+const rollAmt = (v, d, hi) => { const n = Number(v); return Number.isFinite(n) && n >= 0 ? Math.min(hi, n) : d; };
 const rollNum = (v, d, lo, hi) => { const n = Number(v); return Number.isFinite(n) && n > 0 ? Math.max(lo, Math.min(hi, n)) : d; };
 // The worn Roll, resolved: { mult, runSecs, coolSecs }, or null when nothing worn has it. Takes an
 // asset (its .effects) or an effects list. Two Roll items do not stack: the first one counts.
@@ -7656,7 +7666,8 @@ export const rollOf = (src) => {
   const list = Array.isArray(src) ? src : (src && src.effects) || [];
   const e = list.find((x) => x && x.type === "roll");
   if (!e) return null;
-  return { mult: rollNum(e.mult, ROLL_DEFAULT_MULT, 1, 3), runSecs: rollNum(e.time, ROLL_DEFAULT_SECS, 0.5, 30), coolSecs: rollNum(e.cool, ROLL_DEFAULT_COOL_SECS, 0.5, 30) };
+  return { mult: rollNum(e.mult, ROLL_DEFAULT_MULT, 1, 3), runSecs: rollNum(e.time, ROLL_DEFAULT_SECS, 0.5, 30), coolSecs: rollNum(e.cool, ROLL_DEFAULT_COOL_SECS, 0.5, 30),
+    damage: rollAmt(e.damage, ROLL_DEFAULT_DAMAGE, 200), push: rollAmt(e.push, ROLL_DEFAULT_PUSH, 8) };
 };
 // One frame of the bar. `s` = last { meter, locked } (null = full). `want` = this frame asks to roll.
 // Returns the next { meter, locked } plus `rolling` (this frame IS a rolling frame: wanted and not
@@ -7675,11 +7686,40 @@ export const rollStep = (s, want, roll, dtMul = 1) => {
   }
   return { meter, locked, rolling };
 };
-// A UNIT ROLLS TO COVER GROUND, not to fight: it is on its feet, its arms are free (`busy` = a swing,
+// A UNIT STARTS A ROLL TO COVER GROUND: it is on its feet, its arms are free (`busy` = a swing,
 // wind-up, aim, throw or stamp under way), its walk this frame is a FULL step (a route inching onto a
 // ladder's column is not a run), and what it is walking at is more than ROLL_UNIT_MIN_CELLS away.
-export const unitWantsRoll = ({ roll, onGround, busy, dxMove, fullStep, gapPx, cellPx }) =>
-  !!roll && !!onGround && !busy && !!dxMove && Math.abs(dxMove) >= Math.abs(fullStep || 0) * 0.99 && Math.abs(gapPx || 0) > ROLL_UNIT_MIN_CELLS * (cellPx || 30);
+// ...AND A BALL THAT HITS CARRIES ON INTO ITS TARGET (the hit, 11-28): already rolling, `rollingAt` the
+// way it goes (+1/-1), with Hit damage on its Roll, it keeps rolling while the target is still ahead,
+// however close, and whether or not its walk would stand off — so its ball can reach you, as yours
+// reaches it. The hit is what uncurls it (the unit loop clears ep.rollDir on a hit). A ball that
+// leaves the ground (a bump, a ledge) stays a ball until it lands, as yours does with crouch held.
+export const rollCarriesOn = ({ roll, rollingAt, gapPx }) =>
+  (rollingAt === 1 || rollingAt === -1) && !!roll && roll.damage > 0 && Math.sign(gapPx || 0) === rollingAt;
+export const unitWantsRoll = ({ roll, onGround, busy, dxMove, fullStep, gapPx, cellPx, rollingAt }) => {
+  if (!roll || busy) return false;
+  if (!onGround) return rollingAt === 1 || rollingAt === -1;
+  if (rollCarriesOn({ roll, rollingAt, gapPx })) return true;
+  return !!dxMove && Math.abs(dxMove) >= Math.abs(fullStep || 0) * 0.99 && Math.abs(gapPx || 0) > ROLL_UNIT_MIN_CELLS * (cellPx || 30);
+};
+// WHICH WAY A ROLLING UNIT GOES: a ball carrying on into its target (rollCarriesOn) holds its line, even
+// on a frame its walk would back off a step to its stand-off distance (that back-off is what turned
+// the ball round short of you); otherwise the way its walk goes, else the way it was already rolling.
+export const unitRollDir = ({ roll, rollingAt, gapPx, dxMove, face }) =>
+  rollCarriesOn({ roll, rollingAt, gapPx }) ? rollingAt : (Math.sign(dxMove || 0) || (rollingAt === 1 || rollingAt === -1 ? rollingAt : 0) || (face === -1 ? -1 : 1));
+// WHO THE BALL RUNS INTO this frame: every body (hit boxes, {x, y, w, h, ...}) overlapping the roller's
+// own box (x/y/w/h, the curled body) stretched ROLL_HIT_AHEAD_CELLS past its leading edge, `dir` the
+// way it rolls (+1 = right). Only ahead: a body whose middle the ball has already passed is not run
+// into again. Nearest first.
+export const rollHitTargets = ({ x, y, w, h, dir, cellPx, bodies }) => {
+  if (dir !== 1 && dir !== -1) return [];
+  const ahead = ROLL_HIT_AHEAD_CELLS * (cellPx || 30), mid = x + w / 2;
+  const left = dir > 0 ? x : x - ahead, right = dir > 0 ? x + w + ahead : x + w;
+  return (bodies || [])
+    .filter((b) => b && b.w > 0 && b.h > 0 && b.x < right && b.x + b.w > left && b.y < y + h && b.y + b.h > y)
+    .filter((b) => (b.x + b.w / 2 - mid) * dir > 0)
+    .sort((a, b) => Math.abs(a.x + a.w / 2 - mid) - Math.abs(b.x + b.w / 2 - mid));
+};
 // The drawn art's box, in design-canvas units, for the ball: every visible piece at its DRAWN corners
 // (pieceDrawnSpan / pieceDrawnVSpan — a crouch is mostly bent, rotated pieces). null for no art.
 export const rollArtBox = (blocks) => {
@@ -7819,13 +7859,15 @@ export const EFFECT_TYPES = {
   // (noAnim): the ball is the body's own Crouch pose spun about its middle (rollBallCss), Fly's rule.
   roll: {
     label: "Roll", icon: "🦔",
-    blurb: "Crouch while you walk to curl into a ball and roll at the Speed you set (×2 is twice your normal walking speed). Roll time is how long you can keep it up: it runs down while you roll and fills back up while you don't, and if it runs dry it takes the whole Cooldown to fill before you can roll again. Shooting, swinging or throwing uncurls you. Worn by a 👹 Enemy it rolls in to close a long gap on its target.",
+    blurb: "Crouch while you walk to curl into a ball and roll at the Speed you set (×2 is twice your normal walking speed). Roll time is how long you can keep it up: it runs down while you roll and fills back up while you don't, and if it runs dry it takes the whole Cooldown to fill before you can roll again. Shooting, swinging or throwing uncurls you. Rolling into someone hits them for the Hit damage (it rides your Strength and can crit, like a melee weapon) and knocks them on ahead of you by Knockback; Hit damage 0 rolls into nobody. Worn by a 👹 Enemy it rolls in to close a long gap on its target, and its ball hits you the same way.",
     brief: (p) => "crouch and walk to roll at ×" + briefNum(p.mult) + " speed",
     noAnim: true,
     params: [
       { key: "mult", label: "Speed ×", min: 1.25, max: 3, step: 0.25, def: ROLL_DEFAULT_MULT, fmt: (v) => "×" + (+v) },
       { key: "time", label: "Roll time", min: 1, max: 30, step: 0.5, def: ROLL_DEFAULT_SECS, fmt: (v) => v + "s" },
       { key: "cool", label: "Cooldown", min: 1, max: 30, step: 0.5, def: ROLL_DEFAULT_COOL_SECS, fmt: (v) => v + "s" },
+      { key: "damage", label: "Hit damage", min: 0, max: 50, step: 1, def: ROLL_DEFAULT_DAMAGE },
+      { key: "push", label: "Knockback", min: 0, max: 8, step: 0.5, def: ROLL_DEFAULT_PUSH, fmt: (v) => v + " cells" },
     ],
   },
   // A clothing ability that empowers a KIND of weapon: any equipped weapon whose category
@@ -15590,7 +15632,7 @@ export const runGridOrder = (a, b) => (a.row - b.row) || (a.col - b.col);
 // Trailor Park M15 (2026-10-11): an idle unit's state does not change at all between frames, so it
 // hits every frame; a walking one changes walkPhase and misses, as before. null (a field that cannot
 // be written out) means draw it fresh.
-export const UNIT_ART_SIG_SKIP = new Set(["x", "y", "vy", "slideVx", "stepEase", "flapPhase", "uid", "sawMeter", "sawLocked", "sawAcc", "sawRunT", "sawHold", "sawHitT", "rollMeter", "rollLocked", "rollDeg"]); // 🪚 the saw's clocks: its picture is ep.auto · 🦔 the roll's bar and spin: the spin turns the wrapper, never the art (ep.rolling stays in)
+export const UNIT_ART_SIG_SKIP = new Set(["x", "y", "vy", "slideVx", "stepEase", "flapPhase", "uid", "sawMeter", "sawLocked", "sawAcc", "sawRunT", "sawHold", "sawHitT", "rollMeter", "rollLocked", "rollDeg", "rollDir"]); // 🪚 the saw's clocks: its picture is ep.auto · 🦔 the roll's bar and spin: the spin turns the wrapper, never the art (ep.rolling stays in)
 export const unitArtSig = (ep) => {
   if (!ep) return "";
   let s = "";
@@ -20312,6 +20354,38 @@ export default function AssetStudio({ game = false } = {}) {
       if (p.knock && knockStepPx > 0) { p.knock.left -= knockStepPx; if (p.knock.left <= 0.01 || Math.abs(p.x - prevX) < knockStepPx * 0.5) p.knock = null; }
       // 🦔 The ball turns by how far it actually went (rollSpinDeg) — a wall that stopped it stops the spin too.
       if (p.rolling) p.rollDeg = ((p.rollDeg || 0) + rollSpinDeg(p.x - prevX, ph / 2)) % 360;
+      // 🦔 ...and it hits whoever it runs into (rollHitTargets): the tail swing's blow, a melee one
+      // (Hit damage x Strength/5, your Intelligence crit, then their armour), shoved on ahead of you.
+      // Their i-frames (unitHitImmune) are the re-hit clock. shotTargetsFor: never an ally, never an
+      // NPC you have not picked a fight with.
+      if (p.rolling && rollFx && rollFx.damage > 0) {
+        const rollDir = p.x > prevX + 0.01 ? 1 : p.x < prevX - 0.01 ? -1 : (p.face === -1 ? -1 : 1);
+        const notes = [];
+        let crit = false, puffX = null;
+        for (const b of rollHitTargets({ x: p.x, y: p.y, w: pw, h: ph, dir: rollDir, cellPx: CW, bodies: shotTargetsFor(false, false, null) })) {
+          const k = b.key;
+          const ep = enemyPos.current[k];
+          if (!ep || unitHitImmune(ep)) continue;
+          const ea = unitAssetAt(k, lv.enemies[k]);
+          if (!ea) continue;
+          if (enemyHP.current[k] === undefined) enemyHP.current[k] = enemyMaxHP(ea);
+          if (enemyHP.current[k] <= 0) continue;
+          const isCrit = Math.random() < critChance(pstats.intelligence);
+          const dmg = incomingUnitDamage(playerMeleeDamage(rollFx.damage * moneyPowerMultiplier(playerAsset?.effects, wallet.current), pstats.strength) * (isCrit ? 2 : 1), ea, ep, p.x + pw / 2, b.x + b.w / 2, false);
+          if (shrugsHit(k, ea.effects, dmg, "player", b.x + b.w / 2, b.y)) continue; // 🐞 / 🪞
+          enemyHP.current[k] = Math.max(0, enemyHP.current[k] - dmg);
+          ep.invuln = PLAYER_INVULN_FRAMES; // your i-frames, on it (unitHitImmune)
+          ep.lastHitByFx = null; ep.lastHitRanged = false; ep.lastHitMelee = false; // the last blow was yours
+          if (enemyHP.current[k] > 0 && rollFx.push > 0) ep.knock = { left: rollFx.push * CW, dir: rollDir };
+          if (puffX == null) puffX = b.x + b.w / 2;
+          crit = crit || isCrit;
+          notes.push(ea.name + " for " + dmg + crouchGuardNote(ea.effects, ep && ep.crouch) + (enemyHP.current[k] <= 0 ? " — defeated!" : " (" + enemyHP.current[k] + " HP left)"));
+        }
+        if (notes.length) {
+          booms.current.push({ x: puffX, y: p.y + ph - CW * 0.8, propId: null, char: "💥", size: 1.2, life: 0, maxLife: 14 });
+          flash((crit ? "💥 Critical! " : "🦔 ") + "Rolled into " + notes.join(", "));
+        }
+      }
 
       // "climbJump" suppresses ladder re-grab while ascending after jumping off one —
       // without it, the very next frame would see you still overlapping the climb zone
@@ -21802,13 +21876,14 @@ export default function AssetStudio({ game = false } = {}) {
           // away curls it into a ball at the item's Speed × its STANDING walk (your rule), off the same bar
           // as yours (rollStep). Its feet must be its own: no ladder, plane, flight, flying or tail hold.
           // Curled, it does not wind up an attack (the reactT gate below); in reach, it uncurls and fights.
+          const eRollAt = ep.rolling ? ep.rollDir : 0; // the way its ball was going last frame, 0 = not rolling
           const eRollBusy = (ep.swingT || 0) > 0 || (ep.reactT || 0) > 0 || (ep.aimHold || 0) > 0 || (ep.throwT || 0) > 0 || !!ep.stomp || (ep.tailT || 0) > 0;
           const eRollWant = canCrouch && !stunned && acts && !ep.climbing && !ep.topdown && !ep.stairs && !ep.flying && !ep.tailHold && !eCreatureFlies
-            && unitWantsRoll({ roll: eRoll, onGround: ep.onGround, busy: eRollBusy, dxMove, fullStep: charging ? chargeSpeed : aiSpeed, gapPx: distToTarget, cellPx: CW });
+            && unitWantsRoll({ roll: eRoll, onGround: ep.onGround, busy: eRollBusy, dxMove, fullStep: charging ? chargeSpeed : aiSpeed, gapPx: distToTarget, cellPx: CW, rollingAt: eRollAt });
           const eRollNow = rollStep(ep.rollMeter != null ? { meter: ep.rollMeter, locked: ep.rollLocked } : null, eRollWant, eRoll, dtMul);
           ep.rollMeter = eRollNow.meter; ep.rollLocked = eRollNow.locked; ep.rolling = eRollNow.rolling;
-          if (ep.rolling) dxMove = (Math.sign(dxMove) || ep.face || 1) * unitMoveSpeed(ea, false) * eRoll.mult * chillMoveMult(ep) * dtMul;
-          else ep.rollDeg = 0;
+          if (ep.rolling) { ep.rollDir = unitRollDir({ roll: eRoll, rollingAt: eRollAt, gapPx: distToTarget, dxMove, face: ep.face }); dxMove = ep.rollDir * unitMoveSpeed(ea, false) * eRoll.mult * chillMoveMult(ep) * dtMul; }
+          else { ep.rollDeg = 0; ep.rollDir = 0; }
           const eSlide = slideState((ea.effects || []).find((e) => e && e.type === "slide") || null);
           const walkStepX = (eSlide && (ep.onGround || ep.topdown)) ? horizVel({ left: dxMove < 0, right: dxMove > 0 }, Math.abs(dxMove), true, ep.slideVx || 0, null, eSlide, dtMul) : dxMove;
           ep.slideVx = walkStepX;
@@ -22990,6 +23065,30 @@ export default function AssetStudio({ game = false } = {}) {
                 booms.current.push({ x: puffX, y: ep.y + newEph - CW * 0.8, propId: null, char: "💥", size: 1.2, life: 0, maxLife: 14 });
               }
             }
+          }
+          // 🦔 ROLL HIT, THE UNITS' HALF — the player's rule: its ball runs into somebody on the other
+          // side (you, for a hostile; the units it fights) and they take Hit damage off this unit's
+          // Strength, shoved on ahead of it. applyHitTo is the one sink every unit blow goes through
+          // (your i-frames and guard, its crit, the target's armour, the revive window), and a blow it
+          // refuses shoves nobody. Down here and not at the roll because applyHitTo is defined here.
+          if (ep.rolling && eRoll && eRoll.damage > 0 && acts && !stunned) {
+            const rDir = ep.x > exBefore + 0.01 ? 1 : ep.x < exBefore - 0.01 ? -1 : (ep.face === -1 ? -1 : 1);
+            const bodies = [];
+            for (const o of aliveOpposite(hostile)) { const b = hitBodyOf("unit", o.ep, o.ea); bodies.push({ key: o.key, kind: "unit", ep: o.ep, ea: o.ea, x: b.left, y: b.top, w: b.w, h: b.h }); }
+            if (hostile) { const b = hitBodyOf("player"); bodies.push({ key: "player", kind: "player", ep: null, ea: null, x: b.left, y: b.top, w: b.w, h: b.h }); }
+            let puffX = null;
+            for (const b of rollHitTargets({ x: ep.x + (eShape.centerFrac * eRenderW - epw / 2), y: ep.y, w: epw, h: newEph, dir: rDir, cellPx: CW, bodies })) {
+              const px0 = p.x, py0 = p.y;
+              if (!applyHitTo(b.kind, b.kind === "player" ? null : b.key, b.ep, b.ea, playerMeleeDamage(eRoll.damage, ea.stats?.strength), true)) continue;
+              if (puffX == null) puffX = b.x + b.w / 2;
+              ep.rollDir = 0; // the hit uncurls it (unitWantsRoll's carry-on ends here)
+              if (eRoll.push > 0) {
+                const knock = { left: eRoll.push * CW, dir: rDir };
+                if (b.kind === "player") { if (p.x === px0 && p.y === py0) p.knock = knock; } // a blow that killed you has already put you back at the gate
+                else if (b.ep && !(enemyHP.current[b.key] <= 0)) b.ep.knock = knock;
+              }
+            }
+            if (puffX != null) booms.current.push({ x: puffX, y: ep.y + newEph - CW * 0.8, propId: null, char: "💥", size: 1.2, life: 0, maxLife: 14 });
           }
           // ...the rest of a burst: one round each time burstShotDue says so (the player's own test —
           // burstDelay apart, the fire-rate cooldown not in the way, stopped by an empty clip or a
