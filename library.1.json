@@ -1,5 +1,5 @@
 {
- "set": "4259e8e14afae972",
+ "set": "4cec939116701292",
  "part": 1,
  "assets": [
   {
@@ -856107,24 +856107,18 @@
     "back": [],
     "crouch": []
    },
-   "savedAt": 1794915849784,
+   "savedAt": 1795907887785,
    "explodeChar": "💥",
    "landChar": "🔥",
    "value": 10,
    "rank": "rare",
    "sounds": {
     "throw": "qd117xl",
-    "land": "b5a8mj0"
+    "land": "4283rx2"
    },
-   "editedFrom": 1793454712895,
+   "editedFrom": 1794915849784,
    "boomerang": false,
-   "pickupCount": 3,
-   "throwBlast": false,
-   "chargeLaser": false,
-   "chargeTime": 0.65,
-   "beamTime": 0.55,
-   "backstab": 0,
-   "automatic": false
+   "pickupCount": 3
   },
   {
    "id": "fnzre7x",
