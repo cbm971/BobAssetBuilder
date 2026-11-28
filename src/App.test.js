@@ -19510,6 +19510,28 @@ describe("Winged Shoes (wngshoe) structural invariants and 5-second flight", () 
     }
     expect(editorReachIssues(eq)).toEqual([]);
     expect(equipKindTags(lib.assets).has("speed")).toBe(false);
+    // Every pose builds an L-shaped sneaker (toe bill sticking outward in front/back/up/crouch, forward-right in side)
+    // with an un-outlined sculpted poly wing anchored on the back/heel half rather than the nose.
+    for (const fit of ["default", "telfv37", "oipvf3l"]) {
+      for (const ang of ["front", "back", "side", "up", "crouch"]) {
+        const pcs = eq.variants[fit][ang];
+        const wing = pcs.find((p) => p.kind === "poly");
+        const [foot, ankle] = pcs.filter((p) => p.kind === "rect" && p.outline).sort((a, b) => b.w - a.w);
+        expect(wing).toBeDefined();
+        expect(wing.outline).toBeFalsy();
+        expect(foot).toBeDefined();
+        expect(ankle).toBeDefined();
+        if (ang === "side") {
+          expect(foot.x + foot.w).toBeGreaterThan(ankle.x + ankle.w + 8);
+          expect(wing.x).toBeLessThan(ankle.x);
+          expect(wing.x + wing.w).toBeLessThan(ankle.x + ankle.w);
+        } else {
+          expect(foot.x).toBeLessThan(ankle.x - 8);
+          expect(wing.x).toBeGreaterThan(ankle.x);
+          expect(wing.x + wing.w).toBeCloseTo(ankle.x + ankle.w, 1);
+        }
+      }
+    }
   });
   test("a 5-second fly effect flies for 300 60fps-frames and stops once the budget is spent", () => {
     const eff = { type: "fly", lift: 8, control: 1, time: 5 };
