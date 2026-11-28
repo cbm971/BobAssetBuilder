@@ -300,13 +300,16 @@ export const soundGainAt = (x, y, view) => {
 // with a short fade so the cut never clicks. A gun's Fire is cut wherever it is fired from — yours, a
 // unit's, a cutscene's — because they all ask for the same slot. Every unit's death goes through
 // the basic Enemy death (it is that slot's fallback, and the play loop names it on every unit
-// death), so allies count as well; the player's own death is Player death and is left whole.
+// death), so allies count as well; the player's own death is Player death, cut at PLAYER_DEATH_SOUND_MAX_S (Blake 11-28).
 // 0 = play the whole clip. The studio's ▶ is not a moment and always plays the whole file.
 export const FIRE_SOUND_MAX_S = 0.1;
 export const ENEMY_DEATH_SOUND_MAX_S = 1;
+// Blake 2026-11-28: "Be sure death sounds cut off after a second or so" — your own death as well now
+// (it used to play whole, and his Player death file trails on long past the fall).
+export const PLAYER_DEATH_SOUND_MAX_S = 1;
 export const SOUND_CUT_FADE_S = 0.025;
 export const momentMaxSecs = ({ slot, basic } = {}) =>
-  slot === "fire" ? FIRE_SOUND_MAX_S : basic === "enemyDeath" ? ENEMY_DEATH_SOUND_MAX_S : 0;
+  slot === "fire" ? FIRE_SOUND_MAX_S : basic === "enemyDeath" ? ENEMY_DEATH_SOUND_MAX_S : basic === "playerDeath" ? PLAYER_DEATH_SOUND_MAX_S : 0;
 // When the cut lands on the audio clock: [fade starts, silent and stopped], from `t0` (the moment the
 // voice starts), or null when the clip ends on its own first. Pure, so the timing is tested here.
 export const soundCutTimes = (t0, remainingS, maxS, fadeS = SOUND_CUT_FADE_S) => {

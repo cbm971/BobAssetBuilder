@@ -1,4 +1,10 @@
 import {
+  rankRollWeight,
+  rankWeightedIndex,
+  pickRankWeighted,
+  groundItemScale,
+  THROW_GROUND_MAX_X,
+  worldUnitPx,
   nextRerollHold,
   gameSpeedAt,
   holdBuffsForGameSpeed,
@@ -19543,5 +19549,40 @@ describe("Winged Shoes (wngshoe) structural invariants and 5-second flight", () 
     expect(flyState(eff, takeOff, false, false, false, 0, 30)).toMatchObject({ active: true, control: 1 });
     expect(flyState(eff, climb, false, false, true, 299, 30)).toMatchObject({ active: true });
     expect(flyState(eff, climb, false, false, true, 300, 30)).toBeNull();
+  });
+});
+
+// Blake 2026-11-28: purple (Rare, id "legendary") clothes and weapons roll at half the weight, gold
+// (Legendary, id "mystic") at a quarter; consumables are untouched.
+describe("rank-weighted rolls (11-28)", () => {
+  const g = (id, rank, type = "equipment") => ({ id, rank, type, slot: "hat", name: id });
+  test("weights: Rare ½, Legendary ¼, everything else and every consumable 1", () => {
+    expect(rankRollWeight(g("a", "common"))).toBe(1);
+    expect(rankRollWeight(g("a", "rare"))).toBe(1);
+    expect(rankRollWeight(g("a", "legendary"))).toBe(0.5);
+    expect(rankRollWeight(g("a", "mystic"))).toBe(0.25);
+    expect(rankRollWeight(g("a", "mystic", "weapon"))).toBe(0.25);
+    expect(rankRollWeight(g("a", "mystic", "item"))).toBe(1);
+  });
+  test("an all-weight-1 pool picks the same index the old even pick did", () => {
+    const pool = ["poor", "common", "rare", "common"].map((r, i) => g("x" + i, r));
+    for (const r of [0, 0.1, 0.26, 0.5, 0.74, 0.99]) expect(rankWeightedIndex(pool, r)).toBe(Math.min(3, Math.floor(r * 4)));
+  });
+  test("Common : Rare : Legendary come up 4 : 2 : 1", () => {
+    const pool = [g("c", "common"), g("p", "legendary"), g("y", "mystic")];
+    const n = { c: 0, p: 0, y: 0 };
+    for (let i = 0; i < 1750; i++) n[pickRankWeighted(pool, (i + 0.5) / 1750).id]++;
+    expect(n).toEqual({ c: 1000, p: 500, y: 250 });
+    expect(pickRankWeighted([], 0.5)).toBe(null);
+  });
+});
+describe("throwables are not blown up on pedestals (11-28)", () => {
+  const nade = { type: "weapon", wtype: "throw" }, shirt = { type: "equipment", slot: "shirt" };
+  test("a throwable is capped at THROW_GROUND_MAX_X × its in-hand size; nothing else moves", () => {
+    const cap = worldUnitPx(20) * THROW_GROUND_MAX_X;
+    expect(groundItemScale(cap * 3, nade, 20)).toBeCloseTo(cap);
+    expect(groundItemScale(cap / 2, nade, 20)).toBeCloseTo(cap / 2);
+    expect(groundItemScale(cap * 3, shirt, 20)).toBeCloseTo(cap * 3);
+    expect(groundItemScale(0.7, null, 20)).toBe(0.7);
   });
 });

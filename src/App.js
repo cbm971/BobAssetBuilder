@@ -4187,11 +4187,30 @@ export const groundRingK = (sc) => {
   return Math.min(1, Math.max(GROUND_RING_UNITS, GROUND_RING_MIN_PX / sc) / OUTLINE_RING_PX);
 };
 export const groundRingVars = (sc) => ({ "--olk": +groundRingK(sc).toFixed(3) });
+// 🎲 RARER GEAR ROLLS LESS OFTEN (Blake, 2026-11-28: "purple clothes and weapons should half the
+// weight of less rare items and legendary a quarter so they spawn slightly less"). A Rare (purple,
+// id "legendary") garment or weapon counts half, a Legendary (gold, id "mystic") one a quarter,
+// everything else 1 — on a pedestal, a shop's shelf and a placement's gear-tag roll. CONSUMABLES are
+// left at 1: they already carry his own dropWeight for body loot, and that weight's 0 means
+// "pedestal/shop only", so it must not leak in here. Body loot is unaffected (it drops what was worn).
+export const RANK_ROLL_WEIGHT = { legendary: 0.5, mystic: 0.25 };
+export const rankRollWeight = (a) => (!a || a.type === "item") ? 1 : (RANK_ROLL_WEIGHT[itemRank(a)] ?? 1);
+// The index `r` (0..1) lands on in `pool` with every member weighted by rankRollWeight. An all-1 pool
+// picks exactly the index the old even pick did (floor(r * n)), so nothing without Rare/Legendary moves.
+export const rankWeightedIndex = (pool, r) => {
+  const n = (pool || []).length;
+  if (!n) return -1;
+  const ws = pool.map(rankRollWeight), total = ws.reduce((t, w) => t + w, 0);
+  const x = (typeof r === "number" ? r : Math.random()) * total;
+  let acc = 0;
+  for (let i = 0; i < n; i++) { acc += ws[i]; if (x < acc) return i; }
+  return n - 1;
+};
+export const pickRankWeighted = (pool, r) => { const i = rankWeightedIndex(pool, r); return i < 0 ? null : pool[i]; };
 export const rollPedestalItem = (assets, cats, logic, rnd) => {
   const pool = pedestalItemPool(assets, cats, logic);
   if (!pool.length) return null;
-  const r = typeof rnd === "number" ? rnd : Math.random();
-  return pool[Math.min(pool.length - 1, Math.floor(r * pool.length))];
+  return pickRankWeighted(pool, rnd);
 };
 // Enemy loot rolls CONSUMABLES and GEAR as two separate gates, because they are not the same kind
 // of reward. A potion is the ordinary "you killed something" payout; a shirt or a rifle is a real
@@ -4656,7 +4675,7 @@ export const rollShopStock = (assets, tag, seedStr, size) => {
   const out = [];
   for (let i = 0; i < want; i++) {
     const r = roomSeed(String(seedStr) + "|" + i);
-    out.push(rest.splice(Math.min(rest.length - 1, Math.floor(r * rest.length)), 1)[0]);
+    out.push(rest.splice(rankWeightedIndex(rest, r), 1)[0]); // Rare ½, Legendary ¼ (rankRollWeight)
   }
   return out;
 };
@@ -7418,8 +7437,7 @@ export const enemyGearTagPool = (assets, tag) => (tag || "").trim() ? enemyGearD
 export const rollEnemyGear = (assets, tag, rnd) => {
   const pool = enemyGearTagPool(assets, tag);
   if (!pool.length) return null;
-  const r = typeof rnd === "number" ? rnd : Math.random();
-  return pool[Math.min(pool.length - 1, Math.floor(r * pool.length))];
+  return pickRankWeighted(pool, rnd); // Rare ½, Legendary ¼ (rankRollWeight)
 };
 /* 🎲 UP TO THREE ROLLS PER PLACEMENT (Blake, 2026-09-27: "That should be increased to up to 3
    random items"). A placement carries `gearTags`, up to SPAWN_GEAR_TAGS_MAX of them, and each tag
@@ -7449,8 +7467,7 @@ export const rollEnemyGearSet = (assets, tags, rnd) => {
     const pool = enemyGearTagPool(assets, tag).filter((a) => !taken.has(gearRollSlot(a)));
     if (!pool.length) return;
     const n = Array.isArray(rnd) ? rnd[i] : rnd;
-    const r = typeof n === "number" ? n : Math.random();
-    const a = pool[Math.min(pool.length - 1, Math.floor(r * pool.length))];
+    const a = pickRankWeighted(pool, typeof n === "number" ? n : Math.random()); // Rare ½, Legendary ¼
     taken.add(gearRollSlot(a)); out.push(a);
   });
   return out;
@@ -8919,6 +8936,14 @@ export const worldArtBox = (pieces) => {
 // box is exactly PLAYER_H_CELLS cells tall over the design canvas's H units) — the one shared
 // scale that makes "as big as it looked in the creator, next to Bob" a real, checkable thing.
 export const worldUnitPx = (cellPx) => cellPx * PLAYER_H_CELLS / H;
+// A GRENADE ON A PEDESTAL (or lying on the ground) IS NOT BLOWN UP TO FILL THE BOX (Blake, 2026-11-28:
+// "grenades tend to be way too big on pedestals … like pokeballs"). Every item is fitted to the same
+// ~1.9×2.3-cell box, which is right for a shirt or a rifle but drew a Pokeball at 3× the size it is in
+// your hand (Playing Cards 3.3×, Grenade 2.3×). A throwable is now capped at THROW_GROUND_MAX_X times
+// its in-hand size (worldUnitPx); anything else, and a throwable already under the cap, keeps the fit.
+export const THROW_GROUND_MAX_X = 1.5;
+export const groundItemScale = (fitSc, it, cellPx) =>
+  it && it.type === "weapon" && isThrowable(it.wtype) && cellPx > 0 ? Math.min(fitSc, worldUnitPx(cellPx) * THROW_GROUND_MAX_X) : fitSc;
 // Prepares a free-flying piece list (fired Projectile, thrown grenade) for rendering in the level.
 // THE critical detail: every piece renders at a PERCENTAGE-of-the-200×260-canvas position
 // (that's how shapeStyle places pieces, everywhere) — so the render container must be the FULL
@@ -34596,7 +34621,7 @@ export default function AssetStudio({ game = false } = {}) {
                   const { pieces: artPieces, bb } = groundArt(item);
                   const dBox = LV_CELL * 1.6;
                   let dPlane = null;
-                  if (bb) { const sc = Math.min(dBox / bb.w, dBox / bb.h) * 0.86; dPlane = { position: "absolute", left: 0, top: 0, width: W, height: H, transformOrigin: "0 0", transform: `translate(${dBox / 2 - sc * (bb.x + bb.w / 2)}px,${dBox / 2 - sc * (bb.y + bb.h / 2)}px) scale(${sc})`, ...groundRingVars(sc) }; }
+                  if (bb) { const fit = Math.min(dBox / bb.w, dBox / bb.h) * 0.86, sc = groundItemScale(fit, item, LV_CELL); /* a grenade shrunk under the fit sits on the ground, not mid-air: its bottom where a fitted item's would be */ const dTy = sc < fit ? dBox * 0.93 - sc * (bb.y + bb.h) : dBox / 2 - sc * (bb.y + bb.h / 2); dPlane = { position: "absolute", left: 0, top: 0, width: W, height: H, transformOrigin: "0 0", transform: `translate(${dBox / 2 - sc * (bb.x + bb.w / 2)}px,${dTy}px) scale(${sc})`, ...groundRingVars(sc) }; }
                   const icon = item.type === "weapon" ? "⚔️" : item.type === "equipment" ? "🎒" : "🧪";
                   const dropPromptOn = !!(pedPrompt && pedPrompt.key === "drop:" + k);
                   const orbSz = bb ? dBox : 28;
@@ -34643,7 +34668,7 @@ export default function AssetStudio({ game = false } = {}) {
                     ? { opacity: 1 - 0.45 * ghost, filter: `saturate(${(1 - 0.6 * ghost).toFixed(3)}) brightness(${(1 + 0.35 * ghost).toFixed(3)}) drop-shadow(0 0 ${(5 * ghost).toFixed(2)}px rgba(130,215,255,.95))` }
                     : undefined;
                   let planeStyle = null;
-                  if (bb) { const sc = Math.min(boxW / bb.w, boxH / bb.h) * 0.86; const tx = boxW / 2 - sc * (bb.x + bb.w / 2), ty = boxH / 2 - sc * (bb.y + bb.h / 2); planeStyle = { position: "absolute", left: 0, top: 0, width: W, height: H, transformOrigin: "0 0", transform: `translate(${tx}px,${ty}px) scale(${sc})`, ...groundRingVars(sc) }; }
+                  if (bb) { const sc = groundItemScale(Math.min(boxW / bb.w, boxH / bb.h) * 0.86, rolled, LV_CELL); const tx = boxW / 2 - sc * (bb.x + bb.w / 2), ty = boxH / 2 - sc * (bb.y + bb.h / 2); planeStyle = { position: "absolute", left: 0, top: 0, width: W, height: H, transformOrigin: "0 0", transform: `translate(${tx}px,${ty}px) scale(${sc})`, ...groundRingVars(sc) }; }
                   const pedPromptOn = !!(play && pset.live && pedPrompt && pedPrompt.key === k);
                   const pedCover = play ? itemCoverState(lv.front, getPlayFrontRects(), { x: pedLeft, y: pedTop, w: boxW, h: boxH }, LV_CELL, LV_CELL, xrayRegionRef.current, isClearFrontCell, playWorldParts) : { hidden: false, shared: false };
                   const hidePedCap = !pedPromptOn && pedCover.hidden;
@@ -35376,6 +35401,8 @@ export default function AssetStudio({ game = false } = {}) {
                         <div className={"shopName rk-" + itemRank(it)}>{it.name}</div>
                         <div className="hint2">{whatOf(it, sl.kind === "throw" ? sl.count : undefined)}</div>
                         {st.length > 0 && <div className="shopStats">{pickupRowsView(st)}</div>}
+                        {/* The abilities, same line as the Buy tab's (Blake 11-28: "Sell should show abilities"). */}
+                        {(() => { const ab = itemAbilityNames(it); return ab.length ? <div className="shopAbilities">{ab.join(" · ")}</div> : null; })()}
                       </div>
                       <button className="shopBuy gain shopSell" onClick={() => sellToShop(sl.key)} title="Sell it">
                         {"+" + price}

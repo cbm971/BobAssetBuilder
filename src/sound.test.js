@@ -883,7 +883,7 @@ describe("a gunshot is cut at a tenth of a second and an enemy's death at one se
     expect(FIRE_SOUND_MAX_S).toBe(0.1);
     expect(momentMaxSecs({ slot: "death", basic: "enemyDeath" })).toBe(ENEMY_DEATH_SOUND_MAX_S);
     expect(momentMaxSecs({ basic: "enemyDeath" })).toBe(1);
-    expect(momentMaxSecs({ slot: "death", basic: "playerDeath" })).toBe(0); // your own death plays whole
+    expect(momentMaxSecs({ slot: "death", basic: "playerDeath" })).toBe(1); // your own death is cut too (Blake 11-28)
     expect(momentMaxSecs({ slot: "hit" })).toBe(0);
     expect(momentMaxSecs({ basic: "jump" })).toBe(0);
     expect(momentMaxSecs()).toBe(0);
@@ -931,14 +931,14 @@ describe("a gunshot is cut at a tenth of a second and an enemy's death at one se
     expect(e.trace().slice(-1)[0].endsAfter).toBeCloseTo(0.1, 9);
   });
 
-  test("a unit's death stops after 1 s; the player's death and a jump play whole", async () => {
+  test("a unit's death and the player's death stop after 1 s; a jump plays whole", async () => {
     const log = install(4);
     const e = make();
     e.preload(["bang"]); await settle(); await settle();
     expect(e.moment({ asset: enemy, slot: "death", basic: "enemyDeath" })).toBe(true);
     expect(log.started[0].stopAt).toBeCloseTo(6.005, 9);
     expect(e.moment({ asset: { id: "me", sounds: {} }, slot: "death", basic: "playerDeath" })).toBe(true);
-    expect(log.started[1].stopAt).toBeUndefined();
+    expect(log.started[1].stopAt).toBeCloseTo(log.started[0].stopAt, 3); // your own death is cut too (Blake 11-28)
     expect(e.event("jump")).toBe(true);
     expect(log.started[2].stopAt).toBeUndefined();
   });
