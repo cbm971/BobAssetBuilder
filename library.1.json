@@ -1,5 +1,5 @@
 {
- "set": "8cb861065da68823",
+ "set": "8ef67fcd8f167112",
  "part": 1,
  "assets": [
   {
@@ -353937,10 +353937,10 @@
     "Agility",
     "Drink"
    ],
-   "savedAt": 1795885812221,
-   "value": 10,
+   "savedAt": 1795909142286,
+   "value": 6,
    "dropWeight": 2,
-   "rank": "rare",
+   "rank": "common",
    "editedFrom": 1794915849770
   },
   {

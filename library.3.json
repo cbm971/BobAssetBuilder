@@ -1,5 +1,5 @@
 {
- "set": "8cb861065da68823",
+ "set": "8ef67fcd8f167112",
  "part": 3,
  "assets": [
   {
@@ -220175,7 +220175,7 @@
    ],
    "statBoosts": {
     "hp": 0,
-    "speed": 1,
+    "speed": 2,
     "agility": 2,
     "intelligence": 0,
     "strength": 0
@@ -220187,7 +220187,7 @@
      "type": "fly",
      "lift": 8,
      "control": 1,
-     "time": 5,
+     "time": 2.5,
      "animByBody": {},
      "lastFit": "default"
     }
@@ -220200,7 +220200,7 @@
    "rank": "rare",
    "value": 13,
    "editedFrom": 1795906214280,
-   "savedAt": 1795906526892
+   "savedAt": 1795909142286
   },
   {
    "id": "wugsq40",
