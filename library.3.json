@@ -1,5 +1,5 @@
 {
- "set": "4cec939116701292",
+ "set": "8cb861065da68823",
  "part": 3,
  "assets": [
   {
@@ -654173,6 +654173,11 @@
      "enemyId": "trtl5hl",
      "facing": -1,
      "ai": "seek"
+    },
+    "2,90": {
+     "enemyId": "eagl1x9",
+     "facing": -1,
+     "ai": "seek"
     }
    },
    "conns": {
@@ -654209,8 +654214,8 @@
      "accepts": ""
     }
    },
-   "savedAt": 1794064324160,
-   "editedFrom": 1793564393560
+   "savedAt": 1795909199082,
+   "editedFrom": 1794064324160
   },
   {
    "id": "i80q4s6",
@@ -906557,6 +906562,11 @@
      "facing": -1,
      "ai": "seek",
      "weaponId": "none"
+    },
+    "2,152": {
+     "enemyId": "eagl1x9",
+     "facing": -1,
+     "ai": "seek"
     }
    },
    "conns": {
@@ -906593,8 +906603,8 @@
      "accepts": "Trailer Park"
     }
    },
-   "savedAt": 1795697848784,
-   "editedFrom": 1794064324160
+   "savedAt": 1795909180510,
+   "editedFrom": 1795697848784
   },
   {
    "id": "r9yhtdk",
@@ -930409,6 +930419,11 @@
      "facing": -1,
      "ai": "seek",
      "weaponId": "none"
+    },
+    "3,107": {
+     "enemyId": "eagl1x9",
+     "facing": -1,
+     "ai": "seek"
     }
    },
    "conns": {
@@ -930445,8 +930460,8 @@
      "accepts": ""
     }
    },
-   "savedAt": 1795697848784,
-   "editedFrom": 1794064324160
+   "savedAt": 1795909162030,
+   "editedFrom": 1795697848784
   },
   {
    "id": "rq28a8w",
