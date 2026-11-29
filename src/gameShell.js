@@ -19,7 +19,7 @@ import React, { useEffect, useRef, useState } from "react";
 import {
   GAME_MENU, menuStep, introRemainingMs, INTRO_OUT_MS, formatPlayTime, UNLOCK_TABS, unlockPool,
   starterRoster, pickStartLook, selectGridCols, selectGridFill, selectBoxPx, SELECT_GRID_ROWS_SHOWN, FIGHTER_PORTRAIT_FRAC, SOON_PORTRAIT_FRAC, gridStep, DIFFICULTIES, difficultyOf, diffPointsFlash, stepMenuWalker, starterLock,
-  starterStats, lookFloorMedals, gameMenuRows,
+  starterStats, lookFloorMedals, gameMenuRows, stepGameSlot,
 } from "./gameFront";
 import { boardRows, cleanName, LB_NAME_MAX } from "./leaderboard";
 
@@ -469,7 +469,9 @@ const useFullscreen = () => {
 };
 // onUpload (main menu only): async (File) => short result text. Takes a file the studio exported
 // (Export everything, or one asset) and updates the game's items from it — App.js gameUploadFile.
-export function OptionsPanel({ options, setOptions, back, click, overlay, onUpload }) {
+// slot/setSlot (main menu only, never the pause menu: a run belongs to the file it was started in):
+// which save file is in use, 1..GAME_SLOTS (gameFront.js); left/right or a click steps it.
+export function OptionsPanel({ options, setOptions, back, click, overlay, onUpload, slot, setSlot }) {
   const [at, setAt] = useState(0);
   const [upStatus, setUpStatus] = useState("");
   const fileRef = useRef(null);
@@ -485,6 +487,7 @@ export function OptionsPanel({ options, setOptions, back, click, overlay, onUplo
     { id: "music", label: "Music", right: slider("music") },
     { id: "effects", label: "Sound Effects", right: slider("effects") },
     { id: "fullscreen", label: "Fullscreen", right: <b className="gToggle">{fs ? "On" : "Off"}</b> },
+    ...(setSlot ? [{ id: "slot", label: "Save File", right: <b className="gToggle">{slot}</b> }] : []),
     ...(onUpload ? [{ id: "upload", label: "Upload File", right: upStatus ? <b className="gToggle gUpStatus">{upStatus}</b> : null }] : []),
     { id: "__back", label: "Back" },
   ];
@@ -492,10 +495,12 @@ export function OptionsPanel({ options, setOptions, back, click, overlay, onUplo
     const r = rows[at];
     if (r.id === "music" || r.id === "effects") setOptions({ ...options, [r.id]: Math.min(100, Math.max(0, options[r.id] + d * VOL_STEP)) });
     else if (r.id === "fullscreen") toggleFs();
+    else if (r.id === "slot" && setSlot) { click(); setSlot(stepGameSlot(slot, d)); }
   };
   const pick = (r) => {
     if (r.id === "__back") { click(); back(); }
     else if (r.id === "fullscreen") { click(); toggleFs(); }
+    else if (r.id === "slot" && setSlot) { click(); setSlot(stepGameSlot(slot, 1)); }
     else if (r.id === "upload") { click(); if (fileRef.current) fileRef.current.click(); }
   };
   const picked = async (e) => {
@@ -762,7 +767,7 @@ export function GamePause({ onResume, onQuit, options, setOptions, click }) {
 }
 
 // ---------- the shell: whichever menu screen is up, over the scene ----------
-export function GameShell({ view, setView, ready, saves, options, setOptions, record, assets, renderArt, renderDressed, renderHead, statIcon, abilitiesOf, floors, killable, sceneFor, onStartGame, onLoad, onUpload, onDelete, gameOver, onRetry, onGameOverMenu, note, click, lb, lbMem, onLbPosted, runEnd }) {
+export function GameShell({ view, setView, ready, saves, slot, setSlot, options, setOptions, record, assets, renderArt, renderDressed, renderHead, statIcon, abilitiesOf, floors, killable, sceneFor, onStartGame, onLoad, onUpload, onDelete, gameOver, onRetry, onGameOverMenu, note, click, lb, lbMem, onLbPosted, runEnd }) {
   const toMenu = React.useCallback(() => setView("menu"), [setView]);
   const [menuAt, setMenuAt] = useState(0);
   const vp = useViewport();
@@ -778,7 +783,7 @@ export function GameShell({ view, setView, ready, saves, options, setOptions, re
       {view === "menu" && <MainMenu go={setView} note={note} click={click} at={menuAt} setAt={setMenuAt} rows={gameMenuRows(!!(lb && lb.enabled))} />}
       {view === "select" && <CharacterSelect assets={assets} record={record} renderArt={renderArt} renderDressed={renderDressed} renderHead={renderHead} statIcon={statIcon} abilitiesOf={abilitiesOf} floors={floors} difficulty={options.difficulty} onStart={onStartGame} back={toMenu} click={click} vp={vp} />}
       {view === "load" && <LoadGame saves={saves} onLoad={onLoad} onDelete={onDelete} back={toMenu} click={click} />}
-      {view === "options" && <OptionsPanel options={options} setOptions={setOptions} back={toMenu} click={click} onUpload={onUpload} />}
+      {view === "options" && <OptionsPanel options={options} setOptions={setOptions} back={toMenu} click={click} onUpload={onUpload} slot={slot} setSlot={setSlot} />}
       {view === "unlocks" && <Unlocks assets={assets} record={record} killable={killable} renderArt={renderArt} back={toMenu} click={click} />}
       {view === "quit" && <QuitScreen back={toMenu} />}
       {(view === "nextFloor" || view === "reroll") && <div className="gScreen gBlack" />}

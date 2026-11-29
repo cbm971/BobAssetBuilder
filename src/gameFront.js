@@ -683,7 +683,15 @@ export const freshRunSeed = (prevSeed = "", rng = Math.random) => {
 // private window that refuses it) the game still plays; it just forgets on reload.
 export const GAME_DB_NAME = "bobOkayGame", GAME_DB_STORE = "kv";
 // `leaderboard` is the last name typed and the player's best post per board (src/leaderboard.js normalizeLbMemory).
-export const GAME_KEYS = { saves: "game:saves", options: "game:options", record: "game:record", leaderboard: "game:leaderboard" };
+export const GAME_KEYS = { saves: "game:saves", options: "game:options", record: "game:record", leaderboard: "game:leaderboard", slot: "game:slot" };
+// SAVE FILES (Blake, 2026-11-29: "add multiple save files to the main game ... nest it under options").
+// Each file is its own player: its own Unlocks record and its own Load Game list. Options (volumes,
+// difficulty) and the leaderboard name are the copy's, shared by every file. File 1 keeps the keys the
+// game always used, so the progress made before files existed IS File 1; files 2+ add "@n".
+export const GAME_SLOTS = 3;
+export const normalizeGameSlot = (v) => { const n = Math.round(Number(v)); return n >= 1 && n <= GAME_SLOTS ? n : 1; };
+export const slotKey = (key, slot) => (normalizeGameSlot(slot) === 1 ? key : key + "@" + normalizeGameSlot(slot));
+export const stepGameSlot = (slot, dir) => ((normalizeGameSlot(slot) - 1 + (dir < 0 ? GAME_SLOTS - 1 : 1)) % GAME_SLOTS) + 1;
 export const createGameStore = (idb = (typeof indexedDB !== "undefined" ? indexedDB : null)) => {
   const mem = new Map();
   let conn = null;

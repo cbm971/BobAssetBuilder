@@ -10,7 +10,7 @@ import { SOUND_EVENTS, assetSoundSlots, withAssetSound, SOUND_BOARD_ID, newSound
 // unlocks — is this same component started with `game` (src/index.js, at the /game address). Its
 // rules and store are src/gameFront.js and its screens src/gameShell.js; the GAME FRONT END block
 // after startRun is where it meets the run engine.
-import { GAME_KEYS, keepsSavedOutfit, createGameStore, sortGameSaves, upsertGameSave, dropGameSave, makeGameSave, newGameSaveId, resumeNodeKey, scorePlaySecs, pickStartLook, normalizeGameOptions, GAME_OPTIONS_DEFAULT, newGameRecord, normalizeGameRecord, recordFound, recordDefeated, recordFloorDone, recordMet, gameAddressFor, difficultyOf, deathEndsRun, runLivesLeft, GAME_MENU_CLICK_GAIN, menuLevelLineup, menuSceneLevels, MENU_SCENE_PINNED, sceneSurface, sceneTopRow, sceneGroundRow, MENU_GROUND_BAND, withPlannedFloors, newlyUnlocked, UNLOCK_BANNER_MS, FIGHTER_PORTRAIT_FRAC, freshRunSeed, GAME_FLOORS, gameRunFloor, orderGameFloors, gameNextFloor, floorEndView, carryToNextFloor } from "./gameFront";
+import { GAME_KEYS, slotKey, normalizeGameSlot, keepsSavedOutfit, createGameStore, sortGameSaves, upsertGameSave, dropGameSave, makeGameSave, newGameSaveId, resumeNodeKey, scorePlaySecs, pickStartLook, normalizeGameOptions, GAME_OPTIONS_DEFAULT, newGameRecord, normalizeGameRecord, recordFound, recordDefeated, recordFloorDone, recordMet, gameAddressFor, difficultyOf, deathEndsRun, runLivesLeft, GAME_MENU_CLICK_GAIN, menuLevelLineup, menuSceneLevels, MENU_SCENE_PINNED, sceneSurface, sceneTopRow, sceneGroundRow, MENU_GROUND_BAND, withPlannedFloors, newlyUnlocked, UNLOCK_BANNER_MS, FIGHTER_PORTRAIT_FRAC, freshRunSeed, GAME_FLOORS, gameRunFloor, orderGameFloors, gameNextFloor, floorEndView, carryToNextFloor } from "./gameFront";
 import { GameShell, GamePause, MENU_PHASE_STEPS } from "./gameShell";
 import { leaderboardUrl, createLeaderboard, normalizeLbMemory, rememberLbPost, runToken } from "./leaderboard";
 // library.json is an index naming its part files (libraryParts.js: one file would pass GitHub's 100 MB
@@ -30342,6 +30342,8 @@ export default function AssetStudio({ game = false } = {}) {
   const [gamePaused, setGamePausedUI] = useState(false);
   const [gameLevelsIn, setGameLevelsIn] = useState(false);
   const [gameSaves, setGameSavesUI] = useState([]);
+  const [gameSlot, setGameSlotUI] = useState(1);            // the save file in use (gameFront.js GAME_SLOTS); Options switches it
+  const gameSlotRef = useRef(1);
   const [gameOptions, setGameOptionsUI] = useState(GAME_OPTIONS_DEFAULT);
   const [gameRecord, setGameRecordUI] = useState(newGameRecord);
   const [gameBoot, setGameBoot] = useState(null);           // { lookId, seed, save } waiting for the look to be committed
@@ -30372,13 +30374,17 @@ export default function AssetStudio({ game = false } = {}) {
   useEffect(() => {
     if (!game) return undefined;
     let dead = false;
-    Promise.all([gameStore.get(GAME_KEYS.saves), gameStore.get(GAME_KEYS.options), gameStore.get(GAME_KEYS.record)]).then(([sv, op, rc]) => {
-      if (dead) return;
-      const saves = sortGameSaves(Array.isArray(sv) ? sv : []);
-      gameSavesRef.current = saves; setGameSavesUI(saves);
-      setGameOptionsUI(normalizeGameOptions(op));
-      const rec = normalizeGameRecord(rc);
-      gameRecordRef.current = rec; setGameRecordUI(rec);
+    gameStore.get(GAME_KEYS.slot).then((sl) => {
+      const slot = normalizeGameSlot(sl);
+      return Promise.all([gameStore.get(slotKey(GAME_KEYS.saves, slot)), gameStore.get(GAME_KEYS.options), gameStore.get(slotKey(GAME_KEYS.record, slot))]).then(([sv, op, rc]) => {
+        if (dead) return;
+        gameSlotRef.current = slot; setGameSlotUI(slot);
+        const saves = sortGameSaves(Array.isArray(sv) ? sv : []);
+        gameSavesRef.current = saves; setGameSavesUI(saves);
+        setGameOptionsUI(normalizeGameOptions(op));
+        const rec = normalizeGameRecord(rc);
+        gameRecordRef.current = rec; setGameRecordUI(rec);
+      });
     });
     // The studio loads levels, textures, backgrounds and dialogues only when the Level Creator opens
     // (the library and the sounds load at start); a run needs all four before New Game can build one.
@@ -30387,7 +30393,21 @@ export default function AssetStudio({ game = false } = {}) {
     window.addEventListener("resize", fit);
     return () => { dead = true; window.removeEventListener("resize", fit); };
   }, []);
-  const putGameSaves = (next) => { gameSavesRef.current = next; setGameSavesUI(next); if (gameStore) gameStore.set(GAME_KEYS.saves, next); };
+  const putGameSaves = (next) => { gameSavesRef.current = next; setGameSavesUI(next); if (gameStore) gameStore.set(slotKey(GAME_KEYS.saves, gameSlotRef.current), next); };
+  // Switch save file: that file's saves and Unlocks replace these (no Unlocked banners: nothing was earned).
+  const setGameSlot = (n) => {
+    const slot = normalizeGameSlot(n);
+    if (!gameStore || slot === gameSlotRef.current) return;
+    gameSlotRef.current = slot; setGameSlotUI(slot);
+    gameStore.set(GAME_KEYS.slot, slot);
+    Promise.all([gameStore.get(slotKey(GAME_KEYS.saves, slot)), gameStore.get(slotKey(GAME_KEYS.record, slot))]).then(([sv, rc]) => {
+      if (gameSlotRef.current !== slot) return; // stepped on again before this one answered
+      const saves = sortGameSaves(Array.isArray(sv) ? sv : []);
+      gameSavesRef.current = saves; setGameSavesUI(saves);
+      const rec = normalizeGameRecord(rc);
+      gameRecordRef.current = rec; setGameRecordUI(rec);
+    });
+  };
   // The name last typed on the board and this copy's best post (src/leaderboard.js normalizeLbMemory).
   useEffect(() => {
     if (!game) return undefined;
@@ -30417,7 +30437,7 @@ export default function AssetStudio({ game = false } = {}) {
   };
   const putGameRecord = (next) => {
     const before = gameRecordRef.current;
-    gameRecordRef.current = next; setGameRecordUI(next); if (gameStore) gameStore.set(GAME_KEYS.record, next);
+    gameRecordRef.current = next; setGameRecordUI(next); if (gameStore) gameStore.set(slotKey(GAME_KEYS.record, gameSlotRef.current), next);
     if (!game) return;
     let opened = [];
     try { opened = newlyUnlocked(gameAssetsRef.current, before, next); } catch { opened = []; }
@@ -31148,7 +31168,7 @@ export default function AssetStudio({ game = false } = {}) {
     return (
       <div className="bb gameMode"><style>{css}</style>
         <GameShell view={gameView === "play" ? "menu" : gameView} setView={setGameView} ready={gameReady}
-          saves={gameSaves} options={gameOptions} setOptions={setGameOptions} record={gameRecord} assets={allAssets} renderArt={gameArt} renderDressed={(look, px, frac) => gameArt(gameDressed(look), px, frac)} renderHead={gameHead}
+          saves={gameSaves} slot={gameSlot} setSlot={setGameSlot} options={gameOptions} setOptions={setGameOptions} record={gameRecord} assets={allAssets} renderArt={gameArt} renderDressed={(look, px, frac) => gameArt(gameDressed(look), px, frac)} renderHead={gameHead}
           statIcon={(k, px) => sym(k, null, px)} abilitiesOf={lookAbilityRows} floors={gameFloors} killable={gameKillable} sceneFor={menuSceneFor}
           onStartGame={(look, diff) => gameNewGame(look, diff)} onLoad={gameLoadGame} onUpload={gameUploadFile} onDelete={(id) => putGameSaves(dropGameSave(gameSavesRef.current, id))}
           gameOver={gameOverInfo} onRetry={gameRetry} onGameOverMenu={() => { setGameOverInfo(null); setGameView("menu"); }} note={gameNote} click={gameClick}
