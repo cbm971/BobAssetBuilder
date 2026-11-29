@@ -1,5 +1,5 @@
 {
- "set": "adc7aa6d9e0a04fa",
+ "set": "a781563dc1e9a892",
  "part": 1,
  "assets": [
   {
@@ -245279,7 +245279,7 @@
       "id": "hjb81qc",
       "kind": "curlytri",
       "x": 49,
-      "y": 34,
+      "y": 33.5,
       "w": 52.5,
       "h": 62,
       "color": "#2b2b2b",
@@ -245291,7 +245291,7 @@
        "bright": 1
       },
       "behindBody": false,
-      "hideIfHat": true
+      "hideIfHat": false
      },
      {
       "id": "mwyrsv0",
@@ -245627,7 +245627,7 @@
       "h": 60.5,
       "color": "#2b2b2b",
       "mirror": false,
-      "hideIfHat": true,
+      "hideIfHat": false,
       "_src": "8cbpywv"
      }
     ],
@@ -247350,7 +247350,7 @@
        "id": "hjb81qc",
        "kind": "curlytri",
        "x": 49,
-       "y": 34,
+       "y": 33.5,
        "w": 52.5,
        "h": 62,
        "color": "#2b2b2b",
@@ -247362,7 +247362,7 @@
         "bright": 1
        },
        "behindBody": false,
-       "hideIfHat": true
+       "hideIfHat": false
       },
       {
        "id": "mwyrsv0",
@@ -247698,7 +247698,7 @@
        "h": 60.5,
        "color": "#2b2b2b",
        "mirror": false,
-       "hideIfHat": true,
+       "hideIfHat": false,
        "_src": "8cbpywv"
       }
      ],
@@ -248863,14 +248863,14 @@
    "confirmedFits": [
     "telfv37"
    ],
-   "savedAt": 1793450905775,
+   "savedAt": 1795910702661,
    "tone": "#b8967a",
    "groups": {
     "up": [],
     "crouch": [],
     "back": []
    },
-   "editedFrom": 1793450834745
+   "editedFrom": 1793450905775
   },
   {
    "id": "8u7rfh3",

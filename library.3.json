@@ -1,5 +1,5 @@
 {
- "set": "adc7aa6d9e0a04fa",
+ "set": "a781563dc1e9a892",
  "part": 3,
  "assets": [
   {
@@ -259773,7 +259773,7 @@
         "id": "hjb81qc",
         "kind": "curlytri",
         "x": 49,
-        "y": 34,
+        "y": 33.5,
         "w": 52.5,
         "h": 62,
         "color": "#2b2b2b",
@@ -259785,7 +259785,7 @@
          "bright": 1
         },
         "behindBody": false,
-        "hideIfHat": true
+        "hideIfHat": false
        },
        {
         "id": "mwyrsv0",
@@ -260121,7 +260121,7 @@
         "h": 60.5,
         "color": "#2b2b2b",
         "mirror": false,
-        "hideIfHat": true,
+        "hideIfHat": false,
         "_src": "8cbpywv"
        }
       ],
@@ -261844,7 +261844,7 @@
          "id": "hjb81qc",
          "kind": "curlytri",
          "x": 49,
-         "y": 34,
+         "y": 33.5,
          "w": 52.5,
          "h": 62,
          "color": "#2b2b2b",
@@ -261856,7 +261856,8 @@
           "bright": 1
          },
          "behindBody": false,
-         "hideIfHat": true
+         "hideIfHat": false,
+         "_src": "8tgjpn7"
         },
         {
          "id": "mwyrsv0",
@@ -262211,8 +262212,8 @@
          "h": 60.5,
          "color": "#2b2b2b",
          "mirror": false,
-         "hideIfHat": true,
-         "_src": "8cbpywv"
+         "hideIfHat": false,
+         "_src": "8tgjpn7"
         }
        ],
        "side": [
@@ -263425,14 +263426,14 @@
      "confirmedFits": [
       "telfv37"
      ],
-     "savedAt": 1793450905775,
+     "savedAt": 1795910702661,
      "tone": "#b8967a",
      "groups": {
       "up": [],
       "crouch": [],
       "back": []
      },
-     "editedFrom": 1793450834745
+     "editedFrom": 1793450905775
     },
     "equipment": {
      "under_bottom": {
@@ -266620,7 +266621,7 @@
    "angles": {
     "front": [
      {
-      "id": "gp0vi4i",
+      "id": "wos332e",
       "kind": "curlytri",
       "x": 52.5,
       "y": 47.5,
@@ -266640,7 +266641,7 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "t9uwysp",
+      "id": "akppchf",
       "kind": "curlytri",
       "x": 104,
       "y": 47.5,
@@ -266661,7 +266662,7 @@
       "_m": true
      },
      {
-      "id": "8zmcpb8",
+      "id": "4idvj0r",
       "kind": "rect",
       "x": 72,
       "y": 34,
@@ -266673,7 +266674,7 @@
       "_src": "telfv37"
      },
      {
-      "id": "vo0i0lj",
+      "id": "llxh3m4",
       "kind": "rect",
       "x": 72,
       "y": 34,
@@ -266686,7 +266687,7 @@
       "_src": "telfv37"
      },
      {
-      "id": "cayj5bj",
+      "id": "ji69d4v",
       "kind": "rect",
       "x": 102,
       "y": 188,
@@ -266698,7 +266699,7 @@
       "_src": "telfv37"
      },
      {
-      "id": "3e5w1sv",
+      "id": "2xskafq",
       "kind": "rect",
       "x": 70,
       "y": 188,
@@ -266711,7 +266712,7 @@
       "_src": "telfv37"
      },
      {
-      "id": "xz869yv",
+      "id": "fcw25xq",
       "kind": "rect",
       "x": 60,
       "y": 88,
@@ -266723,7 +266724,7 @@
       "_src": "telfv37"
      },
      {
-      "id": "fnkehm2",
+      "id": "31508u4",
       "kind": "rect",
       "x": 60,
       "y": 88,
@@ -266736,7 +266737,7 @@
       "_src": "telfv37"
      },
      {
-      "id": "8bosm4w",
+      "id": "lp55e4s",
       "kind": "circle",
       "x": 96,
       "y": 134,
@@ -266747,7 +266748,7 @@
       "_src": "telfv37"
      },
      {
-      "id": "857md3i",
+      "id": "36kzuiy",
       "kind": "circle",
       "x": 67,
       "y": 107,
@@ -266758,7 +266759,7 @@
       "_src": "telfv37"
      },
      {
-      "id": "qkkbahj",
+      "id": "co82bdj",
       "kind": "circle",
       "x": 127,
       "y": 107,
@@ -266770,7 +266771,7 @@
       "_src": "telfv37"
      },
      {
-      "id": "q5tilej",
+      "id": "jsmf63u",
       "kind": "rect",
       "x": 97,
       "y": 53,
@@ -266781,7 +266782,7 @@
       "_src": "telfv37"
      },
      {
-      "id": "qeqt0qz",
+      "id": "0rlmyfo",
       "kind": "rect",
       "x": 72,
       "y": 36,
@@ -266792,7 +266793,7 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "itq1h1c",
+      "id": "y03rn0w",
       "kind": "rect",
       "x": 122,
       "y": 36,
@@ -266804,7 +266805,7 @@
       "_m": true
      },
      {
-      "id": "d9kt2i9",
+      "id": "0460b59",
       "kind": "rect",
       "x": 79,
       "y": 54,
@@ -266821,7 +266822,7 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "z31cwop",
+      "id": "egj9n91",
       "kind": "rect",
       "x": 109,
       "y": 54,
@@ -266839,7 +266840,7 @@
       "_m": true
      },
      {
-      "id": "qw2v954",
+      "id": "hq0ywx1",
       "kind": "rect",
       "x": 82,
       "y": 54,
@@ -266856,7 +266857,7 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "bmxcliz",
+      "id": "a65w1w5",
       "kind": "rect",
       "x": 112,
       "y": 54,
@@ -266874,7 +266875,7 @@
       "_m": true
      },
      {
-      "id": "hutc4xh",
+      "id": "bwoc55e",
       "kind": "rect",
       "x": 86,
       "y": 76,
@@ -266892,7 +266893,7 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "yhfre5w",
+      "id": "duylfyk",
       "kind": "rect",
       "x": 93,
       "y": 76,
@@ -266910,7 +266911,7 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "uxcw9hn",
+      "id": "ui5diwa",
       "kind": "rect",
       "x": 99,
       "y": 76,
@@ -266928,7 +266929,7 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "nqrgiqw",
+      "id": "yhr0al0",
       "kind": "rect",
       "x": 105.5,
       "y": 76,
@@ -266946,7 +266947,7 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "vep7y5q",
+      "id": "i7e6rpx",
       "kind": "rect",
       "x": 81.5,
       "y": 98,
@@ -266964,7 +266965,7 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "jggnpls",
+      "id": "kgme8xh",
       "kind": "rect",
       "x": 119,
       "y": 110.5,
@@ -266982,7 +266983,7 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "zyfcljx",
+      "id": "47gy95x",
       "kind": "rect",
       "x": 110,
       "y": 104.5,
@@ -267000,7 +267001,7 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "c0q3csq",
+      "id": "9kx1rip",
       "kind": "rect",
       "x": 93.5,
       "y": 107,
@@ -267018,7 +267019,7 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "uz1yd6p",
+      "id": "cyvn4qh",
       "kind": "rect",
       "x": 81.5,
       "y": 106.5,
@@ -267036,7 +267037,7 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "exlgmxn",
+      "id": "wkvkpmy",
       "kind": "rect",
       "x": 124.5,
       "y": 101,
@@ -267054,7 +267055,7 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "iccj8tl",
+      "id": "78s2q10",
       "kind": "rect",
       "x": 69.5,
       "y": 103.5,
@@ -267072,7 +267073,7 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "0y1g2mp",
+      "id": "puwuwpp",
       "kind": "rect",
       "x": 103.5,
       "y": 97,
@@ -267090,7 +267091,7 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "k21ij3i",
+      "id": "839v7ut",
       "kind": "rect",
       "x": 76.5,
       "y": 115,
@@ -267108,7 +267109,7 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "ze7llwn",
+      "id": "lblvcmq",
       "kind": "rect",
       "x": 99,
       "y": 120,
@@ -267126,7 +267127,7 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "y9plos3",
+      "id": "5m3eolm",
       "kind": "rect",
       "x": 114,
       "y": 119.5,
@@ -267144,7 +267145,7 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "bzbdc2q",
+      "id": "1h4jtve",
       "kind": "rect",
       "x": 83.5,
       "y": 122,
@@ -267162,7 +267163,7 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "axkbz4y",
+      "id": "hnb4mxd",
       "kind": "rect",
       "x": 90.5,
       "y": 87.5,
@@ -267180,7 +267181,7 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "9jzwkuj",
+      "id": "kyf3juq",
       "kind": "rect",
       "x": 109,
       "y": 81.5,
@@ -267198,7 +267199,7 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "5ra1puu",
+      "id": "wjxmn8n",
       "kind": "rect",
       "x": 104,
       "y": 86.5,
@@ -267216,7 +267217,7 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "l8kf20q",
+      "id": "a7aridv",
       "kind": "rect",
       "x": 85,
       "y": 85,
@@ -267234,7 +267235,7 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "7xn0poj",
+      "id": "cwwi1bt",
       "kind": "rect",
       "x": 113,
       "y": 85,
@@ -267252,7 +267253,7 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "qgntnfp",
+      "id": "nzcq5me",
       "kind": "rect",
       "x": 96,
       "y": 82.5,
@@ -267270,7 +267271,7 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "1z2mauz",
+      "id": "oh0mpaa",
       "kind": "rect",
       "x": 70,
       "y": 182.5,
@@ -267295,7 +267296,7 @@
       "_slot": "under_bottom"
      },
      {
-      "id": "uq2pis4",
+      "id": "up54fiz",
       "kind": "rect",
       "x": 102,
       "y": 182.5,
@@ -267316,12 +267317,12 @@
        "glowColor": "#ffd76b",
        "bright": 0.4
       },
-      "_m": true,
       "_src": "6cq54nw",
-      "_slot": "under_bottom"
+      "_slot": "under_bottom",
+      "_m": true
      },
      {
-      "id": "qxw5imb",
+      "id": "n5lop9b",
       "kind": "rect",
       "x": 60,
       "y": 172,
@@ -267339,7 +267340,7 @@
       "_slot": "under_bottom"
      },
      {
-      "id": "6uuaw6g",
+      "id": "fo470g6",
       "kind": "text",
       "text": "3",
       "font": "Arial, sans-serif",
@@ -267367,7 +267368,7 @@
       "_slot": "under_bottom"
      },
      {
-      "id": "2z6z5lg",
+      "id": "wrk8apj",
       "kind": "text",
       "text": "3",
       "font": "Arial, sans-serif",
@@ -267395,7 +267396,7 @@
       "_slot": "under_bottom"
      },
      {
-      "id": "a6c6ene",
+      "id": "in1wf57",
       "kind": "circle",
       "x": 71,
       "y": 14,
@@ -267413,7 +267414,7 @@
       "_slot": "hat"
      },
      {
-      "id": "95ryegb",
+      "id": "412mnvh",
       "kind": "rect",
       "x": 71,
       "y": 17,
@@ -267431,7 +267432,7 @@
       "_slot": "hat"
      },
      {
-      "id": "dnicufx",
+      "id": "ptm9au1",
       "kind": "pentagon",
       "x": 75,
       "y": 35,
@@ -267450,7 +267451,7 @@
       "_slot": "hat"
      },
      {
-      "id": "cn4mgn8",
+      "id": "ihwuniq",
       "kind": "text",
       "text": "3",
       "font": "Arial, sans-serif",
@@ -267477,7 +267478,7 @@
       "_slot": "hat"
      },
      {
-      "id": "s22w6k8",
+      "id": "2icwkyf",
       "kind": "text",
       "text": "3",
       "font": "Arial, sans-serif",
@@ -267504,7 +267505,7 @@
       "_slot": "hat"
      },
      {
-      "id": "dbs7lxz",
+      "id": "t98vkot",
       "kind": "rect",
       "x": 136,
       "y": 86,
@@ -267521,7 +267522,7 @@
       "_src": "telfv37"
      },
      {
-      "id": "zyym9c2",
+      "id": "8apkuvp",
       "kind": "rect",
       "x": 44,
       "y": 86,
@@ -267541,7 +267542,7 @@
     ],
     "back": [
      {
-      "id": "5ordgw5",
+      "id": "dbdrzgl",
       "kind": "pentagon",
       "x": 75,
       "y": 35,
@@ -267561,7 +267562,7 @@
       "_slot": "hat"
      },
      {
-      "id": "rwdjpjz",
+      "id": "9n0b1ra",
       "kind": "rect",
       "x": 72,
       "y": 34,
@@ -267572,7 +267573,7 @@
       "_src": "telfv37"
      },
      {
-      "id": "y3ort41",
+      "id": "lxpj9z8",
       "kind": "rect",
       "x": 72,
       "y": 34,
@@ -267584,7 +267585,7 @@
       "_src": "telfv37"
      },
      {
-      "id": "9f2csvf",
+      "id": "5xjln3i",
       "kind": "rect",
       "x": 60,
       "y": 88,
@@ -267596,7 +267597,7 @@
       "_src": "telfv37"
      },
      {
-      "id": "i4py42q",
+      "id": "veuxjai",
       "kind": "rect",
       "x": 60,
       "y": 88,
@@ -267609,7 +267610,7 @@
       "_src": "telfv37"
      },
      {
-      "id": "cifz3om",
+      "id": "71bno69",
       "kind": "rect",
       "x": 102,
       "y": 188,
@@ -267621,7 +267622,7 @@
       "_src": "telfv37"
      },
      {
-      "id": "wlf45wq",
+      "id": "7x0mgw2",
       "kind": "rect",
       "x": 70,
       "y": 188,
@@ -267634,7 +267635,7 @@
       "_src": "telfv37"
      },
      {
-      "id": "xh6qhy1",
+      "id": "1xt9119",
       "kind": "rect",
       "x": 83,
       "y": 168,
@@ -267646,7 +267647,7 @@
       "_src": "telfv37"
      },
      {
-      "id": "t4hnz4h",
+      "id": "cdag8da",
       "kind": "tri",
       "x": 89,
       "y": 152,
@@ -267658,7 +267659,7 @@
       "_src": "telfv37"
      },
      {
-      "id": "5g1ak6r",
+      "id": "dqaw3u1",
       "kind": "tri",
       "x": 93,
       "y": 175,
@@ -267669,7 +267670,7 @@
       "_src": "telfv37"
      },
      {
-      "id": "6dt5txt",
+      "id": "cavv9yz",
       "kind": "tri",
       "x": 71,
       "y": 184,
@@ -267680,7 +267681,7 @@
       "_src": "telfv37"
      },
      {
-      "id": "3rhyivz",
+      "id": "kch5vid",
       "kind": "rect",
       "x": 72,
       "y": 36,
@@ -267691,7 +267692,7 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "cf91k5n",
+      "id": "q5qokw3",
       "kind": "rect",
       "x": 122,
       "y": 36,
@@ -267703,7 +267704,46 @@
       "_m": true
      },
      {
-      "id": "fcfgg94",
+      "id": "711ana8",
+      "kind": "curlytri",
+      "x": 49,
+      "y": 33.5,
+      "w": 52.5,
+      "h": 62,
+      "color": "#2b2b2b",
+      "mirror": true,
+      "fx": {
+       "opacity": 1,
+       "glow": 0,
+       "glowColor": "#ffd76b",
+       "bright": 1
+      },
+      "behindBody": false,
+      "hideIfHat": false,
+      "_src": "8tgjpn7"
+     },
+     {
+      "id": "ef5n5mg",
+      "kind": "curlytri",
+      "x": 98.5,
+      "y": 33.5,
+      "w": 52.5,
+      "h": 62,
+      "color": "#2b2b2b",
+      "mirror": true,
+      "fx": {
+       "opacity": 1,
+       "glow": 0,
+       "glowColor": "#ffd76b",
+       "bright": 1
+      },
+      "behindBody": false,
+      "hideIfHat": false,
+      "_m": true,
+      "_src": "8tgjpn7"
+     },
+     {
+      "id": "kdy6s89",
       "kind": "curlytri",
       "x": 48,
       "y": 64,
@@ -267723,7 +267763,7 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "2xgul7w",
+      "id": "u95r78r",
       "kind": "curlytri",
       "x": 106,
       "y": 64,
@@ -267744,7 +267784,7 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "ejrt2gt",
+      "id": "0p7j6tp",
       "kind": "rect",
       "x": 81.5,
       "y": 98,
@@ -267762,7 +267802,7 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "y778wmr",
+      "id": "f5r58cg",
       "kind": "rect",
       "x": 119,
       "y": 110.5,
@@ -267780,7 +267820,7 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "w5s1nl8",
+      "id": "o02uwju",
       "kind": "rect",
       "x": 110,
       "y": 104.5,
@@ -267798,7 +267838,7 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "k8c8uhb",
+      "id": "oh6x1mr",
       "kind": "rect",
       "x": 93.5,
       "y": 107,
@@ -267816,7 +267856,7 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "6mdr6jk",
+      "id": "8n8co93",
       "kind": "rect",
       "x": 81.5,
       "y": 106.5,
@@ -267834,7 +267874,7 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "g3zee89",
+      "id": "pkp0jul",
       "kind": "rect",
       "x": 124.5,
       "y": 101,
@@ -267852,7 +267892,7 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "lpm1hid",
+      "id": "nlg7qzb",
       "kind": "rect",
       "x": 69.5,
       "y": 103.5,
@@ -267870,7 +267910,7 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "5bka1g9",
+      "id": "7oj02eh",
       "kind": "rect",
       "x": 103.5,
       "y": 97,
@@ -267888,7 +267928,7 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "egnya85",
+      "id": "9dj1pfx",
       "kind": "rect",
       "x": 76.5,
       "y": 115,
@@ -267906,7 +267946,7 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "w4j1m6h",
+      "id": "7ojoxmb",
       "kind": "rect",
       "x": 99,
       "y": 120,
@@ -267924,7 +267964,7 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "gcrhoj7",
+      "id": "cw2ty96",
       "kind": "rect",
       "x": 114,
       "y": 119.5,
@@ -267942,7 +267982,7 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "9dd7v8n",
+      "id": "oooge8m",
       "kind": "rect",
       "x": 83.5,
       "y": 122,
@@ -267960,7 +268000,7 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "yqw02bf",
+      "id": "8a697k7",
       "kind": "rect",
       "x": 90.5,
       "y": 87.5,
@@ -267978,7 +268018,7 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "cdn8ts7",
+      "id": "ltnd00b",
       "kind": "rect",
       "x": 109,
       "y": 81.5,
@@ -267996,7 +268036,7 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "f2mi5bb",
+      "id": "b05n5ef",
       "kind": "rect",
       "x": 104,
       "y": 86.5,
@@ -268014,7 +268054,7 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "ac90qgt",
+      "id": "pj7xcjp",
       "kind": "rect",
       "x": 85,
       "y": 85,
@@ -268032,7 +268072,7 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "0y5lwjn",
+      "id": "tf5cd8l",
       "kind": "rect",
       "x": 113,
       "y": 85,
@@ -268050,7 +268090,7 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "rn3nif5",
+      "id": "llwjpu1",
       "kind": "rect",
       "x": 96,
       "y": 82.5,
@@ -268068,7 +268108,19 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "cir9awx",
+      "id": "odvceye",
+      "kind": "rect",
+      "x": 76.5,
+      "y": 38,
+      "w": 45.5,
+      "h": 60.5,
+      "color": "#2b2b2b",
+      "mirror": false,
+      "hideIfHat": false,
+      "_src": "8tgjpn7"
+     },
+     {
+      "id": "ir7mgcp",
       "kind": "rect",
       "x": 70,
       "y": 189,
@@ -268094,7 +268146,7 @@
       "_slot": "under_bottom"
      },
      {
-      "id": "uz89hvh",
+      "id": "sf8owj8",
       "kind": "rect",
       "x": 102,
       "y": 189,
@@ -268116,12 +268168,12 @@
        "bright": 0.4
       },
       "limb": "leg",
-      "_m": true,
       "_src": "6cq54nw",
-      "_slot": "under_bottom"
+      "_slot": "under_bottom",
+      "_m": true
      },
      {
-      "id": "625n1qk",
+      "id": "epmrunn",
       "kind": "rect",
       "x": 59,
       "y": 163.5,
@@ -268139,7 +268191,7 @@
       "_slot": "under_bottom"
      },
      {
-      "id": "tiwwdu0",
+      "id": "m35ptkg",
       "kind": "text",
       "text": "3",
       "font": "Arial, sans-serif",
@@ -268166,7 +268218,7 @@
       "_slot": "under_bottom"
      },
      {
-      "id": "ypml8xf",
+      "id": "mfxs6ck",
       "kind": "text",
       "text": "3",
       "font": "Arial, sans-serif",
@@ -268193,7 +268245,7 @@
       "_slot": "under_bottom"
      },
      {
-      "id": "qyp8z6l",
+      "id": "ons4po2",
       "kind": "circle",
       "x": 71,
       "y": 14,
@@ -268211,7 +268263,7 @@
       "_slot": "hat"
      },
      {
-      "id": "mhnn5ga",
+      "id": "zjlga2t",
       "kind": "rect",
       "x": 71,
       "y": 17,
@@ -268229,7 +268281,7 @@
       "_slot": "hat"
      },
      {
-      "id": "8y0ziey",
+      "id": "7ci624b",
       "kind": "rect",
       "x": 139,
       "y": 88,
@@ -268246,7 +268298,7 @@
       "_src": "telfv37"
      },
      {
-      "id": "uvyt9l6",
+      "id": "im1qjdp",
       "kind": "rect",
       "x": 41,
       "y": 88,
@@ -268266,7 +268318,7 @@
     ],
     "side": [
      {
-      "id": "mpl47l2",
+      "id": "6qx64iv",
       "kind": "rect",
       "x": 77,
       "y": 188,
@@ -268278,7 +268330,7 @@
       "_src": "telfv37"
      },
      {
-      "id": "mwykqrd",
+      "id": "qv8u7bp",
       "kind": "rect",
       "x": 60,
       "y": 88,
@@ -268289,7 +268341,7 @@
       "_src": "telfv37"
      },
      {
-      "id": "lzyhcx3",
+      "id": "usi7m2a",
       "kind": "rect",
       "x": 73,
       "y": 35,
@@ -268300,7 +268352,7 @@
       "_src": "telfv37"
      },
      {
-      "id": "uokyzr6",
+      "id": "dgvu7x5",
       "kind": "circle",
       "x": 131,
       "y": 173,
@@ -268311,7 +268363,7 @@
       "_src": "telfv37"
      },
      {
-      "id": "w86ocfm",
+      "id": "vl6uuir",
       "kind": "circle",
       "x": 130,
       "y": 102,
@@ -268322,7 +268374,7 @@
       "_src": "telfv37"
      },
      {
-      "id": "2hnuip2",
+      "id": "8ogxhab",
       "kind": "circle",
       "x": 135,
       "y": 171,
@@ -268333,7 +268385,7 @@
       "_src": "telfv37"
      },
      {
-      "id": "ubbt5ac",
+      "id": "xvin4fb",
       "kind": "rect",
       "x": 78,
       "y": 27,
@@ -268344,7 +268396,7 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "1mqcuui",
+      "id": "48cig52",
       "kind": "rect",
       "x": 72,
       "y": 30,
@@ -268355,7 +268407,7 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "mjgt5nc",
+      "id": "tw9uowa",
       "kind": "rect",
       "x": 72,
       "y": 36,
@@ -268366,7 +268418,7 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "sodh5hq",
+      "id": "8gv1mpc",
       "kind": "rect",
       "x": 113,
       "y": 51,
@@ -268383,7 +268435,7 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "3wecntb",
+      "id": "ilj32oy",
       "kind": "rect",
       "x": 119,
       "y": 52,
@@ -268400,7 +268452,7 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "u1lagtx",
+      "id": "bj83sim",
       "kind": "rect",
       "x": 117,
       "y": 74.5,
@@ -268419,7 +268471,7 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "5gah97p",
+      "id": "rpww5jl",
       "kind": "rect",
       "x": 124,
       "y": 74.5,
@@ -268437,7 +268489,7 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "ozmrhmd",
+      "id": "oi3o228",
       "kind": "curlytri",
       "x": 50,
       "y": 39,
@@ -268455,7 +268507,7 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "bq39xw0",
+      "id": "a66fjhy",
       "kind": "rect",
       "x": 74.5,
       "y": 38.5,
@@ -268472,7 +268524,7 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "hq5gnme",
+      "id": "x8ljj07",
       "kind": "curlytri",
       "x": 63,
       "y": 29,
@@ -268490,7 +268542,7 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "c94hbt5",
+      "id": "jrf7eb4",
       "kind": "curlytri",
       "x": 59.5,
       "y": 78,
@@ -268508,7 +268560,7 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "3tscot8",
+      "id": "gzeut3b",
       "kind": "rect",
       "x": 76.5,
       "y": 184.5,
@@ -268534,7 +268586,7 @@
       "_slot": "under_bottom"
      },
      {
-      "id": "cqadkom",
+      "id": "i0eea8v",
       "kind": "rect",
       "x": 60,
       "y": 172,
@@ -268552,7 +268604,7 @@
       "_slot": "under_bottom"
      },
      {
-      "id": "nivimp9",
+      "id": "l13ub16",
       "kind": "text",
       "text": "3",
       "font": "Arial, sans-serif",
@@ -268579,7 +268631,7 @@
       "_slot": "under_bottom"
      },
      {
-      "id": "7nlpyqt",
+      "id": "l05j7fm",
       "kind": "text",
       "text": "3",
       "font": "Arial, sans-serif",
@@ -268606,7 +268658,7 @@
       "_slot": "under_bottom"
      },
      {
-      "id": "60uqc56",
+      "id": "22ql5mh",
       "kind": "circle",
       "x": 71,
       "y": 14,
@@ -268624,7 +268676,7 @@
       "_slot": "hat"
      },
      {
-      "id": "k197rex",
+      "id": "1tgmq0o",
       "kind": "rect",
       "x": 71,
       "y": 17,
@@ -268642,7 +268694,7 @@
       "_slot": "hat"
      },
      {
-      "id": "qfwuy07",
+      "id": "jvybhsw",
       "kind": "pentagon",
       "x": 95,
       "y": 34,
@@ -268661,7 +268713,7 @@
       "_slot": "hat"
      },
      {
-      "id": "l1qlt8m",
+      "id": "f8wkg82",
       "kind": "text",
       "text": "3",
       "font": "Arial, sans-serif",
@@ -268688,7 +268740,7 @@
       "_slot": "hat"
      },
      {
-      "id": "g2fp9y0",
+      "id": "78lmkre",
       "kind": "text",
       "text": "3",
       "font": "Arial, sans-serif",
@@ -268715,7 +268767,7 @@
       "_slot": "hat"
      },
      {
-      "id": "yvw0j4x",
+      "id": "b24kv0g",
       "kind": "rect",
       "x": 132,
       "y": 3.5,
@@ -268734,7 +268786,7 @@
       "_slot": "hat"
      },
      {
-      "id": "cktjvdx",
+      "id": "cottpt5",
       "kind": "rect",
       "x": 84,
       "y": 96,
@@ -268752,7 +268804,7 @@
     ],
     "up": [
      {
-      "id": "6yfkg8u",
+      "id": "l018rkx",
       "kind": "curlytri",
       "x": 51.5,
       "y": 45.5,
@@ -268772,7 +268824,7 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "rmv0ft7",
+      "id": "io9vy3k",
       "kind": "curlytri",
       "x": 103,
       "y": 45.5,
@@ -268793,7 +268845,7 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "mvsv549",
+      "id": "olf2x1s",
       "kind": "rect",
       "x": 60,
       "y": 88,
@@ -268804,7 +268856,7 @@
       "_src": "telfv37"
      },
      {
-      "id": "iafpxn1",
+      "id": "guq5i2h",
       "kind": "rect",
       "x": 60,
       "y": 88,
@@ -268816,7 +268868,7 @@
       "_src": "telfv37"
      },
      {
-      "id": "1tlbyqs",
+      "id": "ej3emo2",
       "kind": "rect",
       "x": 72,
       "y": 34,
@@ -268827,7 +268879,7 @@
       "_src": "telfv37"
      },
      {
-      "id": "28x5j7s",
+      "id": "u1lcy5u",
       "kind": "rect",
       "x": 72,
       "y": 34,
@@ -268839,7 +268891,7 @@
       "_src": "telfv37"
      },
      {
-      "id": "gbulfl8",
+      "id": "cbji14q",
       "kind": "rect",
       "x": 102,
       "y": 188,
@@ -268850,7 +268902,7 @@
       "_src": "telfv37"
      },
      {
-      "id": "54dpi2p",
+      "id": "oh40mj4",
       "kind": "rect",
       "x": 70,
       "y": 188,
@@ -268862,7 +268914,7 @@
       "_src": "telfv37"
      },
      {
-      "id": "gwptdts",
+      "id": "t2fgggy",
       "kind": "circle",
       "x": 96,
       "y": 134,
@@ -268873,7 +268925,7 @@
       "_src": "telfv37"
      },
      {
-      "id": "e1nbncz",
+      "id": "ipv9h8v",
       "kind": "circle",
       "x": 67,
       "y": 107,
@@ -268884,7 +268936,7 @@
       "_src": "telfv37"
      },
      {
-      "id": "w85t9m8",
+      "id": "egb2pwy",
       "kind": "circle",
       "x": 127,
       "y": 107,
@@ -268896,7 +268948,7 @@
       "_src": "telfv37"
      },
      {
-      "id": "3nfgfqz",
+      "id": "q8t19a9",
       "kind": "circle",
       "x": 99,
       "y": 181,
@@ -268907,7 +268959,7 @@
       "_src": "telfv37"
      },
      {
-      "id": "dekqtec",
+      "id": "zqvxf7e",
       "kind": "circle",
       "x": 93,
       "y": 181,
@@ -268918,7 +268970,7 @@
       "_src": "telfv37"
      },
      {
-      "id": "wj1m51w",
+      "id": "7z8vooh",
       "kind": "circle",
       "x": 97,
       "y": 178,
@@ -268929,7 +268981,7 @@
       "_src": "telfv37"
      },
      {
-      "id": "lqqnsrm",
+      "id": "xun6zly",
       "kind": "rect",
       "x": 97,
       "y": 53,
@@ -268940,7 +268992,7 @@
       "_src": "telfv37"
      },
      {
-      "id": "s292u3v",
+      "id": "klue0f0",
       "kind": "rect",
       "x": 72,
       "y": 36,
@@ -268951,7 +269003,7 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "e4athup",
+      "id": "xvqc4yg",
       "kind": "rect",
       "x": 122,
       "y": 36,
@@ -268963,7 +269015,7 @@
       "_m": true
      },
      {
-      "id": "7vg2pej",
+      "id": "1ufi66i",
       "kind": "rect",
       "x": 79,
       "y": 54,
@@ -268980,7 +269032,7 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "c0b2kh4",
+      "id": "s22bp96",
       "kind": "rect",
       "x": 109,
       "y": 54,
@@ -268998,7 +269050,7 @@
       "_m": true
      },
      {
-      "id": "118t03a",
+      "id": "bfft2ip",
       "kind": "rect",
       "x": 82,
       "y": 54,
@@ -269015,7 +269067,7 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "fs6yo61",
+      "id": "3jfjoeq",
       "kind": "rect",
       "x": 112,
       "y": 54,
@@ -269033,7 +269085,7 @@
       "_m": true
      },
      {
-      "id": "q84wbuw",
+      "id": "kidf5zw",
       "kind": "rect",
       "x": 86,
       "y": 76,
@@ -269051,7 +269103,7 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "pfkdgvt",
+      "id": "fmj986s",
       "kind": "rect",
       "x": 93,
       "y": 76,
@@ -269069,7 +269121,7 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "a995z8k",
+      "id": "ewa6vts",
       "kind": "rect",
       "x": 99,
       "y": 76,
@@ -269087,7 +269139,7 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "a84woek",
+      "id": "95wm5ed",
       "kind": "rect",
       "x": 105.5,
       "y": 76,
@@ -269105,7 +269157,7 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "xahmab1",
+      "id": "euizler",
       "kind": "rect",
       "x": 81.5,
       "y": 98,
@@ -269123,7 +269175,7 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "2tw45er",
+      "id": "qtikgx1",
       "kind": "rect",
       "x": 119,
       "y": 110.5,
@@ -269141,7 +269193,7 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "1w13l6l",
+      "id": "j1dsb68",
       "kind": "rect",
       "x": 110,
       "y": 104.5,
@@ -269159,7 +269211,7 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "2andsi8",
+      "id": "z2c608o",
       "kind": "rect",
       "x": 93.5,
       "y": 107,
@@ -269177,7 +269229,7 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "emvqyaz",
+      "id": "5jdv63p",
       "kind": "rect",
       "x": 81.5,
       "y": 106.5,
@@ -269195,7 +269247,7 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "6tm6j2y",
+      "id": "8oblt0u",
       "kind": "rect",
       "x": 124.5,
       "y": 101,
@@ -269213,7 +269265,7 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "r6bofk1",
+      "id": "y7ykf72",
       "kind": "rect",
       "x": 69.5,
       "y": 103.5,
@@ -269231,7 +269283,7 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "3gj8c67",
+      "id": "3r84syq",
       "kind": "rect",
       "x": 103.5,
       "y": 97,
@@ -269249,7 +269301,7 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "5hrre5a",
+      "id": "28k7t1v",
       "kind": "rect",
       "x": 76.5,
       "y": 115,
@@ -269267,7 +269319,7 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "i3ivz9w",
+      "id": "93gu1rk",
       "kind": "rect",
       "x": 99,
       "y": 120,
@@ -269285,7 +269337,7 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "tq1dq93",
+      "id": "g1s2a8t",
       "kind": "rect",
       "x": 114,
       "y": 119.5,
@@ -269303,7 +269355,7 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "gwftrwm",
+      "id": "agg9vdd",
       "kind": "rect",
       "x": 83.5,
       "y": 122,
@@ -269321,7 +269373,7 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "gldybe6",
+      "id": "ikr4afb",
       "kind": "rect",
       "x": 90.5,
       "y": 87.5,
@@ -269339,7 +269391,7 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "zy9u9v1",
+      "id": "6uv78d8",
       "kind": "rect",
       "x": 109,
       "y": 81.5,
@@ -269357,7 +269409,7 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "1pa78t3",
+      "id": "ekv6f2n",
       "kind": "rect",
       "x": 104,
       "y": 86.5,
@@ -269375,7 +269427,7 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "0sqatzb",
+      "id": "4878dpt",
       "kind": "rect",
       "x": 85,
       "y": 85,
@@ -269393,7 +269445,7 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "pkesnn1",
+      "id": "ovssv7t",
       "kind": "rect",
       "x": 113,
       "y": 85,
@@ -269411,7 +269463,7 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "v2d8344",
+      "id": "2d42ope",
       "kind": "rect",
       "x": 96,
       "y": 82.5,
@@ -269429,7 +269481,7 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "kkkjm8i",
+      "id": "4me6cpm",
       "kind": "rect",
       "x": 70,
       "y": 182.5,
@@ -269454,7 +269506,7 @@
       "_slot": "under_bottom"
      },
      {
-      "id": "iqaksdq",
+      "id": "xmy6tfj",
       "kind": "rect",
       "x": 102,
       "y": 182.5,
@@ -269475,12 +269527,12 @@
        "glowColor": "#ffd76b",
        "bright": 0.4
       },
-      "_m": true,
       "_src": "6cq54nw",
-      "_slot": "under_bottom"
+      "_slot": "under_bottom",
+      "_m": true
      },
      {
-      "id": "7z92yzd",
+      "id": "imw0lqn",
       "kind": "rect",
       "x": 60,
       "y": 172,
@@ -269498,7 +269550,7 @@
       "_slot": "under_bottom"
      },
      {
-      "id": "d05a0ug",
+      "id": "wap9irx",
       "kind": "text",
       "text": "3",
       "font": "Arial, sans-serif",
@@ -269526,7 +269578,7 @@
       "_slot": "under_bottom"
      },
      {
-      "id": "pdlxyv5",
+      "id": "p5sbhom",
       "kind": "text",
       "text": "3",
       "font": "Arial, sans-serif",
@@ -269554,7 +269606,7 @@
       "_slot": "under_bottom"
      },
      {
-      "id": "v7q267s",
+      "id": "mwyp32k",
       "kind": "circle",
       "x": 71,
       "y": 14,
@@ -269572,7 +269624,7 @@
       "_slot": "hat"
      },
      {
-      "id": "bb9q0sv",
+      "id": "boisvwy",
       "kind": "rect",
       "x": 71,
       "y": 17,
@@ -269590,7 +269642,7 @@
       "_slot": "hat"
      },
      {
-      "id": "jd9mws5",
+      "id": "qz8xln0",
       "kind": "pentagon",
       "x": 75,
       "y": 35,
@@ -269609,7 +269661,7 @@
       "_slot": "hat"
      },
      {
-      "id": "o9s3xa8",
+      "id": "fruhj34",
       "kind": "text",
       "text": "3",
       "font": "Arial, sans-serif",
@@ -269636,7 +269688,7 @@
       "_slot": "hat"
      },
      {
-      "id": "jd1vy6m",
+      "id": "6o3huo2",
       "kind": "text",
       "text": "3",
       "font": "Arial, sans-serif",
@@ -269663,7 +269715,7 @@
       "_slot": "hat"
      },
      {
-      "id": "kzza7nq",
+      "id": "nbxz811",
       "kind": "rect",
       "x": 134,
       "y": 36,
@@ -269678,7 +269730,7 @@
       "_src": "telfv37"
      },
      {
-      "id": "sbko765",
+      "id": "eqlria8",
       "kind": "rect",
       "x": 48,
       "y": 36,
@@ -269696,7 +269748,7 @@
     ],
     "crouch": [
      {
-      "id": "tshdtxe",
+      "id": "0yo57p1",
       "kind": "curlytri",
       "x": 46.5,
       "y": 98.5,
@@ -269716,7 +269768,7 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "uapuj2b",
+      "id": "0lboq53",
       "kind": "curlytri",
       "x": 107.5,
       "y": 98.5,
@@ -269737,7 +269789,7 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "964hff3",
+      "id": "ad82q7n",
       "kind": "rect",
       "x": 60,
       "y": 118,
@@ -269748,7 +269800,7 @@
       "_src": "telfv37"
      },
      {
-      "id": "fam6jtu",
+      "id": "1qblwxs",
       "kind": "rect",
       "x": 60,
       "y": 118,
@@ -269760,7 +269812,7 @@
       "_src": "telfv37"
      },
      {
-      "id": "jj7o5qe",
+      "id": "vsbwi0u",
       "kind": "rect",
       "x": 72,
       "y": 70,
@@ -269771,7 +269823,7 @@
       "_src": "telfv37"
      },
      {
-      "id": "lv9qxzg",
+      "id": "xardasf",
       "kind": "rect",
       "x": 72,
       "y": 70,
@@ -269783,7 +269835,7 @@
       "_src": "telfv37"
      },
      {
-      "id": "b9i50tj",
+      "id": "1iirpgx",
       "kind": "circle",
       "x": 99,
       "y": 181,
@@ -269794,7 +269846,7 @@
       "_src": "telfv37"
      },
      {
-      "id": "znt4w30",
+      "id": "b4ck3jr",
       "kind": "circle",
       "x": 96,
       "y": 180,
@@ -269805,7 +269857,7 @@
       "_src": "telfv37"
      },
      {
-      "id": "9ek22yn",
+      "id": "tsluk8j",
       "kind": "circle",
       "x": 68,
       "y": 126,
@@ -269816,7 +269868,7 @@
       "_src": "telfv37"
      },
      {
-      "id": "onwbrwn",
+      "id": "14gf6qr",
       "kind": "circle",
       "x": 126,
       "y": 126,
@@ -269828,7 +269880,7 @@
       "_src": "telfv37"
      },
      {
-      "id": "e5wtekb",
+      "id": "mmi43xn",
       "kind": "circle",
       "x": 96,
       "y": 159,
@@ -269839,7 +269891,7 @@
       "_src": "telfv37"
      },
      {
-      "id": "83luw9w",
+      "id": "c7rzcse",
       "kind": "rect",
       "x": 96,
       "y": 85,
@@ -269850,7 +269902,7 @@
       "_src": "telfv37"
      },
      {
-      "id": "32j1l1s",
+      "id": "clgylsf",
       "kind": "rect",
       "x": 64,
       "y": 189,
@@ -269877,7 +269929,7 @@
       "_slot": "under_bottom"
      },
      {
-      "id": "ju013ge",
+      "id": "lh3mlnh",
       "kind": "rect",
       "x": 106,
       "y": 189,
@@ -269900,12 +269952,12 @@
       },
       "behindLegs": true,
       "limb": "leg",
-      "_m": true,
       "_src": "6cq54nw",
-      "_slot": "under_bottom"
+      "_slot": "under_bottom",
+      "_m": true
      },
      {
-      "id": "cnn017w",
+      "id": "hc0q9r3",
       "kind": "rect",
       "x": 60,
       "y": 173,
@@ -269924,7 +269976,7 @@
       "_slot": "under_bottom"
      },
      {
-      "id": "ynshlh1",
+      "id": "7a42his",
       "kind": "text",
       "text": "3",
       "font": "Arial, sans-serif",
@@ -269952,7 +270004,7 @@
       "_slot": "under_bottom"
      },
      {
-      "id": "n88nisj",
+      "id": "knmve9v",
       "kind": "text",
       "text": "3",
       "font": "Arial, sans-serif",
@@ -269980,7 +270032,7 @@
       "_slot": "under_bottom"
      },
      {
-      "id": "utvretb",
+      "id": "m9gi6fv",
       "kind": "rect",
       "x": 105,
       "y": 171,
@@ -269992,7 +270044,7 @@
       "_src": "telfv37"
      },
      {
-      "id": "enga0g7",
+      "id": "0awina0",
       "kind": "rect",
       "x": 64,
       "y": 171,
@@ -270005,7 +270057,7 @@
       "_src": "telfv37"
      },
      {
-      "id": "cdk29km",
+      "id": "0s0l9f1",
       "kind": "rect",
       "x": 71,
       "y": 71,
@@ -270016,7 +270068,7 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "0vwknte",
+      "id": "gfmjapd",
       "kind": "rect",
       "x": 123,
       "y": 71,
@@ -270028,7 +270080,7 @@
       "_m": true
      },
      {
-      "id": "l7vkd99",
+      "id": "0j7i3rx",
       "kind": "rect",
       "x": 78,
       "y": 89,
@@ -270045,7 +270097,7 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "orcvs5l",
+      "id": "1nispim",
       "kind": "rect",
       "x": 110,
       "y": 89,
@@ -270063,7 +270115,7 @@
       "_m": true
      },
      {
-      "id": "s7s527j",
+      "id": "613y8xf",
       "kind": "rect",
       "x": 81,
       "y": 89,
@@ -270080,7 +270132,7 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "9iyrut4",
+      "id": "eq8a3vx",
       "kind": "rect",
       "x": 113,
       "y": 89,
@@ -270098,7 +270150,7 @@
       "_m": true
      },
      {
-      "id": "npfukmq",
+      "id": "pavzia3",
       "kind": "rect",
       "x": 85,
       "y": 111,
@@ -270116,7 +270168,7 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "shyde67",
+      "id": "gbel0aa",
       "kind": "rect",
       "x": 92,
       "y": 111,
@@ -270134,7 +270186,7 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "0h6ul9g",
+      "id": "ki1bwdl",
       "kind": "rect",
       "x": 98,
       "y": 111,
@@ -270152,7 +270204,7 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "h7kmxgc",
+      "id": "yk5xx6s",
       "kind": "rect",
       "x": 104.5,
       "y": 111,
@@ -270170,7 +270222,7 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "3m7s4vd",
+      "id": "tyk22jz",
       "kind": "rect",
       "x": 80.5,
       "y": 133,
@@ -270188,7 +270240,7 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "5zqwdlo",
+      "id": "bg3xw6k",
       "kind": "rect",
       "x": 118,
       "y": 145.5,
@@ -270206,7 +270258,7 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "1eh5crf",
+      "id": "1m2ct4f",
       "kind": "rect",
       "x": 109,
       "y": 139.5,
@@ -270224,7 +270276,7 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "r6pfpui",
+      "id": "8tc0g3c",
       "kind": "rect",
       "x": 92.5,
       "y": 142,
@@ -270242,7 +270294,7 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "bp9hk4s",
+      "id": "1bjvkh9",
       "kind": "rect",
       "x": 80.5,
       "y": 141.5,
@@ -270260,7 +270312,7 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "573n74k",
+      "id": "pk1ho6m",
       "kind": "rect",
       "x": 123.5,
       "y": 136,
@@ -270278,7 +270330,7 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "mnucfyb",
+      "id": "u7qro9r",
       "kind": "rect",
       "x": 68.5,
       "y": 138.5,
@@ -270296,7 +270348,7 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "yeeeyjm",
+      "id": "7w9ppgs",
       "kind": "rect",
       "x": 102.5,
       "y": 132,
@@ -270314,7 +270366,7 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "welhw53",
+      "id": "fptxogb",
       "kind": "rect",
       "x": 75.5,
       "y": 150,
@@ -270332,7 +270384,7 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "lsv2wz8",
+      "id": "bejbdyb",
       "kind": "rect",
       "x": 98,
       "y": 155,
@@ -270350,7 +270402,7 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "i7lnzsz",
+      "id": "thr2p1o",
       "kind": "rect",
       "x": 113,
       "y": 154.5,
@@ -270368,7 +270420,7 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "ln8xrwl",
+      "id": "1q8u9jo",
       "kind": "rect",
       "x": 82.5,
       "y": 157,
@@ -270386,7 +270438,7 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "icpzum1",
+      "id": "qw6fnq9",
       "kind": "rect",
       "x": 89.5,
       "y": 122.5,
@@ -270404,7 +270456,7 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "acs2fnp",
+      "id": "3erkf7a",
       "kind": "rect",
       "x": 108,
       "y": 116.5,
@@ -270422,7 +270474,7 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "iv36jwr",
+      "id": "4iwzng7",
       "kind": "rect",
       "x": 103,
       "y": 121.5,
@@ -270440,7 +270492,7 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "wj93z24",
+      "id": "x7ja501",
       "kind": "rect",
       "x": 84,
       "y": 120,
@@ -270458,7 +270510,7 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "oiwpl2j",
+      "id": "bz3lggl",
       "kind": "rect",
       "x": 112,
       "y": 120,
@@ -270476,7 +270528,7 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "2gd1v7s",
+      "id": "e6zebs9",
       "kind": "rect",
       "x": 95,
       "y": 117.5,
@@ -270494,7 +270546,7 @@
       "_src": "8tgjpn7"
      },
      {
-      "id": "gb5yhwc",
+      "id": "lbgzbto",
       "kind": "circle",
       "x": 72,
       "y": 54.5,
@@ -270512,7 +270564,7 @@
       "_slot": "hat"
      },
      {
-      "id": "qfxj27v",
+      "id": "cbtexk1",
       "kind": "rect",
       "x": 72,
       "y": 57.5,
@@ -270530,7 +270582,7 @@
       "_slot": "hat"
      },
      {
-      "id": "5a625ne",
+      "id": "7xzxe55",
       "kind": "pentagon",
       "x": 76,
       "y": 75.5,
@@ -270549,7 +270601,7 @@
       "_slot": "hat"
      },
      {
-      "id": "ggco9eh",
+      "id": "ur8q6qp",
       "kind": "text",
       "text": "3",
       "font": "Arial, sans-serif",
@@ -270576,7 +270628,7 @@
       "_slot": "hat"
      },
      {
-      "id": "advkykf",
+      "id": "v4nt5m6",
       "kind": "text",
       "text": "3",
       "font": "Arial, sans-serif",
@@ -270603,7 +270655,7 @@
       "_slot": "hat"
      },
      {
-      "id": "r36f4sz",
+      "id": "ib1qpu3",
       "kind": "rect",
       "x": 140,
       "y": 124,
@@ -270619,7 +270671,7 @@
       "_src": "telfv37"
      },
      {
-      "id": "p4tgrmm",
+      "id": "dmnszfq",
       "kind": "rect",
       "x": 42,
       "y": 124,
@@ -270690,8 +270742,8 @@
    },
    "defense": 0,
    "effects": [],
-   "savedAt": 1795909860805,
-   "editedFrom": 1794915849872
+   "savedAt": 1795910702704,
+   "editedFrom": 1795909860805
   },
   {
    "id": "yv1o76q",
