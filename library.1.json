@@ -1,5 +1,5 @@
 {
- "set": "a781563dc1e9a892",
+ "set": "bbb58e5a3baf951b",
  "part": 1,
  "assets": [
   {
@@ -245744,7 +245744,7 @@
        "glowColor": "#ffd76b",
        "bright": 1
       },
-      "hideIfHat": true
+      "hideIfHat": false
      },
      {
       "id": "bs3wy73",
@@ -247815,7 +247815,7 @@
         "glowColor": "#ffd76b",
         "bright": 1
        },
-       "hideIfHat": true
+       "hideIfHat": false
       },
       {
        "id": "bs3wy73",
@@ -248863,14 +248863,14 @@
    "confirmedFits": [
     "telfv37"
    ],
-   "savedAt": 1795910702661,
+   "savedAt": 1795910878101,
    "tone": "#b8967a",
    "groups": {
     "up": [],
     "crouch": [],
     "back": []
    },
-   "editedFrom": 1793450905775
+   "editedFrom": 1795910702661
   },
   {
    "id": "8u7rfh3",
