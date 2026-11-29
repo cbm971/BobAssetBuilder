@@ -1,11 +1,12 @@
 {
  "format": "bob-library-parts-1",
- "set": "bbb58e5a3baf951b",
+ "set": "7e7b2d7eebec12ce",
  "parts": [
   "library.1.json",
   "library.2.json",
   "library.3.json",
-  "library.4.json"
+  "library.4.json",
+  "library.5.json"
  ],
  "savedAt": null,
  "removed": {
