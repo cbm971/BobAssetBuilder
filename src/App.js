@@ -2471,6 +2471,9 @@ export const weaponDpsOver = (weapon, perHit, intelligence, effects, secs = WEAP
     const poisonDmg = poisonDpsInWindow(frames, pDps, (f) => f % sw === 0);
     return (hit * Math.ceil(frames / sw) + poisonDmg) / secs;
   }
+  // ⏩ Double Shot: every round a gun fires goes out as two (pushShot), and both land, so a ranged gun
+  // under it does twice the hit damage per shot. Poison is a per-target timer the twin only refreshes.
+  const hitR = hit * (doubleShotOn(effects) ? 2 : 1);
   const cdFrames = weaponFireCooldownFrames(weapon.fireRate, effects);
   // 🔴 A charge laser (Brimstone): hold Fire for chargeFrames, then release to blast a sustained beam
   // that lands laserTicksInBeam hits across its duration.
@@ -2505,7 +2508,7 @@ export const weaponDpsOver = (weapon, perHit, intelligence, effects, secs = WEAP
       wL = advanceWeapon(wL, 1);
     }
     void ticks;
-    return (hit * totalHits + poisonDmgL) / secs;
+    return (hitR * totalHits + poisonDmgL) / secs;
   }
   // 🪃 A boomerang gun throws again only once it is home (boomerangTripFrames: no clip, no reload), and
   // it goes through a body twice on one throw, out and back down the same line.
@@ -2513,7 +2516,7 @@ export const weaponDpsOver = (weapon, perHit, intelligence, effects, secs = WEAP
     const trip = Math.max(cdFrames, boomerangTripFrames(Math.max(1, weapon.projectileRange ?? DEFAULT_PROJECTILE_RANGE) * LV_CELL, weapon.projectileSpeed ?? 12, LV_CELL));
     const halfTrip = Math.max(1, Math.floor(trip / 2));
     const poisonDmg = poisonDpsInWindow(frames, pDps, (f) => f % trip === 0 || f % trip === halfTrip);
-    return (hit * 2 * Math.ceil(frames / trip) + poisonDmg) / secs;
+    return (hitR * 2 * Math.ceil(frames / trip) + poisonDmg) / secs;
   }
   const reloadFrames = weaponReloadFrames(weapon.reloadTime, intelligence);
   const salvo = weaponBurstShotCount(weapon), salvoGap = burstDelayFrames(weapon.burstDelay);
@@ -2540,7 +2543,7 @@ export const weaponDpsOver = (weapon, perHit, intelligence, effects, secs = WEAP
     }
     w = advanceWeapon(w, 1);
   }
-  return (hit * shots + poisonDmg) / secs;
+  return (hitR * shots + poisonDmg) / secs;
 };
 // The HUD's wording of it: a whole number from 100 up, one decimal below, so 2.5 does not read as 3.
 export const formatDps = (dps) => { const d = Math.max(0, dps || 0); return d >= 100 ? String(Math.round(d)) : String(Math.round(d * 10) / 10); };
@@ -3518,10 +3521,14 @@ export const isDiagonalAim = (aimDir) => Math.abs(aimDir || 0) === AIM_DIAGONAL;
 // grace is dropped the moment both are up so a later plain ↑ is still straight up.
 export const AIM_DIAGONAL_GRACE_FRAMES = 6;
 // HOLD R TO REROLL THE RUN (2026-10-18). A tap of R still reloads; held for REROLL_HOLD_FRAMES (1.5 s)
-// while a run is playing, it throws the run away and starts a fresh seed. The ring over the screen
-// only appears after REROLL_SHOW_FRAMES, so an ordinary reload never flashes it.
+// while a run is playing, it throws the run away and starts a fresh seed. The screen fades to black
+// over the hold (Blake, 2026-11-29: "a sort of fading to black effect, closer to how the binding of isaac
+// is when you hold R"), starting after REROLL_SHOW_FRAMES so an ordinary reload never dims it, and the
+// new run fades back in from black over REROLL_FADE_IN_MS.
 export const REROLL_HOLD_FRAMES = 90;
 export const REROLL_SHOW_FRAMES = 15;
+export const REROLL_FADE_IN_MS = 450;
+export const rerollFadeAlpha = (hold) => Math.min(1, Math.max(0, ((hold || 0) - REROLL_SHOW_FRAMES) / (REROLL_HOLD_FRAMES - REROLL_SHOW_FRAMES)));
 export const nextRerollHold = (prev, held, dtMul = 1) => (held ? (prev || 0) + dtMul : 0);
 export const nextAimSideGrace = (prev, sideHeld, vertHeld, dtMul = 1) =>
   !vertHeld ? 0 : sideHeld ? AIM_DIAGONAL_GRACE_FRAMES : Math.max(0, (prev || 0) - dtMul);
@@ -30251,7 +30258,7 @@ export default function AssetStudio({ game = false } = {}) {
   }, [game, gameOptions]);
   // ...and the menus have music of their own (bobAudio.setMenuMusic): from the main menu on, off
   // during a run (the run's track takes over through setPlaying) and on the Quit screen.
-  const gameMenuMusic = game && screen !== "level" && gameView !== "title" && gameView !== "quit" && gameView !== "nextFloor";
+  const gameMenuMusic = game && screen !== "level" && gameView !== "title" && gameView !== "quit" && gameView !== "nextFloor" && gameView !== "reroll";
   useEffect(() => {
     if (!game) return undefined;
     bobAudio.setMenuMusic(gameMenuMusic);
@@ -30562,6 +30569,7 @@ export default function AssetStudio({ game = false } = {}) {
   // both read the level as the editor left it, which is only true after the stop. In the game that is
   // a new game as the same fighter on the same difficulty (the old checkpoint goes: it was this run's).
   const rerollReq = useRef(null);
+  const rerollFadeIn = useRef({ pending: false, start: 0 });
   const [rerollTick, setRerollTick] = useState(0);
   const rerollRun = () => {
     if (!play || !runRef.current || rerollReq.current) return;
@@ -30578,6 +30586,7 @@ export default function AssetStudio({ game = false } = {}) {
       rerollReq.current = { game: false, floor: runRef.current.floor };   // a Vietnam run rerolls Vietnam
       togglePlaytest();
     }
+    rerollFadeIn.current = { pending: true, start: 0 };   // black until the new run is up, then it fades in
     setRerollTick((t) => t + 1);
   };
   const rerollRunRef = useRef(rerollRun);
@@ -30588,6 +30597,7 @@ export default function AssetStudio({ game = false } = {}) {
     rerollReq.current = null;
     if (r.game) gameNewGame(r.look, r.difficulty, ""); else startRun("", r.floor);
   }, [play, rerollTick]);
+  useEffect(() => { if (play && rerollFadeIn.current.pending) rerollFadeIn.current = { pending: false, start: performance.now() }; }, [play]);
   const gameRetry = () => {
     const o = gameOverInfo;
     setGameOverInfo(null);
@@ -34963,6 +34973,7 @@ export default function AssetStudio({ game = false } = {}) {
                 </div>
               )}
               {play && unlockBannerEl}
+              {!play && rerollFadeIn.current.pending && <div className="rerollFade" style={{ position: "fixed", zIndex: 9999 }} />}
               {/* 🦸 THE FLIGHT HINT (see showFlyHint): the view's, like the banner, low and quiet. */}
               {play && flyHint > 0 && <div key={"flyhint" + flyHint} className="flyHint">{FLY_HINT_TEXT}</div>}
               {/* THE PLAY HUD (2026-10-14), after Blake's mock-up: HP bar and ammo top-left, the score
@@ -34983,10 +34994,8 @@ export default function AssetStudio({ game = false } = {}) {
                   - Every symbol is a slot on the Symbols screen (stat.*, hud.*). */}
               {/* 🚪 THE BLACK between rooms (doorFadeAlpha): over the level, under the HUD. */}
               {play && doorFadeAlpha(player.current) > 0 && <div className="doorFade" style={{ opacity: doorFadeAlpha(player.current) }} />}
-              {/* 🎲 Holding R: a ring fills over 1.5 s and the run rerolls (rerollRun). Just the key and the ring. */}
-              {play && (player.current.rerollHold || 0) > REROLL_SHOW_FRAMES && (
-                <div className="rerollHold"><svg viewBox="0 0 40 40" width="64" height="64"><circle className="rhTrack" cx="20" cy="20" r="17" /><circle className="rhFill" cx="20" cy="20" r="17" pathLength="100" strokeDasharray={Math.min(100, (player.current.rerollHold / REROLL_HOLD_FRAMES) * 100) + " 100"} /></svg><span>R</span></div>
-              )}
+              {/* 🎲 Holding R: the screen fades to black and the run rerolls (rerollRun); the new run fades in from it. */}
+              {play && (() => { const fi = rerollFadeIn.current; const a = Math.max(rerollFadeAlpha(player.current.rerollHold), fi.pending ? 1 : fi.start ? 1 - (performance.now() - fi.start) / REROLL_FADE_IN_MS : 0); return a > 0 ? <div className="rerollFade" style={{ opacity: Math.min(1, a) }} /> : null; })()}
               {play && (() => {
                 const merged = playerAsset; // the render body already merged your kit, as the loop does
                 const buffs = activeBuffSum(itemBuffs.current, playNowMs());
@@ -37386,11 +37395,7 @@ html,body{margin:0;padding:0;background:#0f1117}
 .symWait{padding:20px}
 .dlgPoints{flex:0 0 76px;width:76px;background:#0d1119;border:1px solid #333c52;border-radius:6px;color:#ffd84a;padding:6px 8px;font:inherit;font-size:12px}
 @keyframes flyHintLife{0%{opacity:0}10%,80%{opacity:1}100%{opacity:0}}
-.rerollHold{position:absolute;left:50%;bottom:24%;width:64px;height:64px;margin-left:-32px;z-index:7;pointer-events:none;display:flex;align-items:center;justify-content:center}
-.rerollHold svg{position:absolute;left:0;top:0;transform:rotate(-90deg)}
-.rerollHold .rhTrack{fill:rgba(0,0,0,.45);stroke:rgba(255,255,255,.25);stroke-width:3}
-.rerollHold .rhFill{fill:none;stroke:#ffe600;stroke-width:3.5;stroke-linecap:round}
-.rerollHold span{position:relative;font:900 26px/1 'Russo One',Impact,sans-serif;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.6)}
+.rerollFade{position:absolute;left:0;top:0;right:0;bottom:0;background:#000;z-index:40;pointer-events:none}
 .pickupBanner{position:absolute;left:50%;top:14%;z-index:5;max-width:94%;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:7px;transform:translateX(-50%);animation:pbLife 2.6s ease-out forwards}
 @keyframes pbLife{0%,78%{opacity:1;transform:translateX(-50%) translateY(0)}100%{opacity:0;transform:translateX(-50%) translateY(-18px)}}
 .pbBurst{position:absolute;left:50%;top:18px;width:300px;height:100px;margin:-50px 0 0 -150px;border-radius:50%;background:radial-gradient(ellipse at center,rgba(206,130,255,.62),rgba(140,60,255,.22) 45%,transparent 70%);animation:pbBurst .75s ease-out forwards}

@@ -7,6 +7,7 @@ import {
   THROW_GROUND_MAX_X,
   worldUnitPx,
   nextRerollHold,
+  rerollFadeAlpha,
   gameSpeedAt,
   holdBuffsForGameSpeed,
   SLOWMO_EASE_IN_MS,
@@ -15532,6 +15533,12 @@ describe("weaponDpsOver", () => {
     expect(weaponDpsOver(gun({ fireRate: 3 }), 10)).toBe(30);   // 30 shots in 10 s
     expect(weaponDpsOver(gun({ fireRate: 6 }), 10)).toBe(60);
   });
+  test("⏩ Double Shot doubles a gun (two rounds land per shot), not a melee swing", () => {
+    const ds = [{ type: "doubleShot" }];
+    expect(weaponDpsOver(gun({ fireRate: 3 }), 10, 5, ds)).toBe(60);
+    expect(weaponDpsOver(gun({ clipSize: 6 }), 10, 5, ds)).toBe(2 * weaponDpsOver(gun({ clipSize: 6 }), 10, 5, []));
+    expect(weaponDpsOver({ wtype: "melee" }, 10, 5, ds)).toBe(weaponDpsOver({ wtype: "melee" }, 10, 5, []));
+  });
   test("a magazine running dry and reloading costs damage", () => {
     const free = weaponDpsOver(gun({ clipSize: 0 }), 10);
     const clipped = weaponDpsOver(gun({ clipSize: 6 }), 10);
@@ -15754,6 +15761,13 @@ describe("holding R rerolls the run", () => {
     expect(REROLL_SHOW_FRAMES).toBeLessThan(REROLL_HOLD_FRAMES);
     expect(nextRerollHold(nextRerollHold(0, true), false)).toBe(0);
     expect(nextRerollHold(10, true, 1.5)).toBe(11.5);
+  });
+  test("the screen fades to black over the hold, fully black the frame it rerolls", () => {
+    expect(rerollFadeAlpha(0)).toBe(0);
+    expect(rerollFadeAlpha(REROLL_SHOW_FRAMES)).toBe(0);
+    const mid = rerollFadeAlpha((REROLL_SHOW_FRAMES + REROLL_HOLD_FRAMES) / 2);
+    expect(mid).toBeGreaterThan(0.4); expect(mid).toBeLessThan(0.6);
+    expect(rerollFadeAlpha(REROLL_HOLD_FRAMES)).toBe(1);
   });
 });
 

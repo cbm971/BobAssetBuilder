@@ -766,7 +766,7 @@ export function GameShell({ view, setView, ready, saves, options, setOptions, re
   const toMenu = React.useCallback(() => setView("menu"), [setView]);
   const [menuAt, setMenuAt] = useState(0);
   const vp = useViewport();
-  const sceneUp = view !== "title" && view !== "quit" && view !== "nextFloor";
+  const sceneUp = view !== "title" && view !== "quit" && view !== "nextFloor" && view !== "reroll";
   // Each screen stands over its own level (App.js menuSceneFor). Keyed by the level, so a new screen
   // mounts a fresh backdrop — its own camera and its own cast — and fades it in.
   const scene = sceneUp && sceneFor ? sceneFor(view) : null;
@@ -781,7 +781,7 @@ export function GameShell({ view, setView, ready, saves, options, setOptions, re
       {view === "options" && <OptionsPanel options={options} setOptions={setOptions} back={toMenu} click={click} onUpload={onUpload} />}
       {view === "unlocks" && <Unlocks assets={assets} record={record} killable={killable} renderArt={renderArt} back={toMenu} click={click} />}
       {view === "quit" && <QuitScreen back={toMenu} />}
-      {view === "nextFloor" && <div className="gScreen gBlack" />}
+      {(view === "nextFloor" || view === "reroll") && <div className="gScreen gBlack" />}
       {view === "toBeContinued" && <ToBeContinued onDone={toMenu} click={click} lb={lb} end={runEnd} lbMem={lbMem} onLbPosted={onLbPosted} />}
       {view === "gameOver" && gameOver && <GameOver over={gameOver} onRetry={onRetry} onMenu={onGameOverMenu} click={click} lb={lb} lbMem={lbMem} onLbPosted={onLbPosted} />}
       {view === "leaderboard" && lb && lb.enabled && <LeaderboardScreen lb={lb} mem={lbMem} back={toMenu} click={click} />}
