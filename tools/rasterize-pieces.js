@@ -19,6 +19,8 @@
 //     weapon or a garment is not punched through by that item's own cutters
 //   * outline -> the same silhouette ~1.4 units bigger in outlineColor (default #000) under the fill
 //   * fx.bright multiplies the colour; fx.opacity alpha-blends; text/emoji pieces are skipped
+//   * seepCut holes (App.js underwearSeepCuts / hatHairCuts) are skipped, fill and ring alike, and a baked
+//     twin (`_m`, x stored reflected, as bake() emits it) draws as the reflection of its original box
 //   * opts.alpha is the WHOLE asset's 👻 Translucent (App.js assetAlpha): the finished picture is
 //     blended back toward the background as one, the way the app fades a fadeGroup. --asset and
 //     --level read it off the asset.
@@ -109,13 +111,17 @@ function turnedCentre(p) {
   return [ox + vx * Math.cos(r) - vy * Math.sin(r), oy + vx * Math.sin(r) + vy * Math.cos(r)];
 }
 // Canvas point -> is it inside piece p (rotated about its origin, optionally mirrored)?
-function hit(p, px, py, grow, mirrored) {
+function localFrac(p, px, py, mirrored) {
   if (mirrored) px = W - px; // a twin is the exact reflection of the rotated original about x=100
   const o = originFrac(p), ox = p.x + o[0] * p.w, oy = p.y + o[1] * p.h;
   let lx = px - ox, ly = py - oy;
   const r = -(p.rot || 0) * Math.PI / 180;
   if (r) { const c = Math.cos(r), s = Math.sin(r); const nx = lx * c - ly * s, ny = lx * s + ly * c; lx = nx; ly = ny; }
-  return insideLocal(p, lx / p.w + o[0], ly / p.h + o[1], grow);
+  return [lx / p.w + o[0], ly / p.h + o[1]];
+}
+function hit(p, px, py, grow, mirrored) {
+  const [u, v] = localFrac(p, px, py, mirrored);
+  return insideLocal(p, u, v, grow);
 }
 function render(pieces, opts) {
   const zoom = opts.zoom || 4, bg = hex(opts.bg || "#6b7b3a");
@@ -125,7 +131,9 @@ function render(pieces, opts) {
   for (let i = 0; i < ow * oh; i++) { img[i * 3] = bg[0]; img[i * 3 + 1] = bg[1]; img[i * 3 + 2] = bg[2]; }
   // expand mirror twins in place (twin drawn right after its original, like the app)
   const list = [];
-  pieces.forEach((p, idx) => { list.push({ p, idx, m: false }); if (p.mirror) list.push({ p, idx, m: true }); });
+  // A piece already baked as a twin (`_m`, x stored reflected, as App.js bake() emits it) is drawn as
+  // the reflection of its original box and not expanded again.
+  pieces.forEach((p, idx) => { if (p._m) { list.push({ p: { ...p, x: W - (p.x + p.w) }, idx, m: true }); return; } list.push({ p, idx, m: false }); if (p.mirror) list.push({ p, idx, m: true }); });
   const drawn = list.filter((e) => !e.p.isHitbox && !e.p.isMuzzle && !e.p.isCutter);
   const cutters = list.filter((e) => e.p.isCutter);
   for (const e of drawn) {
@@ -153,6 +161,9 @@ function render(pieces, opts) {
       let cut = false;
       for (const c of cutBy) if (hit(c.p, px, py, 0, c.m)) { cut = true; break; }
       if (cut) continue;
+      // App.js seepCut (underwearSeepCuts / hatHairCuts): holes as fractions of the piece's own box,
+      // fill and ring alike. A twin's holes are in its own (reflected) box, i.e. the original's fractions.
+      if (p.seepCut && p.seepCut.length) { const [u, v] = localFrac(p, px, py, e.m); if (p.seepCut.some((poly) => pointInPoly(u, v, poly))) continue; }
       const i = (y * ow + x) * 3;
       img[i] = img[i] * (1 - a) + col[0] * a; img[i + 1] = img[i + 1] * (1 - a) + col[1] * a; img[i + 2] = img[i + 2] * (1 - a) + col[2] * a;
     }

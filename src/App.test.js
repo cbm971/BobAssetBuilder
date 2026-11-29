@@ -17019,6 +17019,65 @@ describe("🩲 anti-seep: underwear trimmed where it pokes out the SIDES of clot
   });
 });
 
+import { hatHairCuts } from "./App";
+describe("🎩 anti-clip: hair trimmed where it pokes out of the hat (2026-11-29)", () => {
+  const hair = (id, x, y, w, h, more) => ({ id, kind: "rect", x, y, w, h, color: "#c8a23c", _src: "skin", _isSkin: true, ...more });
+  const hat = (id, kind, x, y, w, h, more) => ({ id, kind, x, y, w, h, color: "#2a5bd7", _src: "hat", _slot: "hat", ...more });
+  const trimmedAt = (cuts, u, x, y) => (cuts.get(u) || []).some((poly) => {
+    const fx = (x - u.x) / u.w, fy = (y - u.y) / u.h; let inside = false;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, yi] = poly[i], [xj, yj] = poly[j]; if ((yi > fy) !== (yj > fy) && fx < ((xj - xi) * (fy - yi)) / (yj - yi) + xi) inside = !inside; }
+    return inside;
+  });
+  // His Bobena Skin dome (front, on BoB) under his Hedgehog Hat's dome + brim, as saved.
+  const dome = hair("d", 69, 28.5, 63.5, 17);
+  const hedgehog = [hat("hd", "halfcircle", 66, 14, 68, 28), hat("hb", "rect", 68, 38, 64, 5)];
+  test("Bobena's dome loses the corners poking round the Hedgehog Hat, keeps the band under the brim", () => {
+    const cuts = hatHairCuts([dome, ...hedgehog]);
+    expect(trimmedAt(cuts, dome, 131.5, 30)).toBe(true);   // square corner beside the dome's curve
+    expect(trimmedAt(cuts, dome, 70, 30)).toBe(true);
+    expect(trimmedAt(cuts, dome, 100, 44.5)).toBe(false);  // hanging under the brim: shown, like a fringe
+    expect(trimmedAt(cuts, dome, 100, 35)).toBe(false);    // under the hat: nothing to trim
+  });
+  test("hair a little over the TOP of a hat that holds most of it is trimmed; a tall tuft is design", () => {
+    const crown = hat("c", "rect", 70, 18, 40, 22), step = hat("s", "rect", 110, 26, 20, 14); // a hat lower on one side
+    const locks = hair("l", 72, 22, 56, 16);
+    const cuts = hatHairCuts([locks, crown, step]);
+    expect(trimmedAt(cuts, locks, 120, 24)).toBe(true);  // 4 units over the low side
+    expect(trimmedAt(cuts, locks, 120, 30)).toBe(false); // under it
+    const tall = hair("t", 72, 14, 56, 24); // 12 over the low side: drawn to show
+    expect(trimmedAt(hatHairCuts([tall, crown, step]), tall, 120, 20)).toBe(false);
+  });
+  test("hair hanging out UNDER a hat beside a spike pointing down is left whole (Hedgehog Hat, Back)", () => {
+    const brim = hat("b", "rect", 68, 38, 64, 5), spike = hat("s", "rect", 96, 43, 8, 25);
+    const bun = hair("n", 92, 43, 16, 20);
+    expect(hatHairCuts([bun, brim, spike]).size).toBe(0);
+  });
+  test("long hair hanging out UNDER a hat is left whole", () => {
+    const cap = hat("c", "rect", 70, 20, 60, 20);
+    const locks = hair("k", 66, 30, 68, 50); // 4 units wider each side, down to the shoulders
+    const cuts = hatHairCuts([locks, cap]);
+    expect(trimmedAt(cuts, locks, 68, 60)).toBe(false);
+    expect(trimmedAt(cuts, locks, 68, 42)).toBe(false);
+    expect(trimmedAt(cuts, locks, 68, 30)).toBe(true); // beside the crown of the cap: poking out
+  });
+  test("a crown/headband (keeps the hair), a hat drawn under the hair, and the gap between spikes trim nothing", () => {
+    const band = hat("b", "rect", 72, 30, 56, 6, { _hatKeepsHair: true });
+    expect(hatHairCuts([dome, band]).size).toBe(0);
+    expect(hatHairCuts([...hedgehog, dome]).size).toBe(0);
+    const tuft = hair("t", 96, 10, 8, 10), spikeL = hat("l", "rect", 90, 6, 6, 20), spikeR = hat("r", "rect", 104, 6, 6, 20), base = hat("o", "rect", 80, 20, 40, 10);
+    const cuts = hatHairCuts([tuft, spikeL, spikeR, base]);
+    expect(trimmedAt(cuts, tuft, 100, 12)).toBe(false); // between two spikes: the hat's design
+  });
+  test("only skin art is trimmed; garments and the hat itself never are", () => {
+    const shirt = { ...hair("s", 69, 28.5, 63.5, 17), _isSkin: undefined, _slot: "shirt" };
+    expect(hatHairCuts([shirt, ...hedgehog]).size).toBe(0);
+    const out = withUnderwearSeepCuts([dome, ...hedgehog]);
+    expect(out[0].seepCut.length).toBeGreaterThan(0);
+    expect(out[1].seepCut).toBeUndefined();
+    expect(dome.seepCut).toBeUndefined();
+  });
+});
+
 describe("⚡ New Game S1 TV walk & play-loop frame-time guards (2026-11-06)", () => {
   test("cutscenes warm ahead & pre-promote Front cells, connectedFrontRegion caches active region, look caches survive across runs, and gameMode skips hidden studio chrome", () => {
     const src = require("fs").readFileSync(require("path").join(__dirname, "App.js"), "utf8");

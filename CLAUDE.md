@@ -718,6 +718,13 @@ plus traps it does not cover:
   pants/shirt/jacket piece drawn over it, by at most `SEEP_TOL` (6) units, is trimmed as `seepCut` holes in its own box
   (cut by `cutterHoleClips`, ring included). Never above the waistband, never between two covering pieces, never a
   wider overhang (that is design). An outlined underwear piece flush with an un-outlined garment seeps by its RING.
+- **Hat anti-clip** (`hatHairCuts`, same machinery `seepCutsCore`, run with the anti-seep): skin art (`_isSkin`, i.e.
+  hair) poking ≤ `SEEP_TOL` out of a hat's SIDES or TOP is trimmed. Hair is measured as one shape with its peers (the
+  other skin blocks). Left whole: hair hanging out UNDER the hat (trace up from the run's open end hits the hat),
+  anything wider than tol, gaps between hat pieces, hats ticked "doesn't hide Hide if hat" (`_hatKeepsHair`), and
+  OPEN-TOPPED hats that cover under half of the hair's top edge (Devil Ears: trimming carved steps). Leftover
+  ≤tol islands go in a last crumb pass that reads peers AFTER their trims, so hair is cached per whole look.
+  `tools/rasterize-pieces.js` draws `seepCut` and baked `_m` twins, for before/after sheets.
 - **Level cells:** `lv.fg` / `lv.bg` / `lv.front`, keyed `"r,c"`. A value is a colour or
   `{ c, tex, ol, slope, run, step, upsideDown, … }`, and `more` holds extra fills. Read cells with
   `fgFills` / `fgSolid` / `fgSlopeFills`, and paint with `mergeFgFill`. A ramp painted over a plain

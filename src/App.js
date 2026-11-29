@@ -13578,11 +13578,17 @@ const makeSeepShapeSampler = (q) => {
   const sig = (kind || "rect") + ":" + qx + "," + qy + "," + qw + "," + qh + "," + ox + "," + oy + "," + f.rad + "," + (mir ? 1 : 0) + "," + (q.outline && kind !== "emoji" ? 1 : 0) + (pts ? ":" + pts.map((p) => p[0] + "," + p[1]).join(";") : "");
   return { f, b, hit, sig };
 };
-export const underwearSeepCuts = (pieces, opts = {}) => {
-  const tol = opts.tol != null ? opts.tol : SEEP_TOL, s = opts.step || SEEP_STEP;
-  const list = (pieces || []).filter(Boolean);
+// The run → strip → hole machinery both trims share. It reads a look in draw order, and for every
+// `victim` piece builds a grid of where that piece is left SHOWING (U and not P, P = any `cover`
+// piece drawn after it), then finds the runs of showing cells along `axis` that poke out of a
+// cover: one end touching it, the other the victim's own edge, at most `tol` long.
+//   axis "x" — along each canvas row, either end may be the cover (out of a SIDE).
+//   axis "y" — down each canvas column, and only a run whose LOWER end is the cover (sticking up
+//              out of the TOP of it; hanging out underneath is left be).
+// Returns Map(victim -> hole polygons in its own box), cached on geometry in SEEP_CUT_CACHE.
+const seepCutsCore = (list, cfg) => {
+  const tol = cfg.tol, s = cfg.step, axes = cfg.axes;
   const out = new Map();
-  if (!list.some((p) => UNDER_SLOTS.has(p._slot))) return out;
   // A garment's own cutters shape it (a notch cut out of the hip of a pair of pants), so coverage
   // and the underwear itself are both read through them, exactly as they will be drawn.
   const cutOf = new Map();
@@ -13601,27 +13607,56 @@ export const underwearSeepCuts = (pieces, opts = {}) => {
     return t;
   };
   const r4 = (v) => Math.round(v * 10000) / 10000;
+  const solid = (q) => !q.isCutter && !q.isHitbox && !q.isMuzzle && q.w > 0 && q.h > 0;
+  // With the crumb pass on, one piece's result depends on what its peers end up showing, so the
+  // whole look is cached as one (every victim and cover, in draw order) instead of piece by piece.
+  const states = cfg.crumbs ? [] : null;
+  const victims = list.filter((q) => solid(q) && cfg.isVictim(q));
+  let lookKey = null;
+  if (states) {
+    const parts = [];
+    for (const q of list) {
+      if (!solid(q)) continue;
+      if (cfg.isVictim(q)) parts.push("v" + (seepIsArm(q) ? "a" : "") + testerOf(q).sig);
+      else if (cfg.isCover(q) && q.kind !== "emoji" && q.kind !== "text" && !pieceFillSeeThrough(q)) parts.push("c" + (seepIsArm(q) ? "a" : "") + testerOf(q).sig);
+    }
+    lookKey = cfg.tag + "#" + tol + "|" + s + "|" + parts.join("|");
+    const whole = SEEP_CUT_CACHE.get(lookKey);
+    if (whole !== undefined) { whole.forEach((polys, n) => { if (polys.length) out.set(victims[n], polys); }); return out; }
+  }
   list.forEach((u, i) => {
-    if (!UNDER_SLOTS.has(u._slot) || u.isCutter || u.isHitbox || u.isMuzzle || !(u.w > 0 && u.h > 0)) return;
+    if (!cfg.isVictim(u) || !solid(u)) return;
     const uT = testerOf(u), ub = uT.b;
     const ringed = !!u.outline && u.kind !== "emoji", probe = ringed ? SEEP_RING_PROBE : 0;
-    const x0 = ub[0] - tol - 2 * s - probe, x1 = ub[2] + tol + 2 * s + probe, y0 = ub[1] - probe, y1 = ub[3] + probe;
+    const vert = axes.includes("y");
+    const x0 = ub[0] - tol - 2 * s - probe, x1 = ub[2] + tol + 2 * s + probe;
+    const y0 = ub[1] - probe - (vert ? tol + 2 * s : 0), y1 = ub[3] + probe + (vert ? tol + 2 * s : 0);
     const uArm = seepIsArm(u);
     const covTs = [];
     for (let j = i + 1; j < list.length; j++) {
       const q = list[j];
-      if (!SEEP_COVER_SLOTS.has(q._slot) || q.isCutter || q.isHitbox || q.isMuzzle || !(q.w > 0 && q.h > 0)) continue;
+      if (!cfg.isCover(q) || !solid(q)) continue;
       if (q.kind === "emoji" || q.kind === "text" || pieceFillSeeThrough(q) || seepIsArm(q) !== uArm) continue;
       const qT = testerOf(q), qb = qT.b;
       if (qb[2] < x0 || qb[0] > x1 || qb[3] < y0 || qb[1] > y1) continue;
       covTs.push(qT);
     }
     if (!covTs.length) return;
-    const cacheKey = tol + "|" + s + "|" + uT.sig + "||" + covTs.map((t) => t.sig).join("||");
-    const cached = SEEP_CUT_CACHE.get(cacheKey);
+    // PEERS: the rest of the same stuff (every other block of the skin's hair), drawn before or after.
+    // Hair is built out of several stacked blocks (Bobena's dome is three), so how far it pokes out is
+    // measured on all of it together: a run of hair runs on through its peers and only ends at real air.
+    const peerTs = [];
+    if (cfg.isPeer) list.forEach((q, j) => {
+      if (j === i || !cfg.isPeer(q) || !solid(q) || q.kind === "emoji" || q.kind === "text" || seepIsArm(q) !== uArm) return;
+      const qT = testerOf(q), qb = qT.b;
+      if (qb[2] < x0 || qb[0] > x1 || qb[3] < y0 || qb[1] > y1) return;
+      peerTs.push(qT);
+    });
+    const cacheKey = cfg.tag + "|" + tol + "|" + s + "|" + uT.sig + "||" + covTs.map((t) => t.sig).join("||") + (peerTs.length ? "|~" + peerTs.map((t) => t.sig).join("~") : "");
+    const cached = states ? undefined : SEEP_CUT_CACHE.get(cacheKey);
     if (cached !== undefined) { if (cached.length) out.set(u, cached); return; }
     const nx = Math.max(1, Math.ceil((x1 - x0) / s)), ny = Math.max(1, Math.ceil((y1 - y0) / s));
-    const U = new Uint8Array(nx * ny), P = new Uint8Array(nx * ny);
+    const U = new Uint8Array(nx * ny), P = new Uint8Array(nx * ny), H = new Uint8Array(nx * ny);
     const uR0 = Math.max(0, Math.floor((ub[1] - y0) / s)), uR1 = Math.min(ny - 1, Math.ceil((ub[3] - y0) / s));
     const uC0 = Math.max(0, Math.floor((ub[0] - x0) / s)), uC1 = Math.min(nx - 1, Math.ceil((ub[2] - x0) / s));
     for (let r = uR0; r <= uR1; r++) {
@@ -13637,6 +13672,15 @@ export const underwearSeepCuts = (pieces, opts = {}) => {
         for (let c = qC0; c <= qC1; c++) { const k = rowOff + c; if (!P[k] && qT.hit(x0 + (c + 0.5) * s, cy)) P[k] = 1; }
       }
     }
+    for (const qT of peerTs) {
+      const qb = qT.b;
+      const qR0 = Math.max(0, Math.floor((qb[1] - y0) / s)), qR1 = Math.min(ny - 1, Math.ceil((qb[3] - y0) / s));
+      const qC0 = Math.max(0, Math.floor((qb[0] - x0) / s)), qC1 = Math.min(nx - 1, Math.ceil((qb[2] - x0) / s));
+      for (let r = qR0; r <= qR1; r++) {
+        const cy = y0 + (r + 0.5) * s, rowOff = r * nx;
+        for (let c = qC0; c <= qC1; c++) { const k = rowOff + c; if (!H[k] && qT.hit(x0 + (c + 0.5) * s, cy)) H[k] = 1; }
+      }
+    }
     if (ringed) { // grow the fill by its ring (a round brush of radius `probe`)
       const d = Math.ceil(probe / s), grown = new Uint8Array(nx * ny);
       for (let r = 0; r < ny; r++) for (let c = 0; c < nx; c++) {
@@ -13648,71 +13692,199 @@ export const underwearSeepCuts = (pieces, opts = {}) => {
       }
       U.set(grown);
     }
-    // Per row, the trimmed runs: [a, b] cells, and which end is the covering garment.
-    const rows = [];
-    for (let r = 0; r < ny; r++) {
-      const runs = [];
-      for (let c = 0; c < nx;) {
-        const k = r * nx + c;
-        if (!(U[k] && !P[k])) { c++; continue; }
-        const a = c;
-        while (c < nx && U[r * nx + c] && !P[r * nx + c]) c++;
-        const b = c - 1;
-        const lP = a > 0 && P[r * nx + a - 1] === 1, rP = b < nx - 1 && P[r * nx + b + 1] === 1;
-        if (lP !== rP && (b - a + 1) * s <= tol + 1e-9) runs.push({ a, b, lP, rP });
+    const f = uT.f, polys = [];
+    const T = cfg.crumbs ? new Uint8Array(nx * ny) : null; // cells already trimmed, for the crumb pass
+    // OPEN-TOPPED (cfg.skipOpenTop): a cover that sits ACROSS the stuff instead of over it (a headband,
+    // the Devil Ears' band and horns) was never meant to hold it: the hair standing over it is the look,
+    // and every trim on it only carved steps into the hair. Told apart by the top edge of the hair (this
+    // piece and its peers): a hat covers most of it, a band hardly any. Under half covered, nothing is
+    // trimmed. (Hair rising over the cover is NOT the test: side on, the Hedgehog Hat's dome tilts down
+    // at the front and Bobena's hair stands 10 units over its brim there, and that is the clipping.)
+    if (cfg.skipOpenTop) {
+      let cols = 0, held = 0;
+      for (let c = 0; c < nx; c++) {
+        let r = 0;
+        while (r < ny && !U[r * nx + c] && !H[r * nx + c]) r++;
+        if (r === ny) continue;
+        cols++;
+        if (P[r * nx + c]) held++;
       }
-      rows.push(runs);
-    }
-    // Is there underwear left showing just above/below this run (the waistband carrying on)? Then
-    // the trim stops flat at the row edge; otherwise this is the underwear's own top/bottom edge and
-    // the trim runs on past it to take that edge's outline ring too.
-    const shownBeside = (r, a, b) => {
-      if (r < 0 || r >= ny) return false;
-      for (let c = a; c <= b; c++) { const k = r * nx + c; if (U[k] && !P[k] && !rows[r].some((h) => c >= h.a && c <= h.b)) return true; }
-      return false;
-    };
-    // Chain each row's runs into vertical strips, one hole polygon per strip.
-    const strips = [], open = [];
-    for (let r = 0; r < ny; r++) {
-      const next = [];
-      for (const h of rows[r]) {
-        const st = open.find((S) => !S.taken && S.rows[S.rows.length - 1].r === r - 1 && h.a <= S.rows[S.rows.length - 1].b && h.b >= S.rows[S.rows.length - 1].a && S.rows[S.rows.length - 1].lP === h.lP);
-        const row = { r, ...h };
-        if (st) { st.rows.push(row); st.taken = true; next.push(st); }
-        else { const S = { rows: [row], taken: true }; strips.push(S); next.push(S); }
+      if (!cols || held * 2 < cols) {
+        if (states) { states.push({ u, U, P, T: null, x0, y0, nx, ny, f, polys }); return; }
+        if (SEEP_CUT_CACHE.size >= 4096) SEEP_CUT_CACHE.clear();
+        SEEP_CUT_CACHE.set(cacheKey, []);
+        return;
       }
-      open.length = 0;
-      for (const S of next) { S.taken = false; open.push(S); }
     }
-    const f = uT.f;
-    const polys = strips.map((S) => {
-      const edge = (row) => {
-        let xl = x0 + row.a * s, xr = x0 + (row.b + 1) * s;
-        if (row.lP) { xl -= SEEP_OVER; xr += SEEP_RING; } else { xl -= SEEP_RING; xr += SEEP_OVER; }
-        return [xl, xr];
+    for (const axis of axes) {
+      // One pass reads the grid as LINES (rows for "x", columns for "y") of cells ALONG them, so the
+      // same run/strip/edge code serves both: a strip's sides run along the line, its ends across.
+      const across = axis === "x" ? ny : nx, along = axis === "x" ? nx : ny;
+      const at = axis === "x" ? (l, a) => l * nx + a : (l, a) => a * nx + l;
+      const o0 = axis === "x" ? x0 : y0, l0 = axis === "x" ? y0 : x0; // canvas origin along / across
+      const showing = (l, a) => U[at(l, a)] && !P[at(l, a)];
+      const stuff = (l, a) => (U[at(l, a)] || H[at(l, a)]) && !P[at(l, a)]; // this piece or a peer, left showing
+      // Per line, the trimmed runs: [a, b] cells, and which end is the cover (lP = the low end).
+      const lines = [];
+      for (let l = 0; l < across; l++) {
+        const runs = [];
+        for (let c = 0; c < along;) {
+          if (!stuff(l, c)) { c++; continue; }
+          const a = c; let mine = false;
+          while (c < along && stuff(l, c)) { if (U[at(l, c)]) mine = true; c++; }
+          const b = c - 1;
+          if (!mine) continue; // only peers here: theirs to trim
+          const lP = a > 0 && P[at(l, a - 1)] === 1, rP = b < along - 1 && P[at(l, b + 1)] === 1;
+          let pokes = axis === "x" ? lP !== rP : rP && !lP;
+          // HANGING OUT UNDER IT (cfg.keepHanging): beside a cover that reaches DOWN (the Hedgehog Hat's
+          // back spikes), hair hanging out from under the brim also has the cover at one end of its row.
+          // Trace up from the run's open end through the stuff itself: reaching the underside of the
+          // cover means it comes out from beneath it, and that is left whole like a fringe. Reaching
+          // open air means it sticks out past the cover's side, and that is the clipping.
+          if (pokes && axis === "x" && cfg.keepHanging) {
+            const oc = lP ? b : a;
+            let rr = l - 1;
+            while (rr >= 0 && (U[rr * nx + oc] || H[rr * nx + oc]) && !P[rr * nx + oc]) rr--;
+            if (rr >= 0 && P[rr * nx + oc]) pokes = false;
+          }
+          if (pokes && (b - a + 1) * s <= tol + 1e-9) { runs.push({ a, b, lP, rP }); if (T) for (let k = a; k <= b; k++) T[at(l, k)] = 1; }
+        }
+        lines.push(runs);
+      }
+      // Is the piece left showing just beside this run on the next line over (the waistband carrying
+      // on)? Then the trim stops flat there; otherwise this is the piece's own edge and the trim runs
+      // on past it to take that edge's outline ring too.
+      const shownBeside = (l, a, b) => {
+        if (l < 0 || l >= across) return false;
+        for (let c = a; c <= b; c++) if (showing(l, c) && !lines[l].some((h) => c >= h.a && c <= h.b)) return true;
+        return false;
       };
-      const first = S.rows[0], last = S.rows[S.rows.length - 1];
-      const yTop = y0 + first.r * s - (shownBeside(first.r - 1, first.a, first.b) ? 0 : SEEP_RING_V);
-      const yBot = y0 + (last.r + 1) * s + (shownBeside(last.r + 1, last.a, last.b) ? 0 : SEEP_RING_V);
-      const right = [], left = [];
-      S.rows.forEach((row, n) => {
-        const [xl, xr] = edge(row), ym = y0 + (row.r + 0.5) * s;
-        if (n === 0) { right.push([xr, yTop]); left.push([xl, yTop]); }
-        right.push([xr, ym]); left.push([xl, ym]);
-        if (n === S.rows.length - 1) { right.push([xr, yBot]); left.push([xl, yBot]); }
-      });
-      return right.concat(left.reverse()).map(([x, y]) => { const [lx, ly] = turnToLocal(f, x, y); return [r4((lx - u.x) / u.w), r4((ly - u.y) / u.h)]; });
-    });
+      // Chain each line's runs into strips, one hole polygon per strip.
+      const strips = [], open = [];
+      for (let l = 0; l < across; l++) {
+        const next = [];
+        for (const h of lines[l]) {
+          const st = open.find((S) => !S.taken && S.rows[S.rows.length - 1].r === l - 1 && h.a <= S.rows[S.rows.length - 1].b && h.b >= S.rows[S.rows.length - 1].a && S.rows[S.rows.length - 1].lP === h.lP);
+          const row = { r: l, ...h };
+          if (st) { st.rows.push(row); st.taken = true; next.push(st); }
+          else { const S = { rows: [row], taken: true }; strips.push(S); next.push(S); }
+        }
+        open.length = 0;
+        for (const S of next) { S.taken = false; open.push(S); }
+      }
+      const toCanvas = axis === "x" ? (av, lv) => [av, lv] : (av, lv) => [lv, av];
+      for (const S of strips) {
+        const edge = (row) => {
+          let lo = o0 + row.a * s, hi = o0 + (row.b + 1) * s;
+          if (row.lP) { lo -= SEEP_OVER; hi += SEEP_RING; } else { lo -= SEEP_RING; hi += SEEP_OVER; }
+          return [lo, hi];
+        };
+        const first = S.rows[0], last = S.rows[S.rows.length - 1];
+        const lTop = l0 + first.r * s - (shownBeside(first.r - 1, first.a, first.b) ? 0 : SEEP_RING_V);
+        const lBot = l0 + (last.r + 1) * s + (shownBeside(last.r + 1, last.a, last.b) ? 0 : SEEP_RING_V);
+        const hiSide = [], loSide = [];
+        S.rows.forEach((row, n) => {
+          const [lo, hi] = edge(row), lm = l0 + (row.r + 0.5) * s;
+          if (n === 0) { hiSide.push([hi, lTop]); loSide.push([lo, lTop]); }
+          hiSide.push([hi, lm]); loSide.push([lo, lm]);
+          if (n === S.rows.length - 1) { hiSide.push([hi, lBot]); loSide.push([lo, lBot]); }
+        });
+        polys.push(hiSide.concat(loSide.reverse()).map(([av, lv]) => { const [x, y] = toCanvas(av, lv); const [lx, ly] = turnToLocal(f, x, y); return [r4((lx - u.x) / u.w), r4((ly - u.y) / u.h)]; }));
+      }
+    }
+    if (states) { states.push({ u, U, P, T, H, x0, y0, nx, ny, f, polys }); if (polys.length) out.set(u, polys); return; }
     if (SEEP_CUT_CACHE.size >= 4096) SEEP_CUT_CACHE.clear();
     SEEP_CUT_CACHE.set(cacheKey, polys);
     if (polys.length) out.set(u, polys);
   });
+  // CRUMBS (cfg.crumbs): a square corner poking out PAST a corner of the cover (over its top AND
+  // beyond its side) has no cover at either end of its row or below its column, so both passes miss
+  // it and it was left as a lone nick of hair once everything round it was trimmed (Bobbette under
+  // the Chap Cat Head, the front of Bobena's hair side on under the Hedgehog Hat). A leftover island of
+  // a trimmed piece, no bigger than tol either way and joined to nothing still showing (its peers read
+  // AFTER their own trims, which is why this runs once every piece has been through), goes too.
+  if (states) {
+    const stOf = new Map(states.map((st) => [st.u, st]));
+    const peerShows = (u, x, y) => victims.some((v) => {
+      if (v === u || seepIsArm(v) !== seepIsArm(u)) return false;
+      const st = stOf.get(v);
+      if (!st) return testerOf(v).hit(x, y); // no cover anywhere near it: shown whole
+      const c = Math.floor((x - st.x0) / s), r = Math.floor((y - st.y0) / s);
+      if (c < 0 || r < 0 || c >= st.nx || r >= st.ny) return false;
+      const k = r * st.nx + c;
+      return !!(st.U[k] && !st.P[k] && !(st.T && st.T[k]));
+    });
+    for (const { u, U, P, T, H, x0, y0, nx, ny, f, polys } of states) {
+      if (!T || !polys.length) continue;
+      const seen = new Uint8Array(nx * ny);
+      const left = (k) => U[k] && !P[k] && !T[k];
+      for (let k0 = 0; k0 < nx * ny; k0++) {
+        if (seen[k0] || !left(k0)) continue;
+        const stack = [k0]; seen[k0] = 1;
+        let c0 = nx, c1 = -1, r0 = ny, r1 = -1, joined = false, edge = false;
+        while (stack.length) {
+          const k = stack.pop(), r = Math.floor(k / nx), c = k - r * nx;
+          if (c < c0) c0 = c;
+          if (c > c1) c1 = c;
+          if (r < r0) r0 = r;
+          if (r > r1) r1 = r;
+          for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+            if (!dr && !dc) continue;
+            const rr = r + dr, cc = c + dc;
+            if (rr < 0 || rr >= ny || cc < 0 || cc >= nx) { edge = true; continue; }
+            const kk = rr * nx + cc;
+            if (P[kk] || T[kk]) continue;
+            if (H[kk] && !U[kk]) { if (!joined && peerShows(u, x0 + (cc + 0.5) * s, y0 + (rr + 0.5) * s)) joined = true; continue; } // part of something bigger
+            if (left(kk) && !seen[kk] && (!dr || !dc)) { seen[kk] = 1; stack.push(kk); }
+          }
+        }
+        if (joined || edge || (c1 - c0 + 1) * s > tol + 1e-9 || (r1 - r0 + 1) * s > tol + 1e-9) continue;
+        const xa = x0 + c0 * s - SEEP_OVER, xb = x0 + (c1 + 1) * s + SEEP_OVER, ya = y0 + r0 * s - SEEP_OVER, yb = y0 + (r1 + 1) * s + SEEP_OVER;
+        polys.push([[xa, ya], [xb, ya], [xb, yb], [xa, yb]].map(([x, y]) => { const [lx, ly] = turnToLocal(f, x, y); return [r4((lx - u.x) / u.w), r4((ly - u.y) / u.h)]; }));
+      }
+    }
+    if (SEEP_CUT_CACHE.size >= 4096) SEEP_CUT_CACHE.clear();
+    SEEP_CUT_CACHE.set(lookKey, victims.map((v) => out.get(v) || []));
+  }
   return out;
 };
-// Puts underwearSeepCuts' trims onto a finished look (new objects for trimmed pieces only) and
-// clears a stale `seepCut` from anything that no longer needs one (a look saved before a re-dress).
+export const underwearSeepCuts = (pieces, opts = {}) => {
+  const list = (pieces || []).filter(Boolean);
+  if (!list.some((p) => UNDER_SLOTS.has(p._slot))) return new Map();
+  return seepCutsCore(list, {
+    tag: "under", axes: ["x"], tol: opts.tol != null ? opts.tol : SEEP_TOL, step: opts.step || SEEP_STEP,
+    isVictim: (p) => UNDER_SLOTS.has(p._slot), isCover: (q) => SEEP_COVER_SLOTS.has(q._slot),
+  });
+};
+// 🎩 ANTI-CLIP: HAIR NEVER POKES OUT OF THE HAT OVER IT (2026-11-29, Blake: "some type of hat / hair anti
+// clipping mechanism. One that doesn't make other stuff distort but on examples where hair goes past the
+// hat, I need something similar to the pants anti clipping mechanism. An example is bobena ... and the
+// hedge hog hat"). Bobena Skin's blonde dome is not ticked Hide if hat (it is meant to show under a hat),
+// so under the Hedgehog Hat its square corners stuck out round the curve of the hat's dome and past
+// the ends of its brim, a yellow nick at every corner in every pose.
+// The same rule as the underwear, with the hat as the garment and the skin's art (hair) as what seeps:
+//   * out of a SIDE (along a row, one end the hat, the other the hair's own edge), and
+//   * out of the TOP (down a column, the hat BELOW the run, the hair's own edge above it),
+// each at most SEEP_TOL long. Hair hanging out UNDER a hat (a fringe, long hair, sideburns) has the
+// hat above it, which is the waistband case: left whole. So is anything wider than SEEP_TOL (drawn to
+// show), anything between two hat pieces (gaps between the Hedgehog's spikes), and every hat ticked
+// "This hat doesn't hide Hide if hat pieces" (a crown or a headband: hair round it IS the look). Only
+// the skin's pieces are ever trimmed, never the hat or the head, and only where they show.
+export const hatHairCuts = (pieces, opts = {}) => {
+  const list = (pieces || []).filter(Boolean);
+  const isHat = (q) => q._slot === "hat" && !q._hatKeepsHair;
+  if (!list.some((p) => p._isSkin) || !list.some(isHat)) return new Map();
+  return seepCutsCore(list, {
+    tag: "hair", axes: ["x", "y"], tol: opts.tol != null ? opts.tol : SEEP_TOL, step: opts.step || SEEP_STEP,
+    isVictim: (p) => !!p._isSkin, isCover: isHat, isPeer: (p) => !!p._isSkin, skipOpenTop: true, keepHanging: true, crumbs: true,
+  });
+};
+// Puts both trims (underwearSeepCuts, hatHairCuts) onto a finished look (new objects for trimmed
+// pieces only) and clears a stale `seepCut` from anything that no longer needs one (a look saved
+// before a re-dress). The two never pick the same piece: one trims underwear, the other skin.
 export const withUnderwearSeepCuts = (pieces) => {
   const cuts = underwearSeepCuts(pieces);
+  for (const [p, polys] of hatHairCuts(pieces)) cuts.set(p, polys);
   return (pieces || []).map((p) => {
     if (cuts.has(p)) return { ...p, seepCut: cuts.get(p) };
     if (p && p.seepCut) { const { seepCut, ...rest } = p; return rest; }
@@ -26793,6 +26965,8 @@ export default function AssetStudio({ game = false } = {}) {
         if (hatEquipped && p.hideIfHat) continue; // covered by the hat — skip it entirely instead of letting it show/fade through
         if (p.talkMouth && !mouthOpen) continue; // 👄 only on a talking Character layer's open beats
         p._src = a0.id; // which asset this piece came from -- scopes its cutter holes (see cutterRuns)
+        if (a.type === "skin") p._isSkin = true; // 🎩 hatHairCuts trims only skin art (hair) poking out of a hat
+        else if (a.slot === "hat" && a0.ignoreHideIfHat) p._hatKeepsHair = true; // a crown/headband: hair round it is the look, never trimmed
         p._slot = a.slot; // internal marker only — lets the crouch-pose reorder below (and nothing else) know which piece is a shirt/jacket
         if (a.slot === "shoes") { p.limb = "leg"; p._isShoe = true; } // shoes always follow the leg — no manual flagging needed, and see the foot-arc handling in the walk/climb animation below
         if (p.behindBody) back.push(p);
@@ -26864,7 +27038,8 @@ export default function AssetStudio({ game = false } = {}) {
       }
     }
     // 🩲 Last, on the finished order: underwear poking a little out of the SIDES of the pants or
-    // shirt drawn over it is trimmed (underwearSeepCuts — riding above the waistband is left be).
+    // shirt drawn over it is trimmed (underwearSeepCuts — riding above the waistband is left be), and
+    // 🎩 hair poking a little out of the sides or top of the hat (hatHairCuts — hanging below is left be).
     return withUnderwearSeepCuts(hatsUnderArms(out, body && body.id)); // the arms in front of the hat, as they are in front of the head
   };
   const fxCss = (p) => { const f = p.fx; if (!f) return {}; const parts = []; if (f.glow > 0) parts.push(`drop-shadow(0 0 ${f.glow}px ${f.glowColor})`); if (f.bright !== 1) parts.push(`brightness(${f.bright})`); const o = {}; if (f.opacity !== 1) o.opacity = f.opacity; if (parts.length) o.filter = parts.join(" "); return o; };
@@ -27071,7 +27246,7 @@ export default function AssetStudio({ game = false } = {}) {
     // A cutter above this piece in its run is cut into THIS piece's box (cutterHoleClips, stacked by
     // cutBox) — the silhouette clip on the inner fill then does the rest — instead of a mask over
     // the group.
-    const holes = cutters || p.seepCut ? cutterHoleClips(p, flip, cutters) : null; // seepCut: underwear's anti-seep trim (underwearSeepCuts)
+    const holes = cutters || p.seepCut ? cutterHoleClips(p, flip, cutters) : null; // seepCut: underwear's anti-seep / hair's anti-clip trim (underwearSeepCuts, hatHairCuts)
     const fill = shapeFillStyle(p);
     if (onPiecePointerDown) { fill.pointerEvents = "auto"; fill.cursor = "pointer"; }
     const outline = OutlineLayer(p, off, flip, faded, holes), body = cutBox(s, holes, <div style={fill} onPointerDown={onPiecePointerDown}>{pieceInner(p)}</div>);

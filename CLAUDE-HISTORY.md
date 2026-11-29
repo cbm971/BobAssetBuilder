@@ -6570,3 +6570,12 @@ runs into for Hit damage (10 by default, the same blow as the Tail Swing, scaled
   45 px. One hit per pass.
 - Proof, unit half: a Seek Spike 16–18 cells out rolled in and hit BoB on arrival (i-frames 40, knockback),
   then uncurled and fought normally. Three trials out of three.
+
+## 2026-11-29: hat / hair anti-clip (hatHairCuts)
+
+Blake: "some type of hat / hair anti clipping mechanism. One that doesn't make other stuff distort but on examples where hair goes past the hat ... similar to the pants anti clipping mechanism. An example is bobena ... and the hedge hog hat". Bobena Skin's blonde dome (3 stacked rects, NOT Hide if hat) stuck out round the Hedgehog Hat's dome curve and brim in every pose, and side on its front stood 10 units over the forward-tilted dome. The underwear machinery was generalised into `seepCutsCore` (axes, peers, open-top, hanging, crumbs) and `hatHairCuts` added beside `underwearSeepCuts`; `withUnderwearSeepCuts` now applies both.
+- Swept every hat x every skin x BoB/Bobbett x 5 poses offline (49 x 20 x 2 x 5) and rendered before/after sheets of the heaviest combos with tools/rasterize-pieces.js (now draws seepCut). Three rounds of what went wrong there:
+  - Judging each hair block alone chewed Bobena's hair above the Devil Ears band into stairs and floating bars -> hair is measured with its peers, and a hat covering under half of the hair's top edge is open-topped (headband): no trim. "Hair rises over the hat by more than tol" was the first open-top test and was wrong: it also matched the Hedgehog side view, which IS the clipping.
+  - The side-poke rule bit Bobena's bun hanging out under the Hedgehog's back spikes -> a side run whose open end traces up through hair into the hat is hanging out underneath: left whole.
+  - Corners past a hat corner were left as lone nicks -> a crumb pass, run after every piece's trims so a neighbour block that is itself trimmed does not count as "still showing" (left a hairline sliver in the live app the first time).
+- Verified in Dress Bob (dev server, live saves): BoB + Bobena Skin + Hedgehog Hat, Front and Side, clipPaths off vs on.
