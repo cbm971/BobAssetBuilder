@@ -1,5 +1,5 @@
 {
- "set": "167ff373a446bf84",
+ "set": "31fe6b49b0d3c952",
  "part": 3,
  "assets": [
   {
@@ -163907,8 +163907,8 @@
      "id": "lyCrawl",
      "kind": "text",
      "name": "Crawl",
-     "title": "Thank You For Playing",
-     "text": "You just finished the BOB Beta.\n\nThank you for playing it, for every run, and for every bug you found along the way. All of it goes into making the full game better.\n\nThe full release of BOB is coming to Steam, with more floors, more items, more enemies and more characters to unlock, Super BOB included.\n\nWishlist BOB on Steam so you know the day it comes out.\n\n- Blake",
+     "title": "YOU WON!",
+     "text": "At least, you completed the Beta.\n\nFrom the entire team (it's just me) we would all (Me) like to Thank you for taking the time out of your busy day to not only try but complete at least one run on the game i've spent all of my free time these past months building.\n\nThis game has been a large undertaking and any and all feedback is deeply appreciated and will help guide the direction for the remaining floors and further refinement here.\n\nThis is only the beta with 1/3rd the floors, items, levels, refinement and content.\n\nIf you had a good time playing BOB check out the Full release on Steam coming late 2027.",
      "size": 1.1,
      "tilt": 52,
      "wide": 32,
@@ -163919,7 +163919,7 @@
      "kind": "text",
      "name": "Last line",
      "title": "",
-     "text": "See you on Steam!",
+     "text": "BOB - Coming November 30th 2027 to Steam!",
      "size": 1.3,
      "tilt": 52,
      "wide": 44,
@@ -163935,7 +163935,7 @@
     {
      "id": "stThanks",
      "name": "Thank you",
-     "dur": 19.85,
+     "dur": 65.067,
      "wait": false,
      "loop": false,
      "prompt": "",
@@ -163994,7 +163994,7 @@
         "lyCrawl": {
          "x": 24,
          "y": 20,
-         "rise": 2.2,
+         "rise": 1.2,
          "show": 1
         },
         "lyLine": {
@@ -164067,14 +164067,14 @@
         "lyCrawl": {
          "x": 24,
          "y": 20,
-         "rise": 5.495,
+         "rise": 3.075,
          "show": 1
         }
        }
       },
       {
        "id": "k3",
-       "t": 19.85,
+       "t": 65.067,
        "v": {
         "lyRoom": {
          "x": 24.455,
@@ -164123,17 +164123,20 @@
         "lyCrawl": {
          "x": 24,
          "y": 20,
-         "rise": 28.362,
+         "rise": 50,
          "show": 1
         }
        }
       }
-     ]
+     ],
+     "promptLayer": "",
+     "promptLift": 0,
+     "soundVol": 1
     },
     {
      "id": "stSee",
      "name": "See you",
-     "dur": 8,
+     "dur": 16,
      "wait": false,
      "loop": false,
      "prompt": "",
@@ -164192,7 +164195,7 @@
         "lyCrawl": {
          "x": 24,
          "y": 20,
-         "rise": 28.362,
+         "rise": 50,
          "show": 1
         },
         "lyLine": {
@@ -164265,20 +164268,20 @@
         "lyCrawl": {
          "x": 24,
          "y": 20,
-         "rise": 29.944,
+         "rise": 50.9,
          "show": 0
         },
         "lyLine": {
          "x": 24,
          "y": 19.4,
-         "rise": 1.582,
+         "rise": 0.9,
          "show": 1
         }
        }
       },
       {
        "id": "k6",
-       "t": 8,
+       "t": 16,
        "v": {
         "lyRoom": {
          "x": 24.455,
@@ -164327,15 +164330,19 @@
         "lyLine": {
          "x": 24,
          "y": 19.4,
-         "rise": 10.544,
+         "rise": 12,
          "show": 1
         }
        }
       }
-     ]
+     ],
+     "promptLayer": "",
+     "promptLift": 0,
+     "soundVol": 1
     }
    ],
-   "savedAt": 1795960322634
+   "savedAt": 1795965788993,
+   "editedFrom": 1795962646376
   }
  ],
  "levels": [
