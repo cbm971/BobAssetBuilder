@@ -1,5 +1,5 @@
 {
- "set": "3ebfbb8bcafd7845",
+ "set": "c396c11b5dad3a09",
  "part": 1,
  "assets": [
   {
@@ -449792,7 +449792,7 @@
      "kind": "text",
      "name": "Crawl",
      "title": "YOU WON!",
-     "text": "At least, you completed the Beta.\n\nFrom the entire team (it's just me) we \n\nwould all (Me) like to Thank you for taking \n\nthe time out of your busy day to not only \n\ntry but complete at least one run on the |\n\ngame i've spent all of my free time these\n \npast months building. This game has been \n\na large undertaking and any and all feedback is deeply appreciated and will \n\nhelp guide the direction for the remaining \n\nfloors and further refinement here. This is \n\nonly the beta with 1/3rd the floors, items, \n\nlevels, refinement and content. If you had \n\na good time playing BOB check out the \n\nFull release on Steam coming late 2027.",
+     "text": "At least, you completed the Beta.\n\nFrom the entire team (it's just me) we would all (Me) like to Thank you for taking the time out of your busy day to not only try but complete at least one run on the game i've spent all of my free time these past months building.\n\nThis game has been a large undertaking and any and all feedback is deeply appreciated and will help guide the direction for the remaining floors and further refinement here.\n\nThis is only the beta with 1/3rd the floors, items, levels, refinement and content.\n\nIf you had a good time playing BOB check out the Full release on Steam coming late 2027.",
      "size": 1.1,
      "tilt": 52,
      "wide": 32,
@@ -449819,7 +449819,7 @@
     {
      "id": "stThanks",
      "name": "Thank you",
-     "dur": 25,
+     "dur": 65.067,
      "wait": false,
      "loop": false,
      "prompt": "",
@@ -449951,14 +449951,14 @@
         "lyCrawl": {
          "x": 24,
          "y": 20,
-         "rise": 5.495,
+         "rise": 3.075,
          "show": 1
         }
        }
       },
       {
        "id": "k3",
-       "t": 19.85,
+       "t": 65.067,
        "v": {
         "lyRoom": {
          "x": 24.455,
@@ -450007,7 +450007,7 @@
         "lyCrawl": {
          "x": 24,
          "y": 20,
-         "rise": 28.362,
+         "rise": 50,
          "show": 1
         }
        }
@@ -450020,7 +450020,7 @@
     {
      "id": "stSee",
      "name": "See you",
-     "dur": 15,
+     "dur": 16,
      "wait": false,
      "loop": false,
      "prompt": "",
@@ -450079,7 +450079,7 @@
         "lyCrawl": {
          "x": 24,
          "y": 20,
-         "rise": 28.362,
+         "rise": 50,
          "show": 1
         },
         "lyLine": {
@@ -450152,20 +450152,20 @@
         "lyCrawl": {
          "x": 24,
          "y": 20,
-         "rise": 29.944,
+         "rise": 50.9,
          "show": 0
         },
         "lyLine": {
          "x": 24,
          "y": 19.4,
-         "rise": 1.582,
+         "rise": 0.9,
          "show": 1
         }
        }
       },
       {
        "id": "k6",
-       "t": 8,
+       "t": 16,
        "v": {
         "lyRoom": {
          "x": 24.455,
@@ -450214,7 +450214,7 @@
         "lyLine": {
          "x": 24,
          "y": 19.4,
-         "rise": 10.544,
+         "rise": 12,
          "show": 1
         }
        }
@@ -450225,7 +450225,7 @@
      "soundVol": 1
     }
    ],
-   "savedAt": 1795965580636,
+   "savedAt": 1795965788993,
    "editedFrom": 1795962646376
   },
   {
