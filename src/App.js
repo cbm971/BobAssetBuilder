@@ -4194,6 +4194,21 @@ export const groundRingK = (sc) => {
   return Math.min(1, Math.max(GROUND_RING_UNITS, GROUND_RING_MIN_PX / sc) / OUTLINE_RING_PX);
 };
 export const groundRingVars = (sc) => ({ "--olk": +groundRingK(sc).toFixed(3) });
+// ...AND THE SAME RULE ON A WORN SPRITE IN PLAY (2026-12-01). Blake: "the cowboy hat has a random line
+// going through ... there is [a layer on top of that line] in the asset builder therefore it is a bug in
+// the main game". The pedestal fix above never reached the hat ON a body: a dressed sprite in play is
+// drawn straight in level px (no scaled plane), ~0.81 px per design unit (161.5 px across 200 units),
+// so the stock 2 px ring was ~2.5 units of art — the 60s Cowboy Hat's outlined band is 5.5 units tall
+// and the rect and brim he laid over it cover 1.5-2 units, so its ring ran out from under both as a
+// black bar. The editor draws the art ~2.15 px per unit (431 px across), where the same ring is ~0.93
+// units and stays hidden. A sprite now sets --olk so its ring is SPRITE_RING_UNITS of art — what he
+// sees in the builder — and never more than the stock ring (a sprite drawn bigger keeps 2 px).
+export const SPRITE_RING_UNITS = 0.93, SPRITE_RING_STOCK_PX = 2;
+export const spriteRingK = (renderW) => {
+  if (!(renderW > 0)) return 1;
+  return Math.min(1, (SPRITE_RING_UNITS * renderW / W) / SPRITE_RING_STOCK_PX);
+};
+export const spriteRingVars = (renderW) => ({ "--olk": +spriteRingK(renderW).toFixed(3) });
 // 🎲 RARER GEAR ROLLS LESS OFTEN (Blake, 2026-11-28: "purple clothes and weapons should half the
 // weight of less rare items and legendary a quarter so they spawn slightly less"). A Rare (purple,
 // id "legendary") garment or weapon counts half, a Legendary (gold, id "mystic") one a quarter,
@@ -34177,7 +34192,7 @@ export default function AssetStudio({ game = false } = {}) {
                     return rollBallCss(box, renderW, ph, ph, ph, heldMir ? -(p.rollDeg || 0) : (p.rollDeg || 0));
                   })() : "";
                   const pShake = hitShakeOffset(p.hitShake); // 💥 the jolt of a blow that just landed (applyHitKick)
-                  const style = { left: p.x - (bodyShape.centerFrac * renderW - pw / 2) + pShake.x, top: p.y + (p.stepEase || 0) - climbLift + stompDip + flyBob + pShake.y, width: renderW, height: ph, transform: (dyingDeg != null ? [flip, shrink, "translateY(" + (-fallOverLiftPx(blocks, renderW, ph, dyingDeg)).toFixed(2) + "px)", "rotate(" + dyingDeg.toFixed(1) + "deg)"] : downed ? [flip, shrink, "translateY(" + (-downLift).toFixed(2) + "px)", LAY_FLAT_ROT_CSS] : rollCss ? [flip, rollCss] : [flip, shrink, lean]).filter(Boolean).join(" ") || "none", ...((dyingDeg != null || downed || p.hsFall || doorT < 1) ? { transformOrigin: "50% 100%" } : {}), opacity: doorT < 1 ? (DOOR_MIN_OPACITY + (1 - DOOR_MIN_OPACITY) * doorT) : (p.invuln > 0 && Math.floor(p.invuln / 4) % 2 ? 0.5 : 1) };
+                  const style = { ...spriteRingVars(renderW), left: p.x - (bodyShape.centerFrac * renderW - pw / 2) + pShake.x, top: p.y + (p.stepEase || 0) - climbLift + stompDip + flyBob + pShake.y, width: renderW, height: ph, transform: (dyingDeg != null ? [flip, shrink, "translateY(" + (-fallOverLiftPx(blocks, renderW, ph, dyingDeg)).toFixed(2) + "px)", "rotate(" + dyingDeg.toFixed(1) + "deg)"] : downed ? [flip, shrink, "translateY(" + (-downLift).toFixed(2) + "px)", LAY_FLAT_ROT_CSS] : rollCss ? [flip, rollCss] : [flip, shrink, lean]).filter(Boolean).join(" ") || "none", ...((dyingDeg != null || downed || p.hsFall || doorT < 1) ? { transformOrigin: "50% 100%" } : {}), opacity: doorT < 1 ? (DOOR_MIN_OPACITY + (1 - DOOR_MIN_OPACITY) * doorT) : (p.invuln > 0 && Math.floor(p.invuln / 4) % 2 ? 0.5 : 1) };
                   const pStatusCss = bodyStatusFilter(p); // 🔥 the burn's glow / ❄️ the white rim, for the whole of each
                   if (pStatusCss) style.filter = pStatusCss;
                   else if (doorT < 1) style.filter = "brightness(" + (0.35 + 0.65 * doorT).toFixed(2) + ")"; // dimmer the deeper into the doorway you are
@@ -34430,7 +34445,7 @@ export default function AssetStudio({ game = false } = {}) {
                     const dPl = player.current;
                     const deadZ = (ep && ep.tdDead && dPl && dPl.topdown) ? (topdownDepthZ(standingLineY(dPl, LV_CELL * (dPl.crouch ? PLAYER_CROUCH_H_CELLS : PLAYER_H_CELLS)), U.off.y + ep.y + dEph, LV_CELL) ?? CORPSE_Z) : CORPSE_Z;
                     return (
-                      <div key={uKey} className="playerWrap enemySpawn enemyDead" style={{ left: eLeft, top: dTop + deadFootAnchor, width: eRenderW, height: dEph, pointerEvents: "none", zIndex: deadZ, transform: deadFlip + (layDown ? "rotate(90deg)" : ""), transformOrigin: layDown ? "50% " + (dEph - deadFootAnchor) + "px" : "50% 50%" }} title={"💀 " + ea.name + " — defeated"}>
+                      <div key={uKey} className="playerWrap enemySpawn enemyDead" style={{ ...spriteRingVars(eRenderW), left: eLeft, top: dTop + deadFootAnchor, width: eRenderW, height: dEph, pointerEvents: "none", zIndex: deadZ, transform: deadFlip + (layDown ? "rotate(90deg)" : ""), transformOrigin: layDown ? "50% " + (dEph - deadFootAnchor) + "px" : "50% 50%" }} title={"💀 " + ea.name + " — defeated"}>
                         {renderPieceRuns({ pieces: deadBlocks.filter((pc) => !pc.isHitbox && !pc.isMuzzle), cacheKey: "dead_" + uKey + "_s" + stripped.length, keyPrefix: "dead" + uKey + "_", alphaOf: spriteAlphaOf(ea, null), drawPiece: (pc, kk, cut) => Static(pc, null, false, !!pc._m, kk, undefined, cut) })}
                       </div>
                     );
@@ -34845,7 +34860,7 @@ export default function AssetStudio({ game = false } = {}) {
                       {/* The sprite below blinks through its i-frames after a hit (ep.invuln) with the
                           player's own 0.5-opacity blink, so a round that does nothing to it has a
                           visible reason — the same cue your own blink gives. See unitHitImmune. */}
-                      <div className="playerWrap enemySpawn" style={{ left: eLeft + (ep && ep.hitShake ? hitShakeOffset(ep.hitShake).x : 0), top: eTop + eAnchor + (ep && ep.stomp ? stompDipPx(ep.stomp.t, ep.stomp.dur) : 0) + (ep && ep.flying && !creatureFlies(ea) ? flyPoseOf(ep).bob : 0) + (ep && ep.hitShake ? hitShakeOffset(ep.hitShake).y : 0), width: eRenderW, height: eph, pointerEvents: "none", transform: wrapTransform, ...(eCarDodge ? { zIndex: eCarDodge === "fg" ? VEH_DODGE_FG_Z : VEH_DODGE_BG_Z } : tdZ != null ? { zIndex: tdZ } : unitTalkImmune(ep) ? { zIndex: TALKER_BEHIND_Z } : {}), ...((downed || eHsFall) ? { transformOrigin: "50% 100%" } : {}), ...(unitUntouchable(ep) ? { filter: "drop-shadow(0 0 6px #ffd84a) brightness(1.3) saturate(1.2)", opacity: Math.floor(ep.lifeGrace / 4) % 2 ? 0.5 : 1 } : (ep && ep.friendly) ? { filter: [allyGlowCss(ep), bodyStatusFilter(ep)].filter(Boolean).join(" ") } : bodyStatusFilter(ep) ? { filter: bodyStatusFilter(ep) } : {}), ...(ep && !unitUntouchable(ep) && ep.invuln > 0 && Math.floor(ep.invuln / 4) % 2 ? { opacity: 0.5 } : {}) }} title={((ep && ep.friendly) ? allyBadge(ep) + " " : "👹 ") + ea.name + " — " + curHp + "/" + maxHp + " HP" + ((ep && ep.friendly) ? " (fighting for you — " + ALLY_KINDS[allyKindOf(ep)].verb + ")" : "") + (unitTalkImmune(ep) ? (ep.talkSpent ? " (💬 not fighting you)" : " (💬 not fighting you — press E to talk)") : "") + (downed ? " (🏈 tackled — down)" : ducking ? " (ducking)" : "")}>
+                      <div className="playerWrap enemySpawn" style={{ ...spriteRingVars(eRenderW), left: eLeft + (ep && ep.hitShake ? hitShakeOffset(ep.hitShake).x : 0), top: eTop + eAnchor + (ep && ep.stomp ? stompDipPx(ep.stomp.t, ep.stomp.dur) : 0) + (ep && ep.flying && !creatureFlies(ea) ? flyPoseOf(ep).bob : 0) + (ep && ep.hitShake ? hitShakeOffset(ep.hitShake).y : 0), width: eRenderW, height: eph, pointerEvents: "none", transform: wrapTransform, ...(eCarDodge ? { zIndex: eCarDodge === "fg" ? VEH_DODGE_FG_Z : VEH_DODGE_BG_Z } : tdZ != null ? { zIndex: tdZ } : unitTalkImmune(ep) ? { zIndex: TALKER_BEHIND_Z } : {}), ...((downed || eHsFall) ? { transformOrigin: "50% 100%" } : {}), ...(unitUntouchable(ep) ? { filter: "drop-shadow(0 0 6px #ffd84a) brightness(1.3) saturate(1.2)", opacity: Math.floor(ep.lifeGrace / 4) % 2 ? 0.5 : 1 } : (ep && ep.friendly) ? { filter: [allyGlowCss(ep), bodyStatusFilter(ep)].filter(Boolean).join(" ") } : bodyStatusFilter(ep) ? { filter: bodyStatusFilter(ep) } : {}), ...(ep && !unitUntouchable(ep) && ep.invuln > 0 && Math.floor(ep.invuln / 4) % 2 ? { opacity: 0.5 } : {}) }} title={((ep && ep.friendly) ? allyBadge(ep) + " " : "👹 ") + ea.name + " — " + curHp + "/" + maxHp + " HP" + ((ep && ep.friendly) ? " (fighting for you — " + ALLY_KINDS[allyKindOf(ep)].verb + ")" : "") + (unitTalkImmune(ep) ? (ep.talkSpent ? " (💬 not fighting you)" : " (💬 not fighting you — press E to talk)") : "") + (downed ? " (🏈 tackled — down)" : ducking ? " (ducking)" : "")}>
                         {eArtHit ? eArtHit.el : storeUnitArt(uKey, eArtSig, ea, ew, eSpawn, eRenderW, eph, eAnchor, eBlocks, (() => {
                           const art = renderPieceRuns({ pieces: eBlocks.filter((pc) => !pc.isHitbox && !pc.isMuzzle), cacheKey: "enemy_" + uKey, keyPrefix: uKey + "_", alphaOf: spriteAlphaOf(ea, eThrowingNow ? spawnThrowableFor(eSpawn) : ew), drawPiece: (pc, kk, cut) => Static(pc, null, false, !!pc._m, kk, undefined, cut) });
                           // Draw the art at its true aspect when the box isn't one (ducking): on a
