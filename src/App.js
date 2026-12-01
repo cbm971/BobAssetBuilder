@@ -17106,6 +17106,75 @@ export const knockbackStep = (left, dtMul) => {
   const frac = 1 - Math.pow(1 - KNOCKBACK_RATE, dt);
   return Math.min(left, Math.max(KNOCKBACK_MIN_STEP * dt, left * frac));
 };
+// 💥 HIT KICK (2026-12-01). Blake: "add a small amount of shake / knock back when a player or enemy
+// takes a hit ... fairly small and is to add weight to shots, it can be bigger with more damaging
+// hits". Every blow that lands (a shot, a swing, a stomp, a blast, a thrown thing) marks the body it
+// struck with which way the blow came from (markHit). Once a frame hitKickFrame reads what HP the
+// body actually lost — after armour, crits, 🐞/🪞 and god mode — and turns that into
+//  * a SHAKE: the sprite alone jolts and wobbles for a few frames (hitShakeOffset), nothing else moves;
+//  * a PUSH: a small shove away from the blow (`hitPush`), stepped like the tail swing's knockback
+//    (knockbackStep) but ADDED to the body's own move, so it never freezes the body the way `knock`
+//    does. A wall stops it like a wall stops walking.
+// The size is the share of max HP the hit took: 70% of it or more is the full kick, and any hit at
+// all gets HIT_KICK_MIN of it. Units carry 20-55 HP and you 25, so against them a Tommy Gun round
+// (5) is about a third of the kick, the M16 (10) about half, a sniper or an RPG the whole of it — a
+// third of HP for full had every rifle round already at the top. Fire, ice and poison ticks mark
+// nothing, so they never kick; a chainsaw marks shake-only (it is touching you the whole time and
+// must not shove you off its teeth).
+export const HIT_KICK_FULL_FRAC = 0.7;     // a hit taking this share of max HP is the biggest kick
+export const HIT_KICK_MIN = 0.15;          // the floor, so a 1 HP scratch on a big body still twitches
+export const HIT_KICK_PUSH_CELLS = [0.07, 0.4];  // shove, smallest .. biggest, in cells (2px .. 12px at 30px)
+export const HIT_KICK_SHAKE_CELLS = [0.035, 0.13]; // shake amplitude in cells (1px .. 4px)
+export const HIT_KICK_FRAMES = [7, 13];    // how long the shake lasts
+export const hitKickSeverity = (lost, maxHp) => {
+  if (!(lost > 0)) return 0;
+  const frac = lost / Math.max(1, maxHp || 1);
+  return Math.max(HIT_KICK_MIN, Math.min(1, frac / HIT_KICK_FULL_FRAC));
+};
+export const hitKickOf = (lost, maxHp, cellPx) => {
+  const s = hitKickSeverity(lost, maxHp);
+  if (!s) return null;
+  const lerp = ([a, b]) => a + (b - a) * s;
+  return { s, push: lerp(HIT_KICK_PUSH_CELLS) * cellPx, amp: lerp(HIT_KICK_SHAKE_CELLS) * cellPx, dur: Math.round(lerp(HIT_KICK_FRAMES)) };
+};
+// The blow's side: away from where it came from; dead centre (a stomp from straight above) pushes
+// the body back the way it faces.
+export const markHit = (body, fromX, toX, push = true) => {
+  if (!body) return;
+  const d = toX - fromX;
+  const dir = Math.abs(d) > 0.5 ? Math.sign(d) : -((body.face || 1) > 0 ? 1 : -1);
+  body.hitMark = { dir, push: !!push };
+};
+// Turns the mark into the kick, given the HP the body really lost this frame. Always clears the
+// mark (a hit that was shrugged off must not leave it waiting for the next burn tick). A bigger
+// kick replaces a smaller one still running; a push keeps whichever is bigger, never stacks, so a
+// full-auto stream nudges a body back rather than sweeping it across the level.
+export const applyHitKick = (body, lost, maxHp, cellPx) => {
+  if (!body) return false;
+  const mark = body.hitMark; body.hitMark = null;
+  if (!mark) return false;
+  const k = hitKickOf(lost, maxHp, cellPx);
+  if (!k) return false;
+  const sh = body.hitShake;
+  const left = sh && sh.t > 0 ? sh.amp * (sh.t / sh.dur) : 0;
+  if (k.amp >= left) body.hitShake = { t: k.dur, dur: k.dur, amp: k.amp, dir: mark.dir };
+  if (mark.push && k.push > 0) {
+    const old = body.hitPush;
+    const carry = old && old.dir === mark.dir ? old.left : 0;
+    body.hitPush = { left: Math.max(carry, k.push), dir: mark.dir };
+  }
+  return true;
+};
+// Where the sprite sits this frame, relative to where the body is: first frame thrown the way the
+// blow pushes, then wobbling back, shrinking to nothing as it runs out.
+export const hitShakeOffset = (sh) => {
+  if (!sh || !(sh.t > 0) || !(sh.dur > 0)) return { x: 0, y: 0 };
+  const a = sh.amp * Math.min(1, sh.t / sh.dur), ph = sh.dur - sh.t;
+  return { x: a * Math.cos(ph * 2.6) * (sh.dir || 1), y: a * 0.35 * Math.sin(ph * 3.7) };
+};
+export const tickHitShake = (body, dtMul) => {
+  if (body && body.hitShake) { body.hitShake.t -= (dtMul > 0 ? dtMul : 1); if (!(body.hitShake.t > 0)) body.hitShake = null; }
+};
 /* --- Enemy tackle AI: a tackler comes and finds you ----------------------------------------- */
 // Wearing Tackle changed nothing about how an enemy MOVED, so the ability sat inert on that side:
 // a Guard holds its spawn point forever, an Avoid backpedals, and even Seek stops at
@@ -19557,6 +19626,33 @@ export default function AssetStudio({ game = false } = {}) {
         was.air = (ep.onGround || ep.climbing || ep.topdown) ? 0 : was.air + dt;
       }
     };
+    // 💥 HIT KICK (applyHitKick): the HP each body lost this frame, read the way soundFrame reads it,
+    // turned into its shake and shove. Only a body a blow MARKED (markHit) kicks — fire, ice and
+    // poison ticks mark nothing. A body flat on the ground or dead keeps no shove.
+    const hitKickFrame = (p, dt) => {
+      const hp = playerHP.current;
+      if (p.hitMark || p.hitShake || p.hitPush) {
+        applyHitKick(p, (p.hkHp != null ? p.hkHp : hp) - hp, maxPlayerHP(playerAsset), CW);
+        tickHitShake(p, dt);
+        if ((p.down || 0) > 0 || hp <= 0 || vehDriven) p.hitPush = null;
+      }
+      p.hkHp = hp;
+      for (const k in (lv.enemies || {})) {
+        const ep = enemyPos.current[k];
+        if (!ep) continue;
+        const hpU = enemyHP.current[k];
+        if (ep.hitMark || ep.hitShake || ep.hitPush) {
+          const ea = ep.hitMark ? unitAssetAt(k, lv.enemies[k]) : null;
+          const maxU = ea ? unitMaxHP(ea, ep, allyHpBonus) : 1;
+          const before = typeof ep.hkHp === "number" ? ep.hkHp : maxU; // never written yet = full (soundFrame's rule)
+          const after = typeof hpU === "number" ? hpU : before;
+          applyHitKick(ep, before - after, maxU, CW);
+          tickHitShake(ep, dt);
+          if ((ep.down || 0) > 0 || !(after > 0)) { ep.hitPush = null; ep.hitShake = null; }
+        }
+        ep.hkHp = hpU;
+      }
+    };
     // WHERE EVERY DEATH GOES — all five of them (fire, a melee hit, a thrown rock, a blast, a shot),
     // so what a death costs is decided exactly once. With a 🐱 Extra Life left you get back up
     // where you fell on EXTRA_LIFE_HP, flashing and untouchable for the grace window, and the life
@@ -19867,6 +19963,7 @@ export default function AssetStudio({ game = false } = {}) {
         if (!boxesOverlap(car.x, car.y, car.w, car.h, b.x, b.y, b.w, b.h)) continue;
         const dir = Math.sign(car.vx) || car.face;
         const dmg = incomingUnitDamage(vehicleRamDamage(speed), ea, ep, car.x + car.w / 2, b.x + b.w / 2, false);
+        markHit(ep, car.x + car.w / 2, b.x + b.w / 2, false);
         if (!shrugsHit(k, ea.effects, dmg, byPlayer ? "player" : null, b.x + b.w / 2, b.y)) {
           enemyHP.current[k] = Math.max(0, enemyHP.current[k] - dmg);
           ep.invuln = PLAYER_INVULN_FRAMES;
@@ -20447,6 +20544,7 @@ export default function AssetStudio({ game = false } = {}) {
             if (enemyHP.current[k] <= 0) continue;
             const isCrit = Math.random() < critChance(pstats.intelligence);
             const dmg = incomingUnitDamage(playerMeleeDamage(tailSwing.damage * moneyPowerMultiplier(playerAsset?.effects, wallet.current), pstats.strength) * (isCrit ? 2 : 1), ea, ep, p.x + pw / 2, b.x + b.w / 2, false);
+            markHit(ep, p.x + pw / 2, b.x + b.w / 2, false);
             if (shrugsHit(k, ea.effects, dmg, "player", b.x + b.w / 2, b.y)) continue; // 🐞 / 🪞
             enemyHP.current[k] = Math.max(0, enemyHP.current[k] - dmg);
             ep.invuln = PLAYER_INVULN_FRAMES; // your i-frames, on it (unitHitImmune)
@@ -20513,6 +20611,11 @@ export default function AssetStudio({ game = false } = {}) {
       const knockStepPx = p.knock ? knockbackStep(p.knock.left, dtMul) : 0;
       if (knockStepPx > 0) dx = p.knock.dir * knockStepPx;
       else if (p.knock) p.knock = null;
+      // 💥 ...and a blow's little shove (hitPush, see applyHitKick) is ADDED to whatever you are doing,
+      // through the same walls. Not on a ladder (it would peel you off the rungs) and not under a
+      // tail swing's shove, which is the bigger push and owns the step.
+      const hitPushPx = (p.hitPush && !p.knock && !p.climbing) ? knockbackStep(p.hitPush.left, dtMul) : 0;
+      if (hitPushPx > 0) dx += p.hitPush.dir * hitPushPx;
       const prevX = p.x;
       p.sweepX0 = prevX; // where this frame's step started, for a catch that must not miss a fast flyer (flyerTouches)
       p.x += dx;
@@ -20560,6 +20663,7 @@ export default function AssetStudio({ game = false } = {}) {
       // ...and the shove is spent by what you actually moved: a wall (or the level's edge) that
       // stopped it ends it, rather than pinning you against the wall for the rest of its distance.
       if (p.knock && knockStepPx > 0) { p.knock.left -= knockStepPx; if (p.knock.left <= 0.01 || Math.abs(p.x - prevX) < knockStepPx * 0.5) p.knock = null; }
+      if (p.hitPush) { p.hitPush.left -= hitPushPx; if (!(hitPushPx > 0) || p.hitPush.left <= 0.01) p.hitPush = null; }
       // 🦔 The ball turns by how far it actually went (rollSpinDeg) — a wall that stopped it stops the spin too.
       if (p.rolling) p.rollDeg = ((p.rollDeg || 0) + rollSpinDeg(p.x - prevX, ph / 2)) % 360;
       // 🦔 ...and it hits whoever it runs into (rollHitTargets): the tail swing's blow, a melee one
@@ -20580,6 +20684,7 @@ export default function AssetStudio({ game = false } = {}) {
           if (enemyHP.current[k] <= 0) continue;
           const isCrit = Math.random() < critChance(pstats.intelligence);
           const dmg = incomingUnitDamage(playerMeleeDamage(rollFx.damage * moneyPowerMultiplier(playerAsset?.effects, wallet.current), pstats.strength) * (isCrit ? 2 : 1), ea, ep, p.x + pw / 2, b.x + b.w / 2, false);
+          markHit(ep, p.x + pw / 2, b.x + b.w / 2, false);
           if (shrugsHit(k, ea.effects, dmg, "player", b.x + b.w / 2, b.y)) continue; // 🐞 / 🪞
           enemyHP.current[k] = Math.max(0, enemyHP.current[k] - dmg);
           ep.invuln = PLAYER_INVULN_FRAMES; // your i-frames, on it (unitHitImmune)
@@ -21168,6 +21273,7 @@ export default function AssetStudio({ game = false } = {}) {
             if (enemyHP.current[k] === undefined) enemyHP.current[k] = enemyMaxHP(ea);
             const isCrit = Math.random() < critChance(pstats.intelligence);
             const dmg = incomingUnitDamage(playerMeleeDamage(headStompEffect.damage * moneyPowerMultiplier(playerAsset?.effects, wallet.current), pstats.strength) * (isCrit ? 2 : 1), ea, ep, p.x + pw / 2, under.x + under.w / 2, false);
+            markHit(ep, p.x + pw / 2, under.x + under.w / 2);
             const shrugged = shrugsHit(k, ea.effects, dmg, "player", under.x + under.w / 2, under.y); // 🐞 / 🪞 — you still bounce off the head below
             enemyHP.current[k] = Math.max(0, enemyHP.current[k] - (shrugged ? 0 : dmg));
             if (ep && !shrugged) ep.invuln = PLAYER_INVULN_FRAMES; // your i-frames, on it (unitHitImmune)
@@ -22098,7 +22204,10 @@ export default function AssetStudio({ game = false } = {}) {
           // 🦎 Shoved by a tail swing (ep.knock): the shove IS its step until it runs out, through the
           // very wall/kerb/edge tests below — the player's rule. `stunned` already zeroed its walk.
           const eKnockStep = ep.knock ? knockbackStep(ep.knock.left, dtMul) : 0;
-          const stepX = eKnockStep > 0 ? ep.knock.dir * eKnockStep : (ep.tailHold ? 0 : walkStepX); // 🐒 hanging by the tail, it stays where it caught (a shove still moves it, as it moves you)
+          // 💥 A blow's little shove (hitPush) is added to its walk, the player's rule: not on a ladder,
+          // not hanging by the tail, not under a tail swing's shove.
+          const eHitPush = (ep.hitPush && !(eKnockStep > 0) && !ep.climbing && !ep.tailHold) ? knockbackStep(ep.hitPush.left, dtMul) : 0;
+          const stepX = (eKnockStep > 0 ? ep.knock.dir * eKnockStep : (ep.tailHold ? 0 : walkStepX)) + (eHitPush > 0 ? ep.hitPush.dir * eHitPush : 0); // 🐒 hanging by the tail, it stays where it caught (a shove still moves it, as it moves you)
           // The feet's say, on top of the turn-toward above — then the one and only write, gated by
           // holdFacing so a facing the unit wanted for a single frame never reaches the sprite.
           wantFace = enemyFaceThisFrame(wantFace, (eSwoop && eSwoop.phase === "cruise") ? 0 : dxMove, enemyAttackCommitted(ep)); // 🦸 circling, it watches its target rather than its drift
@@ -22202,6 +22311,7 @@ export default function AssetStudio({ game = false } = {}) {
           else ep.blockT = 0;
           // The shove is spent by what the unit actually moved: a wall that stopped it ends it.
           if (ep.knock) { ep.knock.left -= eKnockStep; if (!(eKnockStep > 0) || ep.knock.left <= 0.01 || Math.abs(ep.x - exBefore) < eKnockStep * 0.5) ep.knock = null; }
+          if (ep.hitPush) { ep.hitPush.left -= eHitPush; if (!(eHitPush > 0) || ep.hitPush.left <= 0.01) ep.hitPush = null; }
           ep.stepEase = easeStep(ep.stepEase, dtMul);
           if (ep.rolling) ep.rollDeg = ((ep.rollDeg || 0) + rollSpinDeg(ep.x - exBefore, crouchEph / 2)) % 360; // 🦔 turned by how far it really went
 
@@ -22673,6 +22783,7 @@ export default function AssetStudio({ game = false } = {}) {
               const crit = Math.random() < critChance(eIntel);
               const backMul = backstabHitMult(hitEw, p.face, atkCX, p.x + pw / 2);
               const dmg = coldResistedHit(incomingPlayerDamage((crit ? rawDmg0 * 2 : rawDmg0) * backMul, playerAsset?.defense ?? 0, p.face, atkCX, p.x + pw / 2, backGuardReduce, crouchGuardReduce, p.crouch, !!(hitEw && hitEw.ignoreArmor)), hitEw, playerAsset?.effects);
+              markHit(p, atkCX, p.x + pw / 2);
               const critNote = crit ? "💥 Critical! " : "";
               if (shrugsHit("player", playerAsset?.effects, dmg, k, p.x + pw / 2, p.y)) return true; // 🐞 / 🪞 the blow is spent, as a block spends it
               playerHP.current = playerHpAfterHit(playerHP.current, dmg);
@@ -22707,6 +22818,7 @@ export default function AssetStudio({ game = false } = {}) {
               const crit = Math.random() < critChance(eIntel);
               const uBackMul = backstabHitMult(hitEw, (bEp && bEp.face) || 1, atkCX, unitCenterX(bEa, bEp, CW));
               const uDmg = coldResistedHit(incomingUnitDamage((crit ? rawDmg0 * 2 : rawDmg0) * uBackMul, bEa, bEp, atkCX, unitCenterX(bEa, bEp, CW), !!(hitEw && hitEw.ignoreArmor)), hitEw, bEa.effects);
+              markHit(bEp, atkCX, unitCenterX(bEa, bEp, CW));
               if (shrugsHit(key, bEa.effects, uDmg, k, unitCenterX(bEa, bEp, CW), bEp ? bEp.y : 0)) return true; // 🐞 / 🪞
               enemyHP.current[key] = Math.max(0, cur - uDmg);
               if (bEp && enemyHP.current[key] > 0 && flyerCatches(creatureFlies(ea), bEp.flying, creatureFlies(bEa))) knockOutOfSky(bEp); // 🦸 unit on unit, as on you
@@ -22797,6 +22909,7 @@ export default function AssetStudio({ game = false } = {}) {
                 const stP = sawDamageStep(ep.sawAcc.player, effP, dtMul);
                 ep.sawAcc.player = stP.acc;
                 if (stP.whole <= 0) continue;
+                markHit(p, atkCX, p.x + pw / 2, false); // 🪚 a saw shakes, never shoves
                 playerHP.current = playerHpAfterHit(playerHP.current, stP.whole);
                 if (playerHP.current <= 0) playerDefeated(p, "💀 " + ea.name + " sawed you down — back to the start.");
                 else afflictBody(p, { ...ew, stun: 0 }, DEFAULT_IGNITE_DPS, ea?.effects, ea);
@@ -22812,6 +22925,7 @@ export default function AssetStudio({ game = false } = {}) {
               ep.sawAcc[body.key] = stU.acc;
               const loss = stU.whole;
               if (loss <= 0) continue;
+              markHit(body.ep, atkCX, bcx, false); // 🪚 shake only
               enemyHP.current[body.key] = Math.max(0, cur - loss);
               body.ep.lastHitByFx = ea.effects || []; // who struck it, for a 🍀 Lucky Find the striker wears
               if (enemyHP.current[body.key] > 0) afflictBody(body.ep, { ...ew, stun: 0 }, DEFAULT_IGNITE_DPS, ea?.effects, ea);
@@ -23640,6 +23754,7 @@ export default function AssetStudio({ game = false } = {}) {
             const loss = stp.whole;
             if (loss <= 0) continue;
             enemyHP.current[k] = Math.max(0, enemyHP.current[k] - loss);
+            markHit(ep, p.x + pw / 2, ecx, false); // 🪚 shake only
             ep.lastHitByFx = null; ep.lastHitRanged = false; ep.lastHitMelee = true; // a MELEE WEAPON kill, for Bobb, as a swing's
             if (enemyHP.current[k] > 0) afflictBody(ep, { ...playtestWeapon, stun: 0 }, DEFAULT_IGNITE_DPS, playerAsset?.effects, basePlayerAsset);
             else sawNotes.push(ea.name);
@@ -23728,6 +23843,7 @@ export default function AssetStudio({ game = false } = {}) {
           if (!blastHitsBox(ix, iy, bx.x, bx.y, bx.w, bx.h, radPx)) return;
           const sCrit = pr.critInt != null && Math.random() < critChance(pr.critInt);
           const sDmg = incomingUnitDamage(sCrit ? baseDmg * 2 : baseDmg, ea, ep, ix, bx.x + bx.w / 2, !!pr.ignoreArmor);
+          markHit(ep, ix, bx.x + bx.w / 2);
           if (shrugsHit(k, ea.effects, sDmg, k, bx.x + bx.w / 2, bx.y)) return; // 🐞 its own blast: luck, never a reflect
           enemyHP.current[k] = Math.max(0, enemyHP.current[k] - sDmg);
           ep.invuln = PLAYER_INVULN_FRAMES;
@@ -23741,6 +23857,7 @@ export default function AssetStudio({ game = false } = {}) {
               // The shooter's crit, rolled here where it lands — your blast rolls yours the same way.
               const bCrit = pr.critInt != null && Math.random() < critChance(pr.critInt), bNote = bCrit ? "💥 Critical! " : "";
               const dmg = incomingPlayerDamage(bCrit ? baseDmg * 2 : baseDmg, playerAsset?.defense ?? 0, p.face, ix, pcx, backGuardReduce, crouchGuardReduce, p.crouch, !!pr.ignoreArmor);
+              markHit(p, ix, pcx);
               if (shrugsHit("player", playerAsset?.effects, dmg, pr.shooterKey || null, pcx, p.y, pr.turnRolled === "player")) { /* 🐞 / 🪞 nothing lands on you · a rocket that struck you had its roll on contact (turnShot) */ }
               else {
               playerHP.current = playerHpAfterHit(playerHP.current, dmg);
@@ -23762,6 +23879,7 @@ export default function AssetStudio({ game = false } = {}) {
               // stun land on your ally exactly as yours land on a hostile in the branch below.
               const aCrit = pr.critInt != null && Math.random() < critChance(pr.critInt);
               const aDmg = incomingUnitDamage(aCrit ? baseDmg * 2 : baseDmg, ea, ep, ix, bx.x + bx.w / 2, !!pr.ignoreArmor);
+              markHit(ep, ix, bx.x + bx.w / 2);
               if (shrugsHit(k, ea.effects, aDmg, pr.shooterKey || null, bx.x + bx.w / 2, bx.y, pr.turnRolled === k)) continue; // 🐞 / 🪞 (not twice for the body the rocket struck: turnShot rolled it)
               enemyHP.current[k] = Math.max(0, enemyHP.current[k] - aDmg);
               ep.invuln = PLAYER_INVULN_FRAMES; // as p.invuln just above (unitHitImmune)
@@ -23786,6 +23904,7 @@ export default function AssetStudio({ game = false } = {}) {
               const base = playerRangedDamage(baseDmg);
               // Whoever fired it: your Intelligence for your shot, a friendly unit's for its own.
               const dmg = incomingUnitDamage((Math.random() < critChance(pr.critInt ?? pstats.intelligence)) ? base * 2 : base, ea, ep, ix, bx.x + bx.w / 2, !!pr.ignoreArmor);
+              markHit(ep, ix, bx.x + bx.w / 2);
               if (shrugsHit(k, ea.effects, dmg, pr.shooterKey || "player", bx.x + bx.w / 2, bx.y, pr.turnRolled === k)) continue; // 🐞 / 🪞 (not twice for the body the rocket struck: turnShot rolled it)
               enemyHP.current[k] = Math.max(0, enemyHP.current[k] - dmg);
               ep.invuln = PLAYER_INVULN_FRAMES; // as p.invuln in the foe branch above (unitHitImmune)
@@ -23805,6 +23924,7 @@ export default function AssetStudio({ game = false } = {}) {
             if (blastHitsBox(ix, iy, p.x, p.y, pw, ph, radPx)) {
               const sCrit = Math.random() < critChance(pr.critInt ?? pstats.intelligence);
               const dmg = incomingPlayerDamage(sCrit ? baseDmg * 2 : baseDmg, playerAsset?.defense ?? 0, p.face, ix, pcx, backGuardReduce, crouchGuardReduce, p.crouch, !!pr.ignoreArmor);
+              markHit(p, ix, pcx);
               if (shrugsHit("player", playerAsset?.effects, dmg, "player", pcx, p.y)) { /* 🐞 your own blast: luck, never a reflect */ }
               else {
               playerHP.current = playerHpAfterHit(playerHP.current, dmg);
@@ -24005,6 +24125,7 @@ export default function AssetStudio({ game = false } = {}) {
                     const backMul = (!unarmedSwing && playtestWeapon) ? backstabHitMult(playtestWeapon, (ep && ep.face) || 1, p.x + pw / 2, eHitLeft + epw / 2) : 1;
                     // ...through the unit's own armour, the way their swing at you goes through yours.
                     const dmg = coldResistedHit(incomingUnitDamage((isCrit ? base * 2 : base) * backMul, ea, ep, p.x + pw / 2, eHitLeft + epw / 2, !unarmedSwing && !!(playtestWeapon && playtestWeapon.ignoreArmor)), !unarmedSwing ? playtestWeapon : null, ea.effects);
+                    markHit(ep, p.x + pw / 2, eHitLeft + epw / 2);
                     if (shrugsHit(k, ea.effects, dmg, "player", eHitLeft + epw / 2, hitTop)) { p.swingHits[k] = true; continue; } // 🐞 / 🪞 struck, for nothing: still one hit per body per stroke
                     enemyHP.current[k] = Math.max(0, enemyHP.current[k] - dmg); // 🗡️ swing: starts no i-frames
                     if (ep && enemyHP.current[k] > 0 && flyerCatches(creatureFlies(basePlayerAsset), ep.flying, creatureFlies(ea))) knockOutOfSky(ep); // 🦸 your swoop, as an Eagle's on you
@@ -24061,6 +24182,7 @@ export default function AssetStudio({ game = false } = {}) {
             if (enemyHP.current[k] <= 0) continue;
             const isCrit = Math.random() < critChance(pstats.intelligence);
             const dmg = incomingUnitDamage(Math.round(stompDamage(pstats.strength) * smallStompMul * moneyPowerMultiplier(playerAsset?.effects, wallet.current)) * (isCrit ? 2 : 1), ea, ep, p.x + pw / 2, b.x + b.w / 2, false);
+            markHit(ep, p.x + pw / 2, b.x + b.w / 2);
             if (shrugsHit(k, ea.effects, dmg, "player", b.x + b.w / 2, b.y)) { p.stomp.hits[k] = true; continue; } // 🐞 / 🪞
             enemyHP.current[k] = Math.max(0, enemyHP.current[k] - dmg);
             if (ep) ep.invuln = PLAYER_INVULN_FRAMES; // your i-frames, on it (unitHitImmune)
@@ -24221,6 +24343,7 @@ export default function AssetStudio({ game = false } = {}) {
               if (pBlastImmune && throwIsExplosive(g.asset)) continue; // 🪖 a grenade going off on you; it still stopped on you
               if (sawGuardStops(!!(p.auto && p.auto.mode === "guard"), p.face, g.x, p.x + pw / 2, pw)) continue; // 🪚 off the raised saw
               const dmg = incomingPlayerDamage(impactDmg, playerAsset?.defense ?? 0, p.face, g.x, p.x + pw / 2, backGuardReduce, crouchGuardReduce, p.crouch, !!(g.asset && g.asset.ignoreArmor));
+              markHit(p, g.x, p.x + pw / 2);
               if (shrugsHit("player", playerAsset?.effects, dmg, g.throwerKey || null, p.x + pw / 2, p.y)) continue; // 🐞 / 🪞
               playerHP.current = playerHpAfterHit(playerHP.current, dmg);
               p.invuln = PLAYER_INVULN_FRAMES;
@@ -24232,6 +24355,7 @@ export default function AssetStudio({ game = false } = {}) {
             if (throwIsExplosive(g.asset) && blastImmune(s.ea.effects)) { if (!g.foe) pushImmuneCallout(booms.current, s.k, g.x, g.y, enemyThrowBox(s.ea, s.ep)); continue; } // 🪖 as on you just above
             // The same treatment the player branch just above gets — a rock in the face is a hit.
             const uDmg = incomingUnitDamage(impactDmg, s.ea, s.ep, g.x, unitCenterX(s.ea, s.ep, CW), !!(g.asset && g.asset.ignoreArmor));
+            markHit(s.ep, g.x, unitCenterX(s.ea, s.ep, CW));
             if (shrugsHit(s.k, s.ea.effects, uDmg, g.throwerKey || (g.foe ? null : "player"), unitCenterX(s.ea, s.ep, CW), s.ep ? s.ep.y : g.y)) continue; // 🐞 / 🪞
             enemyHP.current[s.k] = Math.max(0, enemyHP.current[s.k] - uDmg);
             if (s.ep) s.ep.invuln = PLAYER_INVULN_FRAMES; // as p.invuln just above (unitHitImmune)
@@ -24581,6 +24705,7 @@ export default function AssetStudio({ game = false } = {}) {
                 if (pr.snd) sndMoment(pr.snd, "hit", null, pr.x, pr.y); // 🔊 the shooter's weapon Hit
                 const sCrit = pr.critInt != null && Math.random() < critChance(pr.critInt), sNote = sCrit ? "💥 Critical! " : "";
                 const dmg = coldResistedHit(fireResistedHit(incomingPlayerDamage(sCrit ? (pr.damage ?? 5) * 2 : (pr.damage ?? 5), playerAsset?.defense ?? 0, p.face, pr.x, p.x + pw / 2, backGuardReduce, crouchGuardReduce, p.crouch, pr.ignoreArmor), pr, playerAsset?.effects), pr, playerAsset?.effects); // 🚒 / ❄️
+                markHit(p, pr.vx ? p.x + pw / 2 - pr.vx : pr.x, p.x + pw / 2);
                 if (!shrugsHit("player", playerAsset?.effects, dmg, pr.shooterKey || null, p.x + pw / 2, p.y, !(pr.boomerang || pr.beam))) { // 🐞 / 🪞 rolled in turnShot (a 🪃 / 🔴 beam still rolls here) — either way the round is spent below
                 playerHP.current = playerHpAfterHit(playerHP.current, dmg);
                 p.invuln = PLAYER_INVULN_FRAMES; p.invulnPair = pr.pair || null;
@@ -24612,6 +24737,7 @@ export default function AssetStudio({ game = false } = {}) {
                 const aCrit = pr.critInt != null && Math.random() < critChance(pr.critInt);
                 if (pr.snd) sndMoment(pr.snd, "hit", null, pr.x, pr.y); // 🔊 the shooter's weapon Hit
                 const aDmg = coldResistedHit(fireResistedHit(incomingUnitDamage(aCrit ? (pr.damage ?? 5) * 2 : (pr.damage ?? 5), ea, ep, pr.x, eHitLeft + epw / 2, pr.ignoreArmor), pr, ea.effects), pr, ea.effects); // 🚒 / ❄️
+                markHit(ep, pr.vx ? eHitLeft + epw / 2 - pr.vx : pr.x, eHitLeft + epw / 2);
                 if (shrugsHit(k, ea.effects, aDmg, pr.shooterKey || null, eHitLeft + epw / 2, hitTop, !(pr.boomerang || pr.beam))) { if (!pr.pierce) return false; continue; } // 🐞 / 🪞 rolled in turnShot (a 🪃 / 🔴 beam still rolls here) the round is spent on it either way
                 enemyHP.current[k] = Math.max(0, enemyHP.current[k] - aDmg); // 🔫 bullet: starts no i-frames
                 ep.lastHitByFx = pr.shooterFx || null; ep.lastHitRanged = true; ep.lastHitMelee = false;
@@ -24694,6 +24820,7 @@ export default function AssetStudio({ game = false } = {}) {
               if (ep) { ep.lastHitByFx = pr.shooterFx || null; ep.lastHitRanged = true; ep.lastHitMelee = false; }
               if (pr.snd) sndMoment(pr.snd, "hit", null, pr.x, pr.y); // 🔊 the shooter's weapon Hit
               const dmg = coldResistedHit(fireResistedHit(incomingUnitDamage(isCrit ? base * 2 : base, ea, ep, pr.x, eHitLeft + epw / 2, pr.ignoreArmor), pr, ea.effects), pr, ea.effects); // 🚒 / ❄️
+              markHit(ep, pr.vx ? eHitLeft + epw / 2 - pr.vx : pr.x, eHitLeft + epw / 2);
               if (shrugsHit(k, ea.effects, dmg, pr.shooterKey || "player", eHitLeft + epw / 2, hitTop, !(pr.boomerang || pr.beam))) { if (!pr.pierce) return false; continue; } // 🐞 / 🪞 rolled in turnShot (a 🪃 / 🔴 beam still rolls here) the round is spent on it either way
               enemyHP.current[k] = Math.max(0, enemyHP.current[k] - dmg); // 🔫 bullet: starts no i-frames
               if (ep && enemyHP.current[k] > 0 && (pr.stun ?? 0) > 0) { ep.stun = Math.round(pr.stun * 60); ep.reactT = 0; ep.swingT = 0; ep.aimHold = 0; }
@@ -25275,6 +25402,7 @@ export default function AssetStudio({ game = false } = {}) {
       bobAudio.sawLoopsEnd(); // 🪚 a saw nobody ran this frame (its unit died, or is on another level) falls quiet
       bobAudio.engineLoop(!!vehDriven, vehDriven ? Math.abs(vehDriven.vx) / VEH_ENGINE_TOP : 0, vehDriven ? vehDriven.x + vehDriven.w / 2 : 0, vehDriven ? vehDriven.y + vehDriven.h / 2 : 0, !!(vehDriven && vehDriven.gas)); // 🔊 the one Car engine sound, pitched by speed, loud on the throttle; the radio beside it
       soundFrame(p, pw, ph, dtMul, nowT); // hurt, death and landing, for you and every unit (see sndSeen)
+      hitKickFrame(p, dtMul); // 💥 the shake and shove of every blow that landed this frame
       updateCamera(p, pw, ph, dtMul);
       commitFrame();
       raf = requestAnimationFrame(loop);
@@ -34048,7 +34176,8 @@ export default function AssetStudio({ game = false } = {}) {
                     const box = { x0: ab.x0 * sc, x1: ab.x1 * sc, y0: crouchPlane.top + ab.y0 * sc, y1: crouchPlane.top + ab.y1 * sc };
                     return rollBallCss(box, renderW, ph, ph, ph, heldMir ? -(p.rollDeg || 0) : (p.rollDeg || 0));
                   })() : "";
-                  const style = { left: p.x - (bodyShape.centerFrac * renderW - pw / 2), top: p.y + (p.stepEase || 0) - climbLift + stompDip + flyBob, width: renderW, height: ph, transform: (dyingDeg != null ? [flip, shrink, "translateY(" + (-fallOverLiftPx(blocks, renderW, ph, dyingDeg)).toFixed(2) + "px)", "rotate(" + dyingDeg.toFixed(1) + "deg)"] : downed ? [flip, shrink, "translateY(" + (-downLift).toFixed(2) + "px)", LAY_FLAT_ROT_CSS] : rollCss ? [flip, rollCss] : [flip, shrink, lean]).filter(Boolean).join(" ") || "none", ...((dyingDeg != null || downed || p.hsFall || doorT < 1) ? { transformOrigin: "50% 100%" } : {}), opacity: doorT < 1 ? (DOOR_MIN_OPACITY + (1 - DOOR_MIN_OPACITY) * doorT) : (p.invuln > 0 && Math.floor(p.invuln / 4) % 2 ? 0.5 : 1) };
+                  const pShake = hitShakeOffset(p.hitShake); // 💥 the jolt of a blow that just landed (applyHitKick)
+                  const style = { left: p.x - (bodyShape.centerFrac * renderW - pw / 2) + pShake.x, top: p.y + (p.stepEase || 0) - climbLift + stompDip + flyBob + pShake.y, width: renderW, height: ph, transform: (dyingDeg != null ? [flip, shrink, "translateY(" + (-fallOverLiftPx(blocks, renderW, ph, dyingDeg)).toFixed(2) + "px)", "rotate(" + dyingDeg.toFixed(1) + "deg)"] : downed ? [flip, shrink, "translateY(" + (-downLift).toFixed(2) + "px)", LAY_FLAT_ROT_CSS] : rollCss ? [flip, rollCss] : [flip, shrink, lean]).filter(Boolean).join(" ") || "none", ...((dyingDeg != null || downed || p.hsFall || doorT < 1) ? { transformOrigin: "50% 100%" } : {}), opacity: doorT < 1 ? (DOOR_MIN_OPACITY + (1 - DOOR_MIN_OPACITY) * doorT) : (p.invuln > 0 && Math.floor(p.invuln / 4) % 2 ? 0.5 : 1) };
                   const pStatusCss = bodyStatusFilter(p); // 🔥 the burn's glow / ❄️ the white rim, for the whole of each
                   if (pStatusCss) style.filter = pStatusCss;
                   else if (doorT < 1) style.filter = "brightness(" + (0.35 + 0.65 * doorT).toFixed(2) + ")"; // dimmer the deeper into the doorway you are
@@ -34716,7 +34845,7 @@ export default function AssetStudio({ game = false } = {}) {
                       {/* The sprite below blinks through its i-frames after a hit (ep.invuln) with the
                           player's own 0.5-opacity blink, so a round that does nothing to it has a
                           visible reason — the same cue your own blink gives. See unitHitImmune. */}
-                      <div className="playerWrap enemySpawn" style={{ left: eLeft, top: eTop + eAnchor + (ep && ep.stomp ? stompDipPx(ep.stomp.t, ep.stomp.dur) : 0) + (ep && ep.flying && !creatureFlies(ea) ? flyPoseOf(ep).bob : 0), width: eRenderW, height: eph, pointerEvents: "none", transform: wrapTransform, ...(eCarDodge ? { zIndex: eCarDodge === "fg" ? VEH_DODGE_FG_Z : VEH_DODGE_BG_Z } : tdZ != null ? { zIndex: tdZ } : unitTalkImmune(ep) ? { zIndex: TALKER_BEHIND_Z } : {}), ...((downed || eHsFall) ? { transformOrigin: "50% 100%" } : {}), ...(unitUntouchable(ep) ? { filter: "drop-shadow(0 0 6px #ffd84a) brightness(1.3) saturate(1.2)", opacity: Math.floor(ep.lifeGrace / 4) % 2 ? 0.5 : 1 } : (ep && ep.friendly) ? { filter: [allyGlowCss(ep), bodyStatusFilter(ep)].filter(Boolean).join(" ") } : bodyStatusFilter(ep) ? { filter: bodyStatusFilter(ep) } : {}), ...(ep && !unitUntouchable(ep) && ep.invuln > 0 && Math.floor(ep.invuln / 4) % 2 ? { opacity: 0.5 } : {}) }} title={((ep && ep.friendly) ? allyBadge(ep) + " " : "👹 ") + ea.name + " — " + curHp + "/" + maxHp + " HP" + ((ep && ep.friendly) ? " (fighting for you — " + ALLY_KINDS[allyKindOf(ep)].verb + ")" : "") + (unitTalkImmune(ep) ? (ep.talkSpent ? " (💬 not fighting you)" : " (💬 not fighting you — press E to talk)") : "") + (downed ? " (🏈 tackled — down)" : ducking ? " (ducking)" : "")}>
+                      <div className="playerWrap enemySpawn" style={{ left: eLeft + (ep && ep.hitShake ? hitShakeOffset(ep.hitShake).x : 0), top: eTop + eAnchor + (ep && ep.stomp ? stompDipPx(ep.stomp.t, ep.stomp.dur) : 0) + (ep && ep.flying && !creatureFlies(ea) ? flyPoseOf(ep).bob : 0) + (ep && ep.hitShake ? hitShakeOffset(ep.hitShake).y : 0), width: eRenderW, height: eph, pointerEvents: "none", transform: wrapTransform, ...(eCarDodge ? { zIndex: eCarDodge === "fg" ? VEH_DODGE_FG_Z : VEH_DODGE_BG_Z } : tdZ != null ? { zIndex: tdZ } : unitTalkImmune(ep) ? { zIndex: TALKER_BEHIND_Z } : {}), ...((downed || eHsFall) ? { transformOrigin: "50% 100%" } : {}), ...(unitUntouchable(ep) ? { filter: "drop-shadow(0 0 6px #ffd84a) brightness(1.3) saturate(1.2)", opacity: Math.floor(ep.lifeGrace / 4) % 2 ? 0.5 : 1 } : (ep && ep.friendly) ? { filter: [allyGlowCss(ep), bodyStatusFilter(ep)].filter(Boolean).join(" ") } : bodyStatusFilter(ep) ? { filter: bodyStatusFilter(ep) } : {}), ...(ep && !unitUntouchable(ep) && ep.invuln > 0 && Math.floor(ep.invuln / 4) % 2 ? { opacity: 0.5 } : {}) }} title={((ep && ep.friendly) ? allyBadge(ep) + " " : "👹 ") + ea.name + " — " + curHp + "/" + maxHp + " HP" + ((ep && ep.friendly) ? " (fighting for you — " + ALLY_KINDS[allyKindOf(ep)].verb + ")" : "") + (unitTalkImmune(ep) ? (ep.talkSpent ? " (💬 not fighting you)" : " (💬 not fighting you — press E to talk)") : "") + (downed ? " (🏈 tackled — down)" : ducking ? " (ducking)" : "")}>
                         {eArtHit ? eArtHit.el : storeUnitArt(uKey, eArtSig, ea, ew, eSpawn, eRenderW, eph, eAnchor, eBlocks, (() => {
                           const art = renderPieceRuns({ pieces: eBlocks.filter((pc) => !pc.isHitbox && !pc.isMuzzle), cacheKey: "enemy_" + uKey, keyPrefix: uKey + "_", alphaOf: spriteAlphaOf(ea, eThrowingNow ? spawnThrowableFor(eSpawn) : ew), drawPiece: (pc, kk, cut) => Static(pc, null, false, !!pc._m, kk, undefined, cut) });
                           // Draw the art at its true aspect when the box isn't one (ducking): on a
