@@ -1,5 +1,5 @@
 {
- "set": "aa5e12f151bf677b",
+ "set": "87db908d63f9eab3",
  "part": 2,
  "assets": [
   {
@@ -176942,7 +176942,7 @@
    "projectileId": null,
    "projectileSpeed": 12,
    "projectileRange": 18,
-   "damage": 6,
+   "damage": 7,
    "fireRate": 3,
    "clipSize": 0,
    "reloadTime": 1.5,
@@ -176989,8 +176989,8 @@
     "hit": "j8bdd8g",
     "swing": "qd117xl"
    },
-   "savedAt": 1795785539950,
-   "editedFrom": 1795784528967
+   "savedAt": 1796264255626,
+   "editedFrom": 1795785539950
   },
   {
    "id": "iwrpiqq",
