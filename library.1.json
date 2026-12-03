@@ -1,5 +1,5 @@
 {
- "set": "87db908d63f9eab3",
+ "set": "7f89034a8ae580a2",
  "part": 1,
  "assets": [
   {
@@ -577062,13 +577062,13 @@
     "telfv37",
     "oipvf3l"
    ],
-   "savedAt": 1794915849772,
+   "savedAt": 1796264598265,
    "statBoosts": {
-    "speed": 3,
-    "agility": 0,
+    "speed": 4,
+    "agility": 1,
     "intelligence": 0,
     "strength": 0,
-    "hp": -2
+    "hp": 0
    },
    "effects": [
     {
@@ -577080,14 +577080,14 @@
      "lastFit": "default"
     }
    ],
-   "defense": 3,
+   "defense": 5,
    "categories": [
     "T1",
     "Jacket",
     "Fire"
    ],
-   "value": 13,
-   "rank": "rare",
+   "value": 22,
+   "rank": "legendary",
    "groups": {
     "up": []
    },
