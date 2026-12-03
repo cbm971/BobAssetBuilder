@@ -1,0 +1,10 @@
+{
+  "files": {
+    "main.js": "/BobAssetBuilder/static/js/main.bbec5b99.js",
+    "index.html": "/BobAssetBuilder/index.html",
+    "main.bbec5b99.js.map": "/BobAssetBuilder/static/js/main.bbec5b99.js.map"
+  },
+  "entrypoints": [
+    "static/js/main.bbec5b99.js"
+  ]
+}
