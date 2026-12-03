@@ -5050,6 +5050,10 @@ export const preferredOpenGate = (conns) => { for (const k of GATE_SPAWN_ORDER) 
 // (closed: only the arrival point moves) and walk toward the open ones. Every other level, sewers
 // included, keeps the open-gate preference.
 export const spawnGateFor = (lv) => (runRole(lv) === "intro" ? "W2" : preferredOpenGate(lv && lv.conns));
+// 🚪 The light on a room's door in play (.doorGlow): this many cells wide, rising this many cells
+// from the bottom of the door's floor cell (a door is drawn about 3 cells tall over that cell).
+export const DOOR_GLOW_W_CELLS = 2.6;
+export const DOOR_GLOW_H_CELLS = 3.6;
 export const firstDoorKey = (markers) => { for (const k in (markers || {})) { const m = markers[k]; if (m && m.kind === "door") return k; } return null; };
 // 🎯 OBJECTIVES (2026-10-17): a "objective" marker's text goes up at the top of the screen the
 // moment you walk into the room/level holding it, and it clears the moment you reach a room whose
@@ -6745,9 +6749,12 @@ export const playerPoseKey = ({ transitioning, climbing, climbKind, climbJumpKin
   if (aiming && aimDir === -1 && !walking) return "up";
   // The authored Crouch pose is a stationary, front-facing duck. Moving keeps the established
   // sideways Side walk and the renderer lowers that complete artwork as one aligned assembly.
-  // 🦔 ...except a ROLL: the ball is the Crouch pose, curled and spun (rollBallCss). The tucked duck
-  // is the compact drawing; the side walk turned about its middle is a whole standing body cartwheeling.
-  if (crouch && (!walking || rolling)) return "crouch";
+  // 🦔 A ROLL is SIDE-ON (Blake 2026-12-02, "make you roll side ways"): the ball used to be the
+  // front-facing Crouch duck spun on the spot, which read as a cartwheel facing the camera. Now it
+  // is the Side drawing squashed to the crouch-walk's height (rollBallCss's squashY) and turned the
+  // way you are going, a forward somersault seen from the side.
+  if (rolling) return "side";
+  if (crouch && !walking) return "crouch";
   // On a 🚶 Top-down surface the pose is the direction you last WALKED on it: Side for ←/→ exactly
   // as everywhere else, Back walking up the screen (away from the camera), Front walking down it
   // (towards the camera). It HOLDS when you stop, the way a top-down character keeps facing the
@@ -7775,15 +7782,19 @@ export const rollArtBox = (blocks) => {
 // point of every turn: the circle, not the box, is what has to stand on the floor, or the ball dips
 // into the ground four times a turn. Written for the wrapper's default 50% 50% origin, so the facing
 // scaleX(-1) in front of it still mirrors about the middle of the box as it always did.
-export const rollBallCss = (box, wrapW, wrapH, floorY, maxD, deg) => {
+// `squashY` (< 1) flattens the art about the box's middle BEFORE it turns: the side-on ball is the
+// Side drawing tucked to the crouch-walk's height, so a standing body curls instead of cartwheeling
+// at full length. The swept circle is measured on the squashed box.
+export const rollBallCss = (box, wrapW, wrapH, floorY, maxD, deg, squashY = 1) => {
   if (!box || !(box.x1 > box.x0) || !(box.y1 > box.y0)) return "";
+  const sy = squashY > 0 && squashY < 1 ? squashY : 1;
   const bx = (box.x0 + box.x1) / 2, by = (box.y0 + box.y1) / 2;
-  const R = Math.hypot(box.x1 - box.x0, box.y1 - box.y0) / 2;
+  const R = Math.hypot(box.x1 - box.x0, (box.y1 - box.y0) * sy) / 2;
   const k = maxD > 0 ? Math.min(1, maxD / 2 / R) : 1;
   const ty = floorY - k * R - by;
   const dx = bx - wrapW / 2, dy = by - wrapH / 2;
   const f = (n) => (+n).toFixed(2);
-  return "translate(0px," + f(ty) + "px) translate(" + f(dx) + "px," + f(dy) + "px) rotate(" + f(deg || 0) + "deg) scale(" + k.toFixed(3) + ") translate(" + f(-dx) + "px," + f(-dy) + "px)";
+  return "translate(0px," + f(ty) + "px) translate(" + f(dx) + "px," + f(dy) + "px) rotate(" + f(deg || 0) + "deg) scale(" + k.toFixed(3) + ")" + (sy < 1 ? " scaleY(" + sy.toFixed(3) + ")" : "") + " translate(" + f(-dx) + "px," + f(-dy) + "px)";
 };
 // How far the ball turns for a sideways move, in degrees: rolling, not sliding, so one radius of
 // travel is one radian. `radiusPx` is the ball's (half the crouched box). Positive = clockwise on screen.
@@ -33569,6 +33580,14 @@ export default function AssetStudio({ game = false } = {}) {
                 })()}
                 {!play && lvClimbLayer}
                 {lvHazardLayer}
+                {/* 🚪 THE WAY OUT (Blake 2026-12-02, "a faint light in rooms at the door where you enter ...
+                    something that lets you know where the door is"). Doors are invisible in play (you
+                    paint your own over the cell), and in a dark room nothing said where you came in.
+                    A soft warm light rising from the door's floor cell, breathing slowly, under you and
+                    the units and over the room's own props, so his door art is lit rather than covered.
+                    Rooms only: a big level's doors lead IN, and the prompt finds them. Every door in a
+                    room leaves it (the doorPrompt rule); the first is where you appear (firstDoorKey). */}
+                {play && lv.isRoom && lv.markers && Object.keys(lv.markers).filter((k) => lv.markers[k] && lv.markers[k].kind === "door").map((k) => { const [r, c] = k.split(",").map(Number); return <div key={"dglow" + k} className="doorGlow" style={{ left: c * LV_CELL + LV_CELL / 2 - DOOR_GLOW_W_CELLS * LV_CELL / 2, top: (r + 1) * LV_CELL - DOOR_GLOW_H_CELLS * LV_CELL, width: DOOR_GLOW_W_CELLS * LV_CELL, height: DOOR_GLOW_H_CELLS * LV_CELL }} />; })}
                 {!play && lv.markers && Object.keys(lv.markers).map((k) => { const [r, c] = k.split(",").map(Number); const m = lv.markers[k]; const dt = (m.tag !== undefined ? m.tag : m.accepts) || ""; const eraseNow = !play && lTool === "erase"; return <div key={"mk" + k} className="lmarker" style={{ left: c * LV_CELL, top: r * LV_CELL, width: LV_CELL, height: LV_CELL, ...(eraseNow ? { cursor: "pointer" } : {}) }} title={m.kind === "door" ? "Door · " + (dt ? "opens room tagged \"" + dt + "\"" : "exit (back to previous level)") + " · press E in play" : m.kind === "sign" ? "💬 Sign · " + signSummary(m, dlgLib) + " · invisible in play until you stand on it · Erase tool: click to delete" : m.kind === "anim" ? "🎬 " + ((findAnim(m.animId) || {}).name || "missing animation") + " · bottom-left corner of its stage · Erase tool: click to delete" : m.kind === "objective" ? "🎯 Objective · \"" + (m.text || "") + "\"" + (m.targetTag ? " · clears on reaching \"" + m.targetTag + "\"" : " ⚠ no target tag") + (m.score ? " · score " + m.score : "") + (m.money ? " · money " + m.money : "") + " · shows on entering this room · Erase tool: click to delete" : "Item pedestal · " + pedestalSummary(m) + " · invisible in the editor · Erase tool: click to delete"} onPointerDown={eraseNow ? (e) => { e.stopPropagation(); setLevel((lv2) => { const markers = { ...lv2.markers }; delete markers[k]; return { ...lv2, markers }; }); } : undefined}>{m.kind === "door" ? "🚪" : m.kind === "sign" ? "💬" : m.kind === "anim" ? "🎬" : m.kind === "objective" ? "🎯" : "💎"}</div>; })}
                 {/* A spawn carrying a tree shows 💬 rather than 👹 — which of the six identical
                     guards along this wall is the one you can talk to is otherwise invisible until
@@ -34180,7 +34199,8 @@ export default function AssetStudio({ game = false } = {}) {
                   const downLift = downed ? layFlatLiftPx(blocks, renderW, ph) : 0; // every-frame path: don't walk the pieces unless someone is actually on the floor
                   const stompDip = p.stomp ? stompDipPx(p.stomp.t, p.stomp.dur) : 0; // the weight landing on the stamping foot
                   const flyBob = (p.flying && !creatureFlies(basePlayerAsset)) ? flyPoseOf(p).bob : 0; // the hover's gentle bob — the sprite only, never the hitbox
-                  // 🦔 THE BALL (rollBallCss): the Crouch drawing on its plane, turned about its own middle
+                  // 🦔 THE BALL (rollBallCss): the SIDE drawing on its plane (playerPoseKey: a roll is
+                  // side-on), tucked to the crouch-walk's height (walkScaleY), turned about its own middle
                   // by how far it has rolled, shrunk to the crouched box's height and stood on the floor.
                   // Only with the wrapper's own origin — not dying, floored, stomping or in a doorway,
                   // which pivot about the feet. Mirrored art turns the other way inside its flip, so the
@@ -34189,7 +34209,7 @@ export default function AssetStudio({ game = false } = {}) {
                     const ab = rollArtBox(blocks); if (!ab) return "";
                     const sc = renderW / W;
                     const box = { x0: ab.x0 * sc, x1: ab.x1 * sc, y0: crouchPlane.top + ab.y0 * sc, y1: crouchPlane.top + ab.y1 * sc };
-                    return rollBallCss(box, renderW, ph, ph, ph, heldMir ? -(p.rollDeg || 0) : (p.rollDeg || 0));
+                    return rollBallCss(box, renderW, ph, ph, ph, heldMir ? -(p.rollDeg || 0) : (p.rollDeg || 0), crouchPlane.walkScaleY);
                   })() : "";
                   const pShake = hitShakeOffset(p.hitShake); // 💥 the jolt of a blow that just landed (applyHitKick)
                   const style = { ...spriteRingVars(renderW), left: p.x - (bodyShape.centerFrac * renderW - pw / 2) + pShake.x, top: p.y + (p.stepEase || 0) - climbLift + stompDip + flyBob + pShake.y, width: renderW, height: ph, transform: (dyingDeg != null ? [flip, shrink, "translateY(" + (-fallOverLiftPx(blocks, renderW, ph, dyingDeg)).toFixed(2) + "px)", "rotate(" + dyingDeg.toFixed(1) + "deg)"] : downed ? [flip, shrink, "translateY(" + (-downLift).toFixed(2) + "px)", LAY_FLAT_ROT_CSS] : rollCss ? [flip, rollCss] : [flip, shrink, lean]).filter(Boolean).join(" ") || "none", ...((dyingDeg != null || downed || p.hsFall || doorT < 1) ? { transformOrigin: "50% 100%" } : {}), opacity: doorT < 1 ? (DOOR_MIN_OPACITY + (1 - DOOR_MIN_OPACITY) * doorT) : (p.invuln > 0 && Math.floor(p.invuln / 4) % 2 ? 0.5 : 1) };
@@ -34484,7 +34504,7 @@ export default function AssetStudio({ game = false } = {}) {
                   // 🪜 A unit CLIMBING shows the player's climbing pose (playerPoseKey): its Back on a
                   // ladder or a ledge, Side hanging from bars. Art with no Back drawn falls back as ever.
                   const eClimbBack = !!(ep && ((ep.climbing && ep.climbing !== "bars") || eCarDodge === "fg") && !eUseAtkPose && !eFrontPose) && enemyPoseKey(ea, "back") === "back";
-                  const ePoseKey = eUseAtkPose ? "attack" : eFrontPose ? "front" : eClimbBack ? "back" : enemyPoseKey(ea, ducking ? "crouch" : "side");
+                  const ePoseKey = eUseAtkPose ? "attack" : eFrontPose ? "front" : eClimbBack ? "back" : enemyPoseKey(ea, ducking && !ep.rolling ? "crouch" : "side"); // 🦔 a roll is side-on, as yours is (playerPoseKey)
                   // A ground line on the pose being drawn wins; failing that the Side line, because
                   // every other pose is pinned to Side's baseline anyway; failing that eFootAnchor,
                   // the measured empty canvas under the feet, which is what every enemy uses today.
@@ -34783,14 +34803,15 @@ export default function AssetStudio({ game = false } = {}) {
                   const eHsFall = !!(ep && ep.hsFall && !downed && !eFrontPose && !isCreatureUnit(ea));
                   // 🐒 ...and a unit hanging by the tail swings from the hook behind its back, as you do.
                   const eThSwing = (ep && ep.tailHold && !downed && !eFrontPose && !isCreatureUnit(ea)) ? tailHoldSwingCss(ep.thT, ep.thAim, eRenderW, eph, enemyArtFacesRight(ea)) : "";
-                  // 🦔 ...and a rolling unit is the ball yours is (rollBallCss): its crouch drawing on its own
-                  // art plane (spriteArtPlane), stood on its own floor line (spriteFloorY), turned the way it goes.
+                  // 🦔 ...and a rolling unit is the ball yours is (rollBallCss): its SIDE drawing (ePoseKey) on its
+                  // own art plane (spriteArtPlane), tucked by its crouch/stand height ratio as your crouch-walk is,
+                  // stood on its own floor line (spriteFloorY), turned the way it goes.
                   const eRollCss = (ep && ep.rolling && ducking && !downed && !eHsFall && !eFrontPose) ? (() => {
                     const ab = rollArtBox(eBlocks); if (!ab) return "";
                     const plane = spriteArtPlane(eRenderW, eph, eAnchor);
                     const yOf = (y) => (plane ? plane.top + (y / H) * plane.height : (y / H) * eph);
                     const box = { x0: (ab.x0 / W) * eRenderW, x1: (ab.x1 / W) * eRenderW, y0: yOf(ab.y0), y1: yOf(ab.y1) };
-                    return rollBallCss(box, eRenderW, eph, spriteFloorY(eph, eAnchor), eph, flip === "none" ? (ep.rollDeg || 0) : -(ep.rollDeg || 0));
+                    return rollBallCss(box, eRenderW, eph, spriteFloorY(eph, eAnchor), eph, flip === "none" ? (ep.rollDeg || 0) : -(ep.rollDeg || 0), enemyCrouchH(ea, LV_CELL) / enemyStandH(ea, LV_CELL));
                   })() : "";
                   const wrapTransform = downed
                     ? (flip === "none" ? "" : flip + " ") + "translateY(" + (-layFlatLiftPx(eBlocks, eRenderW, eph)).toFixed(2) + "px) " + LAY_FLAT_ROT_CSS
@@ -37881,6 +37902,8 @@ html,body{margin:0;padding:0;background:#0f1117}
 .lclimb.kind-stairs{background:repeating-linear-gradient(45deg,rgba(214,122,170,.26) 0 4px,transparent 4px 9px);border-color:rgba(214,122,170,.65)}
 .lclimb.kind-topdown{background:repeating-linear-gradient(0deg,rgba(108,196,138,.22) 0 4px,transparent 4px 9px);border-color:rgba(108,196,138,.6)}
 .lmarker{position:absolute;display:flex;align-items:center;justify-content:center;font-size:15px;z-index:7000;background:rgba(0,0,0,.3);border:1px dashed #c8a23c;border-radius:4px;box-sizing:border-box;cursor:default}
+.doorGlow{position:absolute;pointer-events:none;z-index:3001;background:radial-gradient(ellipse 50% 100% at 50% 100%,rgba(255,226,160,.55) 0%,rgba(255,214,140,.26) 45%,rgba(255,200,120,0) 100%);animation:doorGlow 3.2s ease-in-out infinite}
+@keyframes doorGlow{0%,100%{opacity:.7}50%{opacity:1}}
 .catinline{background:#1d2230;border:1px solid #2c3245;border-radius:8px;padding:7px 10px;color:#e7e9ee;font-size:13px;width:170px}
 .gearTagStack{display:flex;flex-direction:column;gap:3px}.gearTagRow{display:flex;align-items:center;gap:6px}.gearTagRow .catinline{padding:4px 9px}.gearTagRow .hint2{white-space:nowrap}
 /* The editor marks a SOLID object with a red dashed edge. Never in play (Blake, 2026-11-28: "There is a Red box over the tires in the level with the ramp" -- Trailer Park M17's School Buses and Hay Bales): the class is only given while editing. */

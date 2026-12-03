@@ -19484,6 +19484,15 @@ describe("🦔 Roll", () => {
     expect(rollBallCss(null, 200, 120, 120, 80, 0)).toBe("");
     expect(rollBallCss(box, 200, 120, 120, 1000, 0)).toContain("scale(1.000)"); // never grown
   });
+  test("the side-on ball is squashed to the crouch-walk height before it turns, and the circle is measured squashed", () => {
+    const box = { x0: 40, x1: 100, y0: 0, y1: 160 }; // 60 x 160 standing side art
+    const flat = rollBallCss(box, 200, 120, 120, 80, 0, 0.5); // tucked to 60 x 80, diagonal 100
+    expect(flat).toContain("scale(0.800) scaleY(0.500)");
+    const ty = parseFloat(flat.slice("translate(0px,".length));
+    expect(80 + ty).toBeCloseTo(120 - 40, 5); // middle one swept radius above the floor
+    expect(rollBallCss(box, 200, 120, 120, 80, 0, 1)).not.toContain("scaleY"); // no squash = the old string
+    expect(rollBallCss(box, 200, 120, 120, 80, 0, 0)).not.toContain("scaleY"); // nonsense ignored
+  });
   test("the art box reads the drawn corners, and the spin is one radian per radius rolled", () => {
     expect(rollArtBox([{ x: 10, y: 20, w: 30, h: 40 }, { x: 0, y: 0, w: 5, h: 5, isHitbox: true }])).toEqual({ x0: 10, x1: 40, y0: 20, y1: 60 });
     const turned = rollArtBox([{ x: 0, y: 0, w: 100, h: 10, rot: 90 }]);
@@ -19492,8 +19501,10 @@ describe("🦔 Roll", () => {
     expect(rollSpinDeg(Math.PI * 10, 10)).toBeCloseTo(180, 6);
     expect(rollSpinDeg(-5, 0)).toBe(0);
   });
-  test("a rolling player is drawn in the Crouch pose, a crouch-walk still in Side", () => {
-    expect(playerPoseKey({ crouch: true, walking: true, rolling: true })).toBe("crouch");
+  // 2026-12-02 Blake: "make you roll side ways". The ball was the front-facing Crouch duck.
+  test("a rolling player is drawn SIDE-ON (his 12-02 ask), a crouch-walk in Side, a still crouch in Crouch", () => {
+    expect(playerPoseKey({ crouch: true, walking: true, rolling: true })).toBe("side");
+    expect(playerPoseKey({ crouch: true, walking: false, rolling: true })).toBe("side");
     expect(playerPoseKey({ crouch: true, walking: true })).toBe("side");
     expect(playerPoseKey({ crouch: true })).toBe("crouch");
   });
