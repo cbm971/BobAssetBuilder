@@ -725,7 +725,10 @@ plus traps it does not cover:
 - **Every creature needs two or more x-separated `limb:"leg"` columns, one with no legs too.** With none flagged
   the engine swings the lowest piece, which is a slime's whole body, and it walked as a splitting jellyfish.
   Give it two small feet hidden inside the body.
-- Rooms: "Hero Cottage" (S1), "Cottage", "Tavern", "Dungeon", each of the last three with a Shop Keeper and an Evil
+- Three starts (S1 `fnts001` slimes and a stable, S2 `fnts002` a smithy, S3 `fnts003` the old heroes' graves) and three
+  endings (E1 `fnte001` mages, E2 `fnte002` an orc feast, E3 `fnte003` the dead) on the same ground, gates and scenes,
+  as on the other floors. Every start has a one-time gift, the Hero Cottage door and a horse.
+- Rooms: "Hero Cottage" (S1-S3), "Cottage", "Tavern", "Dungeon", each of the last three with a Shop Keeper and an Evil
   Shop Keeper version. Templates to copy: "Fantasy Template" and "Fantasy Room Template" (Floor "Template", never
   in a run). Every street level shares one edge backdrop, so any two join. Background paint draws at about 0.42 of
   its brightness, so fantasy backdrop colours are stored pale.

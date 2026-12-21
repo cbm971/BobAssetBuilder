@@ -1,5 +1,5 @@
 {
- "set": "7bf5f89299b76219",
+ "set": "2a1bc331e170ded4",
  "part": 5,
  "levels": [
   {
@@ -712080,150 +712080,6 @@
       "z": 8
      }
     ],
-    "33,71": [
-     {
-      "kind": "prop",
-      "propId": "fmushb1",
-      "solid": false,
-      "inFront": false,
-      "rot": 0,
-      "flip": false,
-      "fitArt": true,
-      "turnedBox": true,
-      "canvasScale": false,
-      "size": 4,
-      "ox": 0,
-      "oy": 0.6,
-      "lay": "fg",
-      "z": 9
-     }
-    ],
-    "33,76": [
-     {
-      "kind": "prop",
-      "propId": "fbushf1",
-      "solid": false,
-      "inFront": false,
-      "rot": 0,
-      "flip": false,
-      "fitArt": true,
-      "turnedBox": true,
-      "canvasScale": false,
-      "size": 6,
-      "ox": 0,
-      "oy": 0,
-      "lay": "fg",
-      "z": 10
-     }
-    ],
-    "33,81": [
-     {
-      "kind": "prop",
-      "propId": "fcrate1",
-      "solid": false,
-      "inFront": false,
-      "rot": 0,
-      "flip": false,
-      "fitArt": true,
-      "turnedBox": true,
-      "canvasScale": false,
-      "size": 3,
-      "ox": 0.8,
-      "oy": 0,
-      "lay": "fg",
-      "z": 11
-     }
-    ],
-    "35,93": [
-     {
-      "kind": "prop",
-      "propId": "fflowr1",
-      "solid": false,
-      "inFront": false,
-      "rot": 0,
-      "flip": false,
-      "fitArt": true,
-      "turnedBox": true,
-      "canvasScale": false,
-      "size": 4,
-      "ox": 0,
-      "oy": 0.4,
-      "lay": "fg",
-      "z": 12
-     }
-    ],
-    "34,97": [
-     {
-      "kind": "prop",
-      "propId": "fmushb1",
-      "solid": false,
-      "inFront": false,
-      "rot": 0,
-      "flip": false,
-      "fitArt": true,
-      "turnedBox": true,
-      "canvasScale": false,
-      "size": 5,
-      "ox": 0,
-      "oy": 0,
-      "lay": "fg",
-      "z": 13
-     }
-    ],
-    "22,109": [
-     {
-      "kind": "prop",
-      "propId": "fcottg1",
-      "solid": false,
-      "inFront": false,
-      "rot": 0,
-      "flip": false,
-      "fitArt": true,
-      "turnedBox": true,
-      "canvasScale": false,
-      "size": 20,
-      "ox": 0,
-      "oy": 0,
-      "lay": "fg",
-      "z": 14
-     }
-    ],
-    "30,129": [
-     {
-      "kind": "prop",
-      "propId": "fwell01",
-      "solid": false,
-      "inFront": false,
-      "rot": 0,
-      "flip": false,
-      "fitArt": true,
-      "turnedBox": true,
-      "canvasScale": false,
-      "size": 6,
-      "ox": 0,
-      "oy": 0,
-      "lay": "fg",
-      "z": 15
-     }
-    ],
-    "23,145": [
-     {
-      "kind": "prop",
-      "propId": "fstabl1",
-      "solid": false,
-      "inFront": false,
-      "rot": 0,
-      "flip": false,
-      "fitArt": true,
-      "turnedBox": true,
-      "canvasScale": false,
-      "size": 20,
-      "ox": 0.5,
-      "oy": 0,
-      "lay": "fg",
-      "z": 16
-     }
-    ],
     "28,168": [
      {
       "kind": "prop",
@@ -712239,7 +712095,7 @@
       "ox": 0,
       "oy": 0,
       "lay": "fg",
-      "z": 17
+      "z": 9
      }
     ],
     "33,177": [
@@ -712257,7 +712113,7 @@
       "ox": 0,
       "oy": 0,
       "lay": "fg",
-      "z": 18
+      "z": 10
      }
     ],
     "34,185": [
@@ -712275,13 +712131,143 @@
       "ox": 0,
       "oy": 0.4,
       "lay": "fg",
-      "z": 19
+      "z": 11
+     }
+    ],
+    "33,76": [
+     {
+      "kind": "prop",
+      "propId": "fbushf1",
+      "solid": false,
+      "inFront": false,
+      "rot": 0,
+      "flip": false,
+      "fitArt": true,
+      "turnedBox": true,
+      "canvasScale": false,
+      "size": 6,
+      "ox": 0,
+      "oy": 0,
+      "lay": "fg",
+      "z": 12
+     }
+    ],
+    "33,81": [
+     {
+      "kind": "prop",
+      "propId": "fcrate1",
+      "solid": false,
+      "inFront": false,
+      "rot": 0,
+      "flip": false,
+      "fitArt": true,
+      "turnedBox": true,
+      "canvasScale": false,
+      "size": 3,
+      "ox": 0.8,
+      "oy": 0,
+      "lay": "fg",
+      "z": 13
+     }
+    ],
+    "35,93": [
+     {
+      "kind": "prop",
+      "propId": "fflowr1",
+      "solid": false,
+      "inFront": false,
+      "rot": 0,
+      "flip": false,
+      "fitArt": true,
+      "turnedBox": true,
+      "canvasScale": false,
+      "size": 4,
+      "ox": 0,
+      "oy": 0.4,
+      "lay": "fg",
+      "z": 14
+     }
+    ],
+    "34,97": [
+     {
+      "kind": "prop",
+      "propId": "fmushb1",
+      "solid": false,
+      "inFront": false,
+      "rot": 0,
+      "flip": false,
+      "fitArt": true,
+      "turnedBox": true,
+      "canvasScale": false,
+      "size": 5,
+      "ox": 0,
+      "oy": 0,
+      "lay": "fg",
+      "z": 15
+     }
+    ],
+    "22,109": [
+     {
+      "kind": "prop",
+      "propId": "fcottg1",
+      "solid": false,
+      "inFront": false,
+      "rot": 0,
+      "flip": false,
+      "fitArt": true,
+      "turnedBox": true,
+      "canvasScale": false,
+      "size": 20,
+      "ox": 0,
+      "oy": 0,
+      "lay": "fg",
+      "z": 16
+     }
+    ],
+    "30,129": [
+     {
+      "kind": "prop",
+      "propId": "fwell01",
+      "solid": false,
+      "inFront": false,
+      "rot": 0,
+      "flip": false,
+      "fitArt": true,
+      "turnedBox": true,
+      "canvasScale": false,
+      "size": 6,
+      "ox": 0,
+      "oy": 0,
+      "lay": "fg",
+      "z": 17
+     }
+    ],
+    "23,145": [
+     {
+      "kind": "prop",
+      "propId": "fstabl1",
+      "solid": false,
+      "inFront": false,
+      "rot": 0,
+      "flip": false,
+      "fitArt": true,
+      "turnedBox": true,
+      "canvasScale": false,
+      "size": 20,
+      "ox": 0.5,
+      "oy": 0,
+      "lay": "fg",
+      "z": 18
      }
     ]
    },
    "climb": {},
    "hazard": {},
    "markers": {
+    "34,118": {
+     "kind": "door",
+     "tag": "Hero Cottage"
+    },
     "35,8": {
      "kind": "anim",
      "animId": "fwakeup",
@@ -712297,10 +712283,6 @@
      "text": "Gear up in the cottage",
      "targetTag": "Hero Cottage",
      "score": 100
-    },
-    "34,118": {
-     "kind": "door",
-     "tag": "Hero Cottage"
     }
    },
    "enemies": {
@@ -712373,8 +712355,8 @@
      "accepts": ""
     }
    },
-   "editedFrom": 1797891755459,
-   "savedAt": 1797895209208
+   "editedFrom": 1797895209208,
+   "savedAt": 1797896564937
   },
   {
    "id": "fntm001",

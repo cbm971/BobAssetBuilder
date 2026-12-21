@@ -132,4 +132,22 @@ describe("the REAL library's Fantasy floor", () => {
       for (const v of [" Shop Keeper", " Evil Shop Keeper"]) expect(same(lib.levels.find((l) => l.name === n + v))).toEqual(same(base));
     }
   });
+  it("has three starts and three endings on the same ground, and only those change between seeds", () => {
+    const shell = ({ conns, cols, fg, front, climb }) => ({ conns, cols, fg, front, climb });
+    for (const [ids, end] of [[["fnts001", "fnts002", "fnts003"], false], [["fnte001", "fnte002", "fnte003"], true]]) {
+      const [one, ...rest] = ids.map((id) => lib.levels.find((l) => l.id === id));
+      const anim = (l) => Object.entries(l.markers).filter(([, m]) => m.kind === "anim");
+      const ground = (l) => Object.fromEntries(Object.entries(shell(l)).map(([k, v]) => [k, k === "fg" ? Object.keys(v).sort() : v]));
+      for (const v of rest) { expect(ground(v)).toEqual(ground(one)); expect(anim(v)).toEqual(anim(one)); }
+      const seen = new Set(), only = lib.levels.filter((l) => !rest.includes(l));
+      for (let i = 0; i < 60; i++) {
+        const a = buildRun(only, "fv" + i, { floor: "Fantasy" }), b = buildRun(lib.levels, "fv" + i, { floor: "Fantasy" });
+        const A = a.order.map((k) => a.nodes[k].level.id), B = b.order.map((k) => b.nodes[k].level.id), at = end ? A.length - 1 : 0;
+        seen.add(B[at]);
+        const cut = (x) => x.slice(1, -1);
+        expect(cut(B)).toEqual(cut(A));
+      }
+      expect([...seen].sort()).toEqual([...ids].sort());
+    }
+  });
 });

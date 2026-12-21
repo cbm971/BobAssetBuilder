@@ -6586,7 +6586,7 @@ Blake asked for a long stretch: easy fixes first, then the level after Bob is is
 "very slightly stronger and more expensive per rank than the F1 items", rideable horses, a rideable pet giraffe,
 and "the demo is still just supposed to be the first two floors".
 
-- What was built: S1, twelve middles (M1-M12), E1 with the throne room, ten rooms in four kinds, two templates, ten beasts plus four
+- What was built: S1-S3, twelve middles (M1-M12), E1-E3 with the throne room, ten rooms in four kinds, two templates, ten beasts plus four
   horses, a cast of villagers and enemies, eight textures, T2 weapons, armour, food and potions.
 - The gate came first. Pools are matched by tag over the whole library, so the first fantasy sword would have
   rolled in Trailer Park. `homeFloor` filters the library before every pool. Checked over 300 seeds each of
