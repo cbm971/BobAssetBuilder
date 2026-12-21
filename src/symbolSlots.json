@@ -104,6 +104,8 @@
   { "k": "🌳", "l": "Tree", "g": "Assets", "d": "gi:oak" },
   { "k": "🧪", "l": "Item", "g": "Assets", "d": "gi:round-potion" },
   { "k": "🚗", "l": "Vehicle", "g": "Assets", "d": "gi:city-car" },
+  { "k": "🐎", "l": "Rideable", "g": "Assets", "d": "gi:horse-head" },
+  { "k": "🏰", "l": "Fantasy", "g": "Assets", "d": "gi:castle" },
   { "k": "🎒", "l": "Equipment", "g": "Assets", "d": "gi:backpack" },
   { "k": "📦", "l": "Uncategorized", "g": "Assets", "d": "gi:cardboard-box-closed" },
   { "k": "🎬", "l": "Animation", "g": "Assets", "d": "gi:clapperboard" },

@@ -13986,7 +13986,7 @@ describe("a unit plays by the player's rules", () => {
   test("the player's own loop walks through the same function", () => {
     const src = require("fs").readFileSync(require("path").join(__dirname, "App.js"), "utf8");
     // 🦔 a Roll is the same function too, standing pace × the item's Speed (rollStep)
-    expect(src).toContain("const speed = (p.rolling ? playerWalkSpeed(pstats.speed, false) * rollFx.mult : playerWalkSpeed(pstats.speed, crouch)) * chillMoveMult(p) * dtMul;");
+    expect(src).toContain("const speed = (mnt ? mountWalkSpeed(mnt.ea, playerWalkSpeed(pstats.speed, false)) * chillMoveMult(mnt.ep) : p.rolling ? playerWalkSpeed(pstats.speed, false) * rollFx.mult : playerWalkSpeed(pstats.speed, crouch)) * chillMoveMult(p) * dtMul;");
     expect(src).toContain("unitMoveSpeed(ea, false) * eRoll.mult * chillMoveMult(ep) * dtMul");
     expect(src).toContain("const aiSpeed = unitMoveSpeed(ea, ep.crouch) * chillMoveMult(ep) * dtMul;"); // ❄️ the same half speed on both sides
   });

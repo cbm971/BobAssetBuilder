@@ -60,6 +60,11 @@ export const PALETTES = {
   // drab, khaki, black pyjamas, and napalm orange for fire and explosions.
   vietnam: { label: "Vietnam", icon: "🌾", colors: ["#1c3314", "#2f5420", "#5e8a2b", "#9cc23e", "#c2ab62", "#8a3d1f",
     "#5a3a22", "#6f6c48", "#4b5320", "#9a8c5c", "#1f1e22", "#d9641e"] },
+  // The other world, the third floor. Land first (moss, meadow, spring green, a road's dust, castle
+  // stone, slate roofs), then its people (oak, linen, banner red, royal blue, gold) and the violet
+  // every magic thing glows in.
+  fantasy: { label: "Fantasy", icon: "🏰", colors: ["#2f4a34", "#5d8f3f", "#8fc257", "#b59a6a", "#8b8f98", "#4a5570",
+    "#6e4527", "#eadfc4", "#a32c34", "#2f56a0", "#d9a92f", "#8a4fd0"] },
 };
 const PALETTE_KEYS = Object.keys(PALETTES);
 const paletteColors = (key) => (PALETTES[key] || PALETTES.bob).colors;
@@ -5622,6 +5627,58 @@ export const isCreatureUnit = (ea) => !!ea && ea.type === "enemy";
 // A flying creature stays airborne without falling under gravity while alive and not knocked down,
 // chases/retreats vertically as well as horizontally, and flaps its 💪 Arm-flagged wing pieces.
 export const creatureFlies = (ea) => isCreatureUnit(ea) && !!ea.flies;
+/* 🐎 MOUNTS (Blake, 2026-12-21: "There should now be rideable horses. Also, if the giraffe becomes a
+   pet, it should become rideable"). A creature with 🐎 Rideable ticked can be got onto with E when it
+   is not hostile to you: a horse standing in a stable, or anything you caught or talked round.
+   YOUR OWN PHYSICS CARRIES BOTH OF YOU. The box the loop moves simply gets taller by `p.mount.lift`
+   (its feet are the animal's feet, its top is still your head), so every rule about floors, ramps,
+   ceilings, gates and falls applies to a rider without a second physics to keep in step. The animal
+   is pinned under you each frame (the unit loop's ep.ride.mount branch).
+     * it walks at ITS Speed by your own formula, past 10 where a look's stops, and never slower than
+       you would on foot; it jumps off ITS Agility.
+     * a hit on you lands on it, as a hit on a driver lands on the car (mountTakes in the loop). When
+       it dies you are on your feet where it fell.
+     * no ladder, plane, stairs, ducking or rolling from the saddle; E gets you off, and doors,
+       pedestals and people are for when you are on your feet.
+   `ridePoint` {x, y} is the saddle on the Side canvas; without one the back is found in the art. */
+export const creatureRideable = (ea) => isCreatureUnit(ea) && !!ea.rideable;
+export const MOUNT_MAX_SPEED = 20;       // the Enemy creator's Speed slider ends here
+export const MOUNT_SEAT_SINK_CELLS = 0.3; // you sit INTO the back, not on a point of it
+export const cleanRidePoint = (v) => (v && Number.isFinite(+v.x) && Number.isFinite(+v.y) && v.x !== null && v.y !== null) ? { x: Math.max(0, Math.min(W, +v.x)), y: Math.max(0, Math.min(H, +v.y)) } : null;
+export const mountSeat = (ea) => {
+  const own = cleanRidePoint(ea && ea.ridePoint); if (own) return own;
+  const art = ((ea && ea.angles && ea.angles.side) || []).filter((pc) => !pc.isHitbox && !pc.isMuzzle && !pc.isCutter);
+  // The back: over the middle of the legs (the body stands between them; a neck does not), the top of
+  // the widest piece there that is not a leg.
+  const legs = art.filter((pc) => pc.limb === "leg");
+  const x = legs.length ? (Math.min(...legs.map((l) => l.x)) + Math.max(...legs.map((l) => l.x + l.w))) / 2 : W / 2;
+  const over = art.filter((pc) => pc.limb !== "leg" && pc.x <= x && pc.x + pc.w >= x).sort((a, b) => b.w - a.w)[0];
+  return { x, y: over ? over.y : art.length ? Math.min(...art.map((pc) => pc.y)) : H / 2 };
+};
+// How far the rider's head goes up, in cells: the seat's height over the animal's feet less your own hip's.
+export const mountLiftCells = (ea, hipY = ANIM_HIP_FALLBACK.y) => {
+  const sh = sideBodyShape(ea), foot = (sh.topFrac + sh.heightFrac) * H;
+  const seat = (foot - mountSeat(ea).y) / H * PLAYER_H_CELLS * enemyScale(ea);
+  return Math.max(0, seat - (H - hipY) / H * PLAYER_H_CELLS - MOUNT_SEAT_SINK_CELLS);
+};
+// px a 60fps-frame: your walking formula (playerWalkSpeed) with the animal's Speed, not stopped at 10.
+export const mountWalkSpeed = (ea, onFoot = 0) => {
+  const s = Math.min(MOUNT_MAX_SPEED, Math.max(1, (ea && ea.stats && ea.stats.speed) ?? 5));
+  return Math.max(onFoot, s <= 10 ? playerWalkSpeed(s, false) : playerWalkSpeed(10, false) + (s - 10) * (playerWalkSpeed(10, false) - playerWalkSpeed(9, false)));
+};
+// Whether you could get on: alive, tame, nobody's prisoner of a daze, and with nothing left to say
+// first (a talker's E is its conversation).
+export const canMount = (ea, ep, hp, pacified = false) => creatureRideable(ea) && !!ep && !ep.ride && !(hp !== undefined && hp !== null && hp <= 0)
+  && !(ep.down > 0) && !(ep.stun > 0) && unitSide(ea, ep, pacified) !== "hostile";
+// Off, on your feet where the animal's are. Safe to call on anybody.
+export const dismount = (p) => {
+  if (!p || !p.mount) return false;
+  p.y += p.mount.lift; p.mount.ep.ride = null; p.mount = null;
+  return true;
+};
+// The saddle: legs forward and down round the barrel, hands at the reins unless they are busy.
+export const MOUNT_LEG_DEG = 34, MOUNT_ARM_DEG = 42;
+export const MOUNT_STRIDE_PER_PX = 0.02; // its walk cycle per pixel: a unit's 0.03, longer legs
 // Whether a capture payload may claim this body. Two questions, deliberately not collapsed into
 // one expression at the call site: it has to be a creature (you cannot pocket a person), and it
 // has to be DEAD — you catch a body, not a fight in progress.
@@ -6761,8 +6818,9 @@ export const resolvePlayerCrouch = (held, onGround, wasCrouch) => !!held && (!!o
 // One shared player-art pose rule for rendering and for the weapon/hitbox geometry that must match
 // it. Walking does not cancel crouch: a created character must keep its authored Crouch pose while
 // the shorter physics box moves, then the ordinary walk animation can animate that crouched art.
-export const playerPoseKey = ({ transitioning, climbing, climbKind, climbJumpKind, aiming, aimDir, crouch, walking, topdown, tdView, rolling } = {}) => {
+export const playerPoseKey = ({ transitioning, climbing, climbKind, climbJumpKind, aiming, aimDir, crouch, walking, topdown, tdView, rolling, mount } = {}) => {
   if (transitioning) return "back";
+  if (mount) return "side"; // 🐎 in the saddle you are side-on whatever the arms do: ↑ is the raised arm, not the Aim-up drawing
   if (climbing) return climbKind === "bars" ? "side" : "back";
   // PUSHING OFF a ladder/vine keeps the climbing pose for the rest of the leap. You were facing
   // into the ladder with your back to the camera; snapping to the sideways airborne pose on the
@@ -8432,7 +8490,7 @@ export function newAsset(type, slot, wtype) {
   // stats to read HP from, so it starts at PLAYER_BASE_HP: a brand-new enemy is exactly as tanky as
   // a default player, and the number is then yours to set in the creator. A Dress Bob enemy ignores
   // this and derives its HP from the look's own stats — see enemyMaxHP.
-  if (type === "enemy") { a.groundLine = {}; a.states = { normal: blankAngles(), onFire: blankAngles(), charge: blankAngles() }; a.states.normal.death = []; a.angles = a.states.normal; a.hasArms = false; a.flies = false; a.weaponId = null; a.stats = DEFAULT_STATS(); a.hp = PLAYER_BASE_HP; a.ai = "guard"; a.attackRange = DEFAULT_ATTACK_RANGE; a.poison = false; a.poisonDps = POISON_DAMAGE_DPS; return withRig(a); }
+  if (type === "enemy") { a.groundLine = {}; a.states = { normal: blankAngles(), onFire: blankAngles(), charge: blankAngles() }; a.states.normal.death = []; a.angles = a.states.normal; a.hasArms = false; a.flies = false; a.rideable = false; a.ridePoint = null; a.weaponId = null; a.stats = DEFAULT_STATS(); a.hp = PLAYER_BASE_HP; a.ai = "guard"; a.attackRange = DEFAULT_ATTACK_RANGE; a.poison = false; a.poisonDps = POISON_DAMAGE_DPS; return withRig(a); }
   if (type === "equipment") { a.slot = slot; a.variants = blankVariants(); a.angles = a.variants.default; a.lastFit = "default"; a.confirmedFits = []; a.statBoosts = DEFAULT_STAT_BOOSTS(); a.defense = 0; a.effects = []; a.categories = ["", "", ""]; }
   if (type === "projectile") { a.size = 1; }
   // A prop/object: single-canvas pixel art (like a projectile), placed into levels at any size.
@@ -8519,7 +8577,7 @@ export const normalizeAssetJson = (raw) => {
   if (type === "weapon") a.states = { rest: normalizeAngles((a.states && a.states.rest) || a.angles), fire: normalizeAngles(a.states && a.states.fire) };
   if (type === "enemy") a.states = { normal: normalizeAngles((a.states && a.states.normal) || a.angles), onFire: normalizeAngles(a.states && a.states.onFire), charge: normalizeAngles(a.states && a.states.charge) };
   if (type === "enemy") a.groundLine = cleanGround(a.groundLine);
-  if (type === "enemy") a.flies = !!a.flies;
+  if (type === "enemy") { a.flies = !!a.flies; a.rideable = !!a.rideable; a.ridePoint = cleanRidePoint(a.ridePoint); }
   if (type === "enemy" && a.holdPoint !== undefined) a.holdPoint = cleanHold(a.holdPoint); // a hand-written point that is not a finite {x, y} is dropped, never kept as NaN
   if (type === "equipment" && !SLOTS[a.slot]) a.slot = "shirt"; // an unknown slot would drop it out of every picker; shirt is the safe visible default
   // A per-body fit variant IS the flat pose map itself (a weapon's additionally wraps {states}) —
@@ -9796,6 +9854,20 @@ export const flyPoseBlocks = (blocks, pose, facesRight = true) => {
   const out = flyLegBlocks(blocks, pose);
   const anchorOf = armAnchorFinder(out);
   return out.map((b) => {
+    if (b.role === "weaponArm") return { ...b, rot: flyArmTarget(b, pose, facesRight) };
+    if (b.limb !== "arm" || b._isShoe) return b;
+    const a = anchorOf(b);
+    return a ? rigidArmFollow(b, a, flyArmTarget(a, pose, facesRight)) : b;
+  });
+};
+// 🐎 A rider: every drawn leg turned the same way about the hip (no scissor, no second leg), and the
+// arms raised to the reins unless they are holding something or busy.
+export const mountedPoseBlocks = (blocks, pose, facesRight = true, armsBusy = false) => {
+  const { legIds } = identifyLimbs(blocks);
+  const legs = applyLimbSwing(blocks, legIds, new Set(), pose.legSwing);
+  if (armsBusy) return legs;
+  const anchorOf = armAnchorFinder(legs);
+  return legs.map((b) => {
     if (b.role === "weaponArm") return { ...b, rot: flyArmTarget(b, pose, facesRight) };
     if (b.limb !== "arm" || b._isShoe) return b;
     const a = anchorOf(b);
@@ -11712,6 +11784,54 @@ export const TEXTURES = {
       for (let row = 0; row < 2; row++) {
         out += `<path d="${hem(row, 4)}" fill="${co.dark}" opacity="0.85"/>`;
         out += `<path d="${hem(row, 0)}" fill="${row ? co.strawAlt : co.straw}"/>`;
+      }
+      return out;
+    },
+  },
+  // COBBLE — a village street: rounded stones in loose courses, each its own width and shade, the dark
+  // of the bedding showing between them and a lit crown on every one. A stone that crosses the tile's
+  // side is drawn again coming in on the other, and the courses fit the tile's height exactly.
+  cobble: {
+    label: "Cobblestone", icon: "🪨", tile: [120, 60], base: "a",
+    colors: [["bed", "Bedding", "#4b463f"], ["a", "Stone", "#8b8a86"], ["b", "Stone (alt)", "#7a7a7c"], ["c", "Stone (warm)", "#98907f"], ["lit", "Highlight", "#b3b1a8"]],
+    params: [{ key: "round", label: "Rounded", min: 0, max: 1, step: 0.05, def: 0.7 }],
+    svg: (co, _t, pa) => {
+      const tw = 120, th = 60, rows = 4, rh = th / rows, per = 7;
+      const round = Math.max(0, Math.min(1, pa.round ?? 0.7));
+      let out = svgRect(-2, -2, tw + 4, th + 4, co.bed);
+      for (let r = 0; r < rows; r++) {
+        const cuts = Array.from({ length: per }, (_, k) => (k + (trnd(r * 9.1 + k * 3.7) - 0.5) * 0.55) * tw / per + (r % 2) * tw / per / 2);
+        for (let k = 0; k < per; k++) {
+          const x0 = cuts[k] + 0.9, w = (k + 1 < per ? cuts[k + 1] : cuts[0] + tw) - cuts[k] - 1.8;
+          const pick = trnd(r * 5.3 + k * 7.9), fill = pick < 0.42 ? co.a : pick < 0.76 ? co.b : co.c;
+          const rad = px(Math.min(w, rh - 1.8) / 2 * round);
+          for (const ox of [0, -tw, tw]) {
+            if (x0 + ox + w < 0 || x0 + ox > tw) continue;
+            out += `<rect x="${px(x0 + ox)}" y="${px(r * rh + 0.9)}" width="${px(w)}" height="${px(rh - 1.8)}" rx="${rad}" fill="${fill}"/>`;
+            out += `<rect x="${px(x0 + ox + w * 0.2)}" y="${px(r * rh + 2.4)}" width="${px(w * 0.5)}" height="1.8" rx="0.9" fill="${co.lit}" opacity="0.6"/>`;
+          }
+        }
+      }
+      return out;
+    },
+  },
+  // SHINGLES — a slate or clay roof: courses of round-ended tiles, each course laid half a tile over
+  // and its hem shadowing the one below (thatch's trick, with a trimmed edge). Drawn bottom course
+  // first, so every tile laps the row under it, and the tile's height is a whole number of courses.
+  shingle: {
+    label: "Shingles", icon: "🏰", tile: [60, 60], base: "a",
+    colors: [["a", "Tile", "#4a5570"], ["b", "Tile (alt)", "#56627f"], ["c", "Tile (dark)", "#3f4960"], ["dark", "Shadow", "#272d3d"], ["lit", "Edge", "#7683a3"]],
+    params: [{ key: "size", label: "Tile size", min: 1, max: 3, step: 1, def: 2 }],
+    svg: (co, _t, pa) => {
+      const tw = 60, th = 60, n = [6, 4, 3][Math.max(1, Math.min(3, Math.round(pa.size ?? 2))) - 1], w = tw / n, rows = n, ch = th / rows;
+      let out = svgRect(-2, -2, tw + 4, th + 4, co.dark);
+      for (let r = rows; r >= -1; r--) {
+        const m = ((r % rows) + rows) % rows, shift = m % 2 && rows % 2 === 0 ? w / 2 : rows % 2 ? (m * w) / rows : 0;
+        for (let k = -1; k <= n; k++) {
+          const i = ((k % n) + n) % n, x = k * w + shift, y = r * ch, h = ch * 1.55, v = trnd(m * 6.7 + i * 3.3);
+          const tile = (dy, fill, extra) => `<path d="M${px(x + 0.4)},${px(y + dy)} V${px(y + dy + h - w / 2)} A${px(w / 2 - 0.4)},${px(w / 2 - 0.4)} 0 0 0 ${px(x + w - 0.4)},${px(y + dy + h - w / 2)} V${px(y + dy)} Z" fill="${fill}"${extra || ""}/>`;
+          out += tile(1.8, co.dark) + tile(0, v < 0.4 ? co.a : v < 0.75 ? co.b : co.c, ` stroke="${co.lit}" stroke-width="0.5" stroke-opacity="0.5"`);
+        }
       }
       return out;
     },
@@ -16129,7 +16249,7 @@ export const setFollowerDown = (ep, spot, box) => {
      * the FLOOR's save carries them as data (followerToSave), and the next floor's first spawn puts
        them down beside you (followerFromSave). Load Game reads the same field, so a saved game keeps
        its allies too. */
-export const isFollower = (ep, hp) => !!ep && !!ep.friendly && !ep.ride && !(hp !== undefined && hp !== null && hp <= 0);
+export const isFollower = (ep, hp) => !!ep && !!ep.friendly && !(ep.ride && !ep.ride.mount) && !(hp !== undefined && hp !== null && hp <= 0);
 // One follower as a save holds it: what it is (the placement, its 🎲 roll by ids), and what it has been
 // through this run — HP, lives spent, the staff's one raise, which 🟣 items it has been paid this life.
 export const followerToSave = (spawn, ep, hp, roll) => ({
@@ -17862,6 +17982,7 @@ export default function AssetStudio({ game = false } = {}) {
   const [equipGen, setEquipGen] = useState(0);            // bumped when pedestal equipment changes, so the playtest loop re-keys and the merged stats/effects take effect live
   const [pedPrompt, setPedPrompt] = useState(null);       // { key, name, type, slot } | { key, empty, summary } | null — pedestal the player is standing on, for the "Press E" HUD                       // cellKey -> the item this pedestal rolled this Playtest session (stable; pre-rolled at Playtest start, Binding-of-Isaac style)
   const [doorPrompt, setDoorPrompt] = useState(null);     // { enter: bool, tag, n } | null — door the player is standing on, for the "Press E to enter/exit" HUD
+  const [mountPrompt, setMountPrompt] = useState(null);   // 🐎 { x, y } | null — the animal you could get onto
   const [carPrompt, setCarPrompt] = useState(null);       // { x, y } | null — the car you are standing at, for the "Press E to drive" HUD
   // 💬 TALKING. talkPrompt is the "Press E to talk" callout; talk is the conversation actually on
   // screen. talkRef shadows it for the physics loop, which runs inside a rAF closure and cannot
@@ -19380,7 +19501,7 @@ export default function AssetStudio({ game = false } = {}) {
       adoptRunNeighbours(runNow, nb, roomState.current, CW);
       // ...and any follower more than a level behind is brought to you at this gate (catchUpFollowers).
       catchUpFollowers(runNow, nb, roomState.current, { x: p.x + pw / 2, feet: p.y + ph }, (k, spawn, ep, b) => {
-        if (!ep.friendly || ep.ride || (b.eHP && b.eHP[k] !== undefined && b.eHP[k] <= 0)) return null;
+        if (!ep.friendly || (ep.ride && !ep.ride.mount) || (b.eHP && b.eHP[k] !== undefined && b.eHP[k] <= 0)) return null;
         const ea = unitAssetAt(k, spawn, b.gear); if (!ea) return null;
         return { w: unitBoxW(ea), h: enemyStandH(ea, CW) };
       }, CW);
@@ -19402,7 +19523,7 @@ export default function AssetStudio({ game = false } = {}) {
       // React renders, commits and (a sync commit) runs the effect re-run before this returns, so the
       // swap is painted on this frame and the new loop's first frame is the very next one.
       flushSync(() => {
-        setDoorPrompt(null); setPedPrompt(null); setCarPrompt(null);
+        setDoorPrompt(null); setPedPrompt(null); setCarPrompt(null); setMountPrompt(null);
         setRunHud(runHudFor(runNow, nb));
         setLevel(nb.level);
       });
@@ -19718,7 +19839,30 @@ export default function AssetStudio({ game = false } = {}) {
     // was spent. The lives are read off `playerAsset`, which this effect re-derives from what is
     // worn every time it re-runs (a pedestal pickup bumps equipGen), so a cat head picked up
     // mid-run counts from the moment it is on.
+    // 🐎 In the saddle a hit lands on the animal (as a driver's lands on the car): this takes it off the
+    // animal's HP and answers what is left for you, which is nothing. `tick` is a drain (fire, poison, a
+    // saw), which its i-frames do not hold off. God mode covers what is under you too.
+    const mountNow = (p) => {
+      for (const k in (lv.enemies || {})) {
+        if (enemyPos.current[k] !== p.mount.ep) continue;
+        const ea = unitAssetAt(k, lv.enemies[k]);
+        return ea && !(enemyHP.current[k] !== undefined && enemyHP.current[k] <= 0) ? { k, ep: p.mount.ep, ea } : null;
+      }
+      return null;
+    };
+    const mountTakes = (dmg, tick = false) => {
+      const p = player.current, m = p.mount ? mountNow(p) : null;
+      if (!m) return dmg;
+      if (godModeOn() || (!tick && unitHitImmune(m.ep))) return 0;
+      const was = enemyHP.current[m.k] === undefined ? unitMaxHP(m.ea, m.ep, allyHpBonus) : enemyHP.current[m.k];
+      const cx = p.x, took = tick ? dmg : incomingUnitDamage(dmg, m.ea, m.ep, cx, cx, false); // its own armour, if it wears any, on what got past yours
+      enemyHP.current[m.k] = Math.max(0, was - took);
+      if (!tick) m.ep.invuln = PLAYER_INVULN_FRAMES;
+      m.ep.lastHitByFx = []; m.ep.lastHitRanged = false; m.ep.lastHitMelee = false; // never your own kill
+      return 0;
+    };
     const playerDefeated = (p, deathMsg) => {
+      dismount(p); // 🐎 whatever comes next (the fall, a 🐱 get-up) is on your own feet
       if (p.dying) return false; // already falling: a second hit on the same frame is not a second death (it cost a second life)
       sndMoment(basePlayerAsset, "death", "playerDeath", p.x, p.y); // the one door every player death goes through
       sndSeen.hp = null; // ...and the HP it hands back (a respawn, an extra life) is not a hurt
@@ -19798,7 +19942,7 @@ export default function AssetStudio({ game = false } = {}) {
         if (by === "player") {
           const p = player.current;
           if (playerHP.current > 0 && !(p.lifeGrace > 0)) {
-            playerHP.current = playerHpAfterHit(playerHP.current, dmg);
+            playerHP.current = playerHpAfterHit(playerHP.current, mountTakes(dmg));
             if (playerHP.current <= 0) playerDefeated(p, "💀 Your own hit came back at you — back to the start.");
           }
         } else {
@@ -19842,6 +19986,10 @@ export default function AssetStudio({ game = false } = {}) {
     const vehLvKey = lv.runKey || lv.id || "level";
     const vehCars = vehLive.current[vehLvKey] || (vehLive.current[vehLvKey] = {});
     let vehDriven = null;      // the car you are in this frame, or null
+    let mnt = null;            // 🐎 the animal under you this frame ({ k, ep, ea }), or null
+    let lastMountSig = "";     // the animal you stand at, for its prompt (lastCarSig's rule)
+    let hipYMemo = null;       // your own hip on the Side canvas, once per drawing: what sits in the saddle
+    const playerHipY = () => { if (!hipYMemo || hipYMemo.a !== playerAsset) hipYMemo = { a: playerAsset, y: animActorHip((playerAsset && playerAsset.angles && playerAsset.angles.side) || []).y }; return hipYMemo.y; };
     let lastCarSig = "";       // the car you stand at ("" none), so its prompt only hits React state when it CHANGES
     // Where a placed car's art is, in level px, with the art box it is drawn to. An old square
     // placement (no fitArt) draws the whole 200x260 canvas contained in its square, so there the car
@@ -20318,6 +20466,12 @@ export default function AssetStudio({ game = false } = {}) {
       vehDriven = p.vehicle ? vehCars[p.vehicle] || null : null;
       if (vehDriven && vehDriven.dead) vehDriven = null;
       if (p.vehicle && !vehDriven) p.vehicle = null;
+      // 🐎 ...and in the saddle they drive the animal through your own physics (see MOUNTS). Found again
+      // by its state object every frame, because its key changes at every gate and the object never does.
+      // Gone, dead, floored or no longer yours: you are on your feet.
+      mnt = p.mount ? mountNow(p) : null;
+      if (p.mount && (!mnt || (p.down || 0) > 0)) { dismount(p); mnt = null; }
+      if (godModeOn()) window.__bobPlay = { p, lv, pos: enemyPos.current, hp: enemyHP.current, playerHP, run: runNow }; // for a drive from the console (see CLAUDE.md, god mode)
       const stompPlanted = !!(p.stomp && p.onGround);
       const K = mergeInputIntent(frozen || vehDriven ? {} : stompPlanted ? { ...RK, left: false, right: false, jump: false, crouch: false, down: false } : RK, wpnIsRanged); // aimLeft/aimRight stay: they are half of the 45° hold (a stomp must not drop you to straight up); the turn they cause is held back below
       // 🚗 VEHICLES, ONE FRAME. Every car you have been in rolls (vehicleStep): yours on your keys — the
@@ -20421,17 +20575,20 @@ export default function AssetStudio({ game = false } = {}) {
         return;
       }
 
+      if (mnt) { K.up = false; K.down = false; K.crouch = false; } // nothing to climb, duck or step down onto from the saddle; ↑/↓ still aim
       const wasCrouch = p.crouch;
-      const oldPh = wasCrouch ? CH * PLAYER_CROUCH_H_CELLS : CH * PLAYER_H_CELLS;
+      const mLift = mnt ? p.mount.lift : 0;
+      const oldPh = (wasCrouch ? CH * PLAYER_CROUCH_H_CELLS : CH * PLAYER_H_CELLS) + mLift;
       const pw = CW * PLAYER_RENDER_W_CELLS * bodyShape.fraction;
       // On a 🚶 Top-down surface S/↓ means "walk down the screen", never "duck". The merged intent
       // folds both into K.crouch (mergeInputIntent), so with the feet on such a plane only the
       // dedicated C key ducks — otherwise the very key that walks you toward the camera would
       // also squash you flat. And the plane counts as ground for STARTING a crouch: it is the
       // floor you are standing on, even though onGround stays false there like on a ladder.
-      const tdHere = topdownAt(lv, p.x, p.y + oldPh, pw, CW, CH);
+      const tdHere = !mnt && topdownAt(lv, p.x, p.y + oldPh, pw, CW, CH);
       const crouch = resolvePlayerCrouch((tdHere || p.stairs) ? !!(!frozen && RK.crouch) : K.crouch, p.onGround || p.topdown, wasCrouch); // 📶 on a flight of stairs S hops off it, so there too only C ducks
-      const ph = crouch ? CH * PLAYER_CROUCH_H_CELLS : CH * PLAYER_H_CELLS;
+      const ph = (crouch ? CH * PLAYER_CROUCH_H_CELLS : CH * PLAYER_H_CELLS) + mLift;
+      const gph = ph - mLift; // the height your own DRAWING fills, from p.y down: what a hand or a muzzle on it is measured by
       if (ph !== oldPh) p.y += (oldPh - ph); // keep the feet planted — only the head should move when crouch toggles
       p.crouch = crouch;
       // 🪃 Who has a boomerang in the air right now ("player", unit keys). Asked here, once, of last
@@ -20558,7 +20715,7 @@ export default function AssetStudio({ game = false } = {}) {
       const rollNow = rollStep(p.rollMeter != null ? { meter: p.rollMeter, locked: p.rollLocked } : null, rollWant, rollFx, dtMul);
       p.rollMeter = rollNow.meter; p.rollLocked = rollNow.locked; p.rolling = rollNow.rolling;
       if (!p.rolling) p.rollDeg = 0; // every curl starts the right way up
-      const speed = (p.rolling ? playerWalkSpeed(pstats.speed, false) * rollFx.mult : playerWalkSpeed(pstats.speed, crouch)) * chillMoveMult(p) * dtMul; // ❄️ half while chilled · px per 60fps-frame — dtMul makes this real-time, not per-rendered-frame
+      const speed = (mnt ? mountWalkSpeed(mnt.ea, playerWalkSpeed(pstats.speed, false)) * chillMoveMult(mnt.ep) : p.rolling ? playerWalkSpeed(pstats.speed, false) * rollFx.mult : playerWalkSpeed(pstats.speed, crouch)) * chillMoveMult(p) * dtMul; // ❄️ half while chilled · px per 60fps-frame — dtMul makes this real-time, not per-rendered-frame
       // Jump height is specified directly in BLOCKS, not as a multiplier: 1 block at Agility 1,
       // rising half a block per point (1.5 at 2, 2 at 3, ... 3 at baseline 5, 5.5 at 10).
       // Converted to launch velocity via h = v²/2g (inverted: v = √(2gh)) so a stated block
@@ -20567,7 +20724,7 @@ export default function AssetStudio({ game = false } = {}) {
       // exactly how the last version ended up sending Agility 1 to the moon: a "2×" velocity
       // multiplier sounds modest, but height scales with velocity SQUARED, and the unscaled
       // base velocity (18) already produced a ~31-block jump on its own.
-      const agilityStat = Math.min(10, Math.max(1, pstats.agility));
+      const agilityStat = Math.min(10, Math.max(1, mnt ? (mnt.ea.stats?.agility ?? 5) : pstats.agility));
       const jumpHeightBlocks = (0.5 * agilityStat + 0.5) * JUMP_HEIGHT_BOOST * chillMoveMult(p); // ❄️ half as high while chilled · x1.1 global knob — see MOVE_SPEED_BOOST
       const jumpV = Math.sqrt(2 * 0.175 * jumpHeightBlocks * CH);
       const jumpVMulRel = jumpV / Math.sqrt(2 * 0.175 * 3 * CH); // same relative scaling (1.0× at baseline Agility 5), reused below for the double-jump effect's own configurable height
@@ -20620,7 +20777,7 @@ export default function AssetStudio({ game = false } = {}) {
       // 🦸 Flying steers the way a glide does (horizVel's air-control branch), at the item's Air
       // speed, which may run past walking pace — so it is exempt from the airborne cap too. FK is
       // the flight's own keys (flyKeys): raw W/S, and whether W and Jump were PRESSED this frame.
-      const FK = flyKeys(RK, K.jump, p.wasFlyUp, p.wasJump, frozen);
+      const FK = flyKeys(RK, K.jump, p.wasFlyUp, p.wasJump, frozen || !!mnt);
       if ((p.flyBlockT || 0) > 0) p.flyBlockT = Math.max(0, p.flyBlockT - dtMul); // 🦸 caught by a flyer (knockOutOfSky): no take-off until it runs out
       const flyMove = (p.flyBlockT || 0) > 0 ? null : flyState(flyEffect, FK, p.onGround, p.climbing || p.topdown, p.flying, p.flyUsed, CH);
       const glideMove = flyMove ? null : glideState(glideEffect, K, p.onGround, p.climbing || p.topdown, p.vy);
@@ -20718,6 +20875,15 @@ export default function AssetStudio({ game = false } = {}) {
       if (newWalls.length) { if (dx > 0) { p.x = Math.min(...newWalls.map((h) => h.c * CW)) - pw; p.vx = 0; } else if (dx < 0) { p.x = Math.max(...newWalls.map((h) => (h.c + 1) * CW)); p.vx = 0; } }
       // ...and the shove is spent by what you actually moved: a wall (or the level's edge) that
       // stopped it ends it, rather than pinning you against the wall for the rest of its distance.
+      // 🐎 The animal is wider than the rider's box: its chest and head stop at a wall too. Only what it
+      // was not already in counts (it may have turned round against that wall), and only above what a
+      // 45° hill rises under that reach: probed lower, the foot of every hill was a wall to a horse.
+      if (mnt && p.x !== prevX) {
+        const mx = p.x > prevX ? 1 : -1, reach = p.mount.reach, top = p.y + mLift, hh = Math.max(CH, ph - mLift - reach - CH * 1.6);
+        const probe = (x) => sideWallsW(cellsHitW(mx > 0 ? x + pw / 2 : x + pw / 2 - reach, top, reach, hh), p.y + ph, x + pw / 2, false, grounded);
+        const had = new Set(probe(prevX).map((h) => h.r + "," + h.c));
+        if (probe(p.x).some((h) => !had.has(h.r + "," + h.c))) { p.x = prevX; p.vx = 0; }
+      }
       if (p.knock && knockStepPx > 0) { p.knock.left -= knockStepPx; if (p.knock.left <= 0.01 || Math.abs(p.x - prevX) < knockStepPx * 0.5) p.knock = null; }
       if (p.hitPush) { p.hitPush.left -= hitPushPx; if (!(hitPushPx > 0) || p.hitPush.left <= 0.01) p.hitPush = null; }
       // 🦔 The ball turns by how far it actually went (rollSpinDeg) — a wall that stopped it stops the spin too.
@@ -20766,7 +20932,7 @@ export default function AssetStudio({ game = false } = {}) {
       // S on the deck a ladder's top is flush with steps you onto it (ladderUnderFeet).
       if (K.down && !K.up && !p.climbing && p.onGround && !p.topdown && !p.flying && !p.vehicle && p.dropCooldown <= 0
           && ladderUnderFeet(lv, p.x, p.y, pw, ph, CW, CH, (yy) => cellsHit(p.x, yy, pw, ph), ladderCellAt)) p.y += 1;
-      const climbKindHere = resolveClimbKind(lv, p.x, p.y, pw, ph, CW, CH, !!K.up, p.climbKind);
+      const climbKindHere = mnt ? null : resolveClimbKind(lv, p.x, p.y, pw, ph, CW, CH, !!K.up, p.climbKind);
       const overlapClimb = !!climbKindHere;
       if (p.climbJump && (p.vy >= 0 || !overlapClimb)) p.climbJump = false;
       // Which climb this jump came off, kept ONLY so the art can hold the climbing pose through
@@ -20843,13 +21009,13 @@ export default function AssetStudio({ game = false } = {}) {
         // arrow held), out to the throw's own reach, and comes home (boomerangStep in the thrown loop).
         const boomT = isBoomerang(carriedThrow) ? boomerangLaunch(p.face, aimAngleDeg(p.throwAim, aimSteepDown(p)), BOOMERANG_THROW_SPEED_CELLS * CW) : null;
         thrown.current.push({
-          x: p.x + pw / 2, y: p.y + ph * 0.4, vx: boomT ? boomT.vx : vx, vy: boomT ? boomT.vy : vy, rot: 0,
+          x: p.x + pw / 2, y: p.y + gph * 0.4, vx: boomT ? boomT.vx : vx, vy: boomT ? boomT.vy : vy, rot: 0,
           spin: (p.face || 1) * 8, asset: carriedThrow, pieces: fly.pieces.length ? fly.pieces : null,
           cwPx: fly.canvasWPx, chPx: fly.canvasHPx, wPx: fly.wPx, hPx: fly.hPx,
           dmgMult: moneyPowerMultiplier(playerAsset?.effects, wallet.current) * timedDamageMult(itemBuffs.current, playNowMs()), // 💥 a running Damage drink rides the throw too
           ...(boomT ? { boomerang: true, owner: "player", out: true, sp: BOOMERANG_THROW_SPEED_CELLS * CW, aim0: boomT.aim0, spinDir: p.face || 1, rangePx: rangeBlocks * CW, traveled: 0 } : {}),
         });
-        sndMoment(carriedThrow, "throw", null, p.x + pw / 2, p.y + ph * 0.4); // 🔊 the throwable's Throw
+        sndMoment(carriedThrow, "throw", null, p.x + pw / 2, p.y + gph * 0.4); // 🔊 the throwable's Throw
         throwStack.current = throwStackTake(throwStack.current);
         throwCd.current = 18; // ~0.3s between throws so mashing G doesn't dump the whole stash at once
         p.firing = { t: 0, dur: 12 };  // the throwing arm swing — same 3-phase motion as a melee swing
@@ -20908,7 +21074,7 @@ export default function AssetStudio({ game = false } = {}) {
       // decoration: the hop sets tdJumpY to the CURRENT y and the rise only begins in the gravity
       // branch a frame later, so on that next frame y still equals the line and a height test
       // alone re-grabbed the plane before the feet had left it — measured as a one-frame "jump".
-      const tdOverlap = !pCreatureFlies && !climbing && topdownAt(lv, p.x, p.y + ph, pw, CW, CH);
+      const tdOverlap = !mnt && !pCreatureFlies && !climbing && topdownAt(lv, p.x, p.y + ph, pw, CW, CH);
       let topdown = topdownHolds(tdOverlap, p.vy, p.y, p.tdJumpY);
       if (topdown && p.tdJumpY != null) { if (p.y - p.tdJumpY <= Math.abs(p.vy * dtMul) + 0.01) p.y = p.tdJumpY; p.tdJumpY = null; }
       // 📶 STAIRS (see stairSurfaceY). On a flight already, the feet stay on it until S hops off, a
@@ -20916,7 +21082,7 @@ export default function AssetStudio({ game = false } = {}) {
       // within a step of the feet and the head has room there. RAW W/S, as on a 🚶 plane, so aiming
       // with ↑/↓ never boards or leaves a flight. A real climb or a plane resolved above wins.
       let stairs = false, stairY = null, stairBoard = false;
-      if (!climbing && !topdown && !pCreatureFlies && !p.flying && !p.tailHold) {
+      if (!mnt && !climbing && !topdown && !pCreatureFlies && !p.flying && !p.tailHold) {
         const sCx = p.x + pw / 2, sFeet = p.y + ph;
         if (p.stairs) {
           if (!(!frozen && RK.down && !RK.up)) { stairY = stairSurfaceY(lv, sCx, sFeet, CH * STAIRS_HOLD_REACH_CELLS, CW, CH); stairs = stairY !== null; }
@@ -21401,7 +21567,7 @@ export default function AssetStudio({ game = false } = {}) {
         p.burnPool = (p.burnPool || 0) + pDps * (dtMul / 60);
         if (p.burnPool >= 1) {
           const loss = Math.floor(p.burnPool); p.burnPool -= loss;
-          playerHP.current = playerHpAfterHit(playerHP.current, loss);
+          playerHP.current = playerHpAfterHit(playerHP.current, mountTakes(loss, true));
           p.onFire = 12; // frames of the "burning" red flicker on the player sprite
           if (playerHP.current <= 0) { playerDefeated(p, "🔥 Burned to a crisp — back to the start."); p.burnPool = 0; }
         }
@@ -21415,7 +21581,7 @@ export default function AssetStudio({ game = false } = {}) {
         p.chillPool = (p.chillPool || 0) + pIceDps * (dtMul / 60);
         if (p.chillPool >= 1) {
           const loss = Math.floor(p.chillPool); p.chillPool -= loss;
-          playerHP.current = playerHpAfterHit(playerHP.current, loss);
+          playerHP.current = playerHpAfterHit(playerHP.current, mountTakes(loss, true));
           if (playerHP.current <= 0) { playerDefeated(p, "❄️ Frozen solid — back to the start."); p.chillPool = 0; }
         }
       } else { p.chillPool = 0; }
@@ -21427,7 +21593,7 @@ export default function AssetStudio({ game = false } = {}) {
         p.poisonPool = (p.poisonPool || 0) + dtMul / 60;
         if (p.poisonPool >= 1 - 1e-6) {
           const ticks = Math.max(1, Math.floor(p.poisonPool + 1e-6)); p.poisonPool = Math.max(0, p.poisonPool - ticks);
-          playerHP.current = playerHpAfterHit(playerHP.current, pPoisonDps * ticks);
+          playerHP.current = playerHpAfterHit(playerHP.current, mountTakes(pPoisonDps * ticks, true));
           p.onPoison = POISON_TIC_FRAMES;
           if (playerHP.current <= 0) { playerDefeated(p, "🧪 Succumbed to poison — back to the start."); p.poisonPool = 0; }
         }
@@ -21585,6 +21751,20 @@ export default function AssetStudio({ game = false } = {}) {
           // the wheel (vehSeat), facing the car's way, untouchable while it rides (a hit meets the car)
           // and doing nothing else this frame. Your car gone (you got out, it went up, you crossed into
           // a level without it): out at its place, on its feet.
+          if (ep.ride && ep.ride.mount) {
+            // 🐎 UNDER YOU (see MOUNTS): its feet on yours, its saddle under your middle, walking when you do.
+            if (p.mount && p.mount.ep === ep) {
+              const seat = mountSeat(ea), kx = eRenderW / W, sx = (enemyNeedsFlip(ea, p.face) ? W - seat.x : seat.x) * kx;
+              ep.face = p.face; ep.faceT = 0; ep.x = p.x + pw / 2 - sx; ep.y = p.y + ph - standEph; ep.stepEase = p.stepEase || 0;
+              const step = Math.abs(p.x - (p.mount.px ?? p.x)); p.mount.px = p.x;
+              ep.vx = 0; ep.vy = 0; ep.onGround = !!p.onGround; ep.crouch = false; ep.walking = !!(p.walking && p.onGround);
+              if (ep.walking) ep.walkPhase = (ep.walkPhase || 0) + step * MOUNT_STRIDE_PER_PX;
+              ep.climbing = null; ep.flying = false; ep.knock = null; ep.charge = 0; ep.stun = 0; ep.down = 0; ep.attackT = 0; ep.reactT = 0; ep.swingT = 0; ep.aimHold = 0;
+              ep.invuln = Math.max(0, (ep.invuln || 0) - dtMul);
+              continue;
+            }
+            ep.ride = null;
+          }
           if (ep.ride) {
             const car = vehDriven && vehDriven.uid === ep.ride.car ? vehDriven : null;
             const sx = car ? rideSeats[ep.ride.seat] : null;
@@ -22842,7 +23022,7 @@ export default function AssetStudio({ game = false } = {}) {
               markHit(p, atkCX, p.x + pw / 2);
               const critNote = crit ? "💥 Critical! " : "";
               if (shrugsHit("player", playerAsset?.effects, dmg, k, p.x + pw / 2, p.y)) return true; // 🐞 / 🪞 the blow is spent, as a block spends it
-              playerHP.current = playerHpAfterHit(playerHP.current, dmg);
+              playerHP.current = playerHpAfterHit(playerHP.current, mountTakes(dmg));
               p.invuln = PLAYER_INVULN_FRAMES;
               if (playerHP.current <= 0) { playerDefeated(p, "💀 " + ea.name + " defeated you — back to the start."); }
               else {
@@ -22966,7 +23146,7 @@ export default function AssetStudio({ game = false } = {}) {
                 ep.sawAcc.player = stP.acc;
                 if (stP.whole <= 0) continue;
                 markHit(p, atkCX, p.x + pw / 2, false); // 🪚 a saw shakes, never shoves
-                playerHP.current = playerHpAfterHit(playerHP.current, stP.whole);
+                playerHP.current = playerHpAfterHit(playerHP.current, mountTakes(stP.whole, true));
                 if (playerHP.current <= 0) playerDefeated(p, "💀 " + ea.name + " sawed you down — back to the start.");
                 else afflictBody(p, { ...ew, stun: 0 }, DEFAULT_IGNITE_DPS, ea?.effects, ea);
                 continue;
@@ -23542,7 +23722,7 @@ export default function AssetStudio({ game = false } = {}) {
           const cStep = stepChargeLaser(p.laserCharge || 0, !!K.fire, canStartCharge, cFrames, dtMul);
           p.laserCharge = cStep.charge;
           p.laserCharged = cStep.charged;
-          if (cStep.started) bobAudio.moment({ asset: playtestWeapon, slot: "fire", x: p.x + pw / 2, y: p.y + ph * 0.4, maxSecs: 0 });
+          if (cStep.started) bobAudio.moment({ asset: playtestWeapon, slot: "fire", x: p.x + pw / 2, y: p.y + gph * 0.4, maxSecs: 0 });
           if (cStep.cancelled) bobAudio.stopAssetSlot(playtestWeapon, "fire");
           if (cStep.released) laserReleaseFire = true;
         }
@@ -23581,7 +23761,7 @@ export default function AssetStudio({ game = false } = {}) {
           // the beam from the raised barrel went over it, or clipped the head (Blake, 2026-11-26: "Brimstone
           // launcher misses. It goes for headshots and aims too high"). Released, it is still aimed.
           const aimingShot = p.aiming || laserReleaseFire;
-          const angleNow = playerPoseKey({ climbing: p.climbing, climbKind: p.climbKind, climbJumpKind: p.climbJumpKind, aiming: aimingShot, aimDir, crouch: p.crouch, walking: p.walking, topdown: p.topdown, tdView: p.tdView });
+          const angleNow = playerPoseKey({ mount: p.mount, climbing: p.climbing, climbKind: p.climbKind, climbJumpKind: p.climbJumpKind, aiming: aimingShot, aimDir, crouch: p.crouch, walking: p.walking, topdown: p.topdown, tdView: p.tdView });
           // The arm the render holds the gun in (heldArmOf): the twin while the sprite is mirrored, read
           // off the baked pose, where the twin is its own piece.
           const heldMirM = playerSpriteMirrored(basePlayerAsset, p.face);
@@ -23616,9 +23796,9 @@ export default function AssetStudio({ game = false } = {}) {
             // Mirrored-ness, not raw facing: an enemy-as-player sprite mirrors on the OTHER
             // facing (playerSpriteMirrored), and the muzzle has to follow the art or the shot
             // leaves from behind the body.
-            return { x: wrapLeftM + (playerSpriteMirrored(basePlayerAsset, p.face) ? renderWM - lx : lx), y: p.y + (mp.y / H) * ph };
+            return { x: wrapLeftM + (playerSpriteMirrored(basePlayerAsset, p.face) ? renderWM - lx : lx), y: p.y + (mp.y / H) * gph };
           };
-          let spawn = muzzleSpawn(0) || { x: p.x + pw / 2 + p.face * pw * 0.3, y: p.y + ph * 0.35 };
+          let spawn = muzzleSpawn(0) || { x: p.x + pw / 2 + p.face * pw * 0.3, y: p.y + gph * 0.35 };
           // × a 🎯 range item still running (activeRangeMult) — the same number shapes the arc and the
           // aim assist's reach, so a boosted shot both flies farther and locks on from farther.
           const rangePxNow = Math.max(1, playtestWeapon.projectileRange ?? DEFAULT_PROJECTILE_RANGE) * CW * rangeBoostMultiplier(playerAsset?.effects) * activeRangeMult(itemBuffs.current, nowT) * homingRangeMult(playtestWeapon, playerAsset?.effects); // 🧲 +20%. ?. — as the ▢ Plain box there is no asset, and this read froze the game on the first shot
@@ -23761,7 +23941,7 @@ export default function AssetStudio({ game = false } = {}) {
         else p.blocking = { t: guard.t };
         p.blockCd = guard.cd;
       }
-      bobAudio.sawLoop("player", !!(p.auto && p.auto.mode), playtestWeapon, p.x + pw / 2, p.y + ph * 0.45); // 🔊 the saw's Fire, looped while it runs (F) AND while it guards (Q) — Blake 11-27
+      bobAudio.sawLoop("player", !!(p.auto && p.auto.mode), playtestWeapon, p.x + pw / 2, p.y + gph * 0.45); // 🔊 the saw's Fire, looped while it runs (F) AND while it guards (Q) — Blake 11-27
       // 🪚 RUNNING: everybody on the other side inside the saw's 🎯 hitbox (its Fire art, on the arm raised to
       // AUTO_RUN_SWING_DEG — the same attach the swing's hit test makes) loses its DPS a little every frame.
       // Through their armour like a blow (incomingPlayerDamageExact, unrounded, so a small DPS is not floored
@@ -23769,7 +23949,7 @@ export default function AssetStudio({ game = false } = {}) {
       // fire, ice and poison are kept topped up while it bites. A unit's own raised saw turns it aside.
       // Guarding (Q) it bites as well, at a shorter reach (guardSawBoxes).
       if (p.auto && p.auto.mode && playerAsset && playtestWeapon) {
-        const angleS = playerPoseKey({ climbing: p.climbing, climbKind: p.climbKind, climbJumpKind: p.climbJumpKind, crouch: p.crouch, walking: p.walking, topdown: p.topdown, tdView: p.tdView });
+        const angleS = playerPoseKey({ mount: p.mount, climbing: p.climbing, climbKind: p.climbKind, climbJumpKind: p.climbJumpKind, crouch: p.crouch, walking: p.walking, topdown: p.topdown, tdView: p.tdView });
         const heldMirS = playerSpriteMirrored(basePlayerAsset, p.face);
         const heldPoseS = (ang) => (heldMirS ? bake(playerAsset, ang) : (playerAsset.angles[ang] || []));
         const armS = heldArmOf(heldPoseS(angleS), heldMirS);
@@ -23783,7 +23963,7 @@ export default function AssetStudio({ game = false } = {}) {
           const hbS = attachHeldToArms(weaponHitboxPieces(bake({ ...playtestWeapon, angles: weaponFireArt(wfitS.states, wPoseS) }, wPoseS)), curArmS, null, wHandS, wBaseS);
           const renderWS = CW * PLAYER_RENDER_W_CELLS;
           const wrapLeftS = p.x - (bodyShape.centerFrac * renderWS - pw / 2);
-          const sawBoxesRun = hbS.map((hb) => { const lx = (hb.x / W) * renderWS, bw = (hb.w / W) * renderWS; return { x: wrapLeftS + (heldMirS ? renderWS - (lx + bw) : lx), y: p.y + (hb.y / H) * ph, w: bw, h: (hb.h / H) * ph }; });
+          const sawBoxesRun = hbS.map((hb) => { const lx = (hb.x / W) * renderWS, bw = (hb.w / W) * renderWS; return { x: wrapLeftS + (heldMirS ? renderWS - (lx + bw) : lx), y: p.y + (hb.y / H) * gph, w: bw, h: (hb.h / H) * gph }; });
           const sawBoxes = sawReachDown(p.auto.mode === "guard" ? guardSawBoxes(sawBoxesRun, p.x + pw / 2, pw / 2, p.face, AUTO_GUARD_REACH_CELLS * CW) : sawBoxesRun, p.y + ph);
           const rawDps = meleeDpsOf((playtestWeapon.damage ?? 5) * tagDamageMultiplier(withTimedTagBoosts(playerAsset?.effects, itemBuffs.current, nowT), itemTagList(playtestWeapon)) * moneyPowerMultiplier(playerAsset?.effects, wallet.current), pstats.strength);
           const sawNotes = [];
@@ -23831,7 +24011,7 @@ export default function AssetStudio({ game = false } = {}) {
         if (p.waveCd <= 0) {
           const pWaveMouth = (() => {
             if (!playerAsset || !playtestWeapon) return null;
-            const angleW = playerPoseKey({ climbing: p.climbing, climbKind: p.climbKind, climbJumpKind: p.climbJumpKind, crouch: p.crouch, walking: p.walking, topdown: p.topdown, tdView: p.tdView });
+            const angleW = playerPoseKey({ mount: p.mount, climbing: p.climbing, climbKind: p.climbKind, climbJumpKind: p.climbJumpKind, crouch: p.crouch, walking: p.walking, topdown: p.topdown, tdView: p.tdView });
             const heldMirW = playerSpriteMirrored(basePlayerAsset, p.face);
             const heldPoseW = (ang) => (heldMirW ? bake(playerAsset, ang) : (playerAsset.angles[ang] || []));
             const poseBlocksW = heldPoseW(angleW);
@@ -23849,7 +24029,7 @@ export default function AssetStudio({ game = false } = {}) {
             const wrapLeftW = p.x - (bodyShape.centerFrac * renderWW - pw / 2);
             const lxW = (mpW.x / W) * renderWW;
             const cpW = p.crouch ? crouchArtPlane(poseBlocksW, renderWW, ph) : null;
-            const wyW = cpW ? p.y + (p.stepEase || 0) + cpW.top + (mpW.y / H) * cpW.height : p.y + (p.stepEase || 0) + (mpW.y / H) * ph;
+            const wyW = cpW ? p.y + (p.stepEase || 0) + cpW.top + (mpW.y / H) * cpW.height : p.y + (p.stepEase || 0) + (mpW.y / H) * gph;
             return { x: wrapLeftW + (heldMirW ? renderWW - lxW : lxW), y: wyW };
           })();
           booms.current.push(makeSoundWave({ x: p.x, y: p.y, w: pw, h: ph }, p.face, pWave, "player", "player", CW, pWaveMouth));
@@ -23916,7 +24096,7 @@ export default function AssetStudio({ game = false } = {}) {
               markHit(p, ix, pcx);
               if (shrugsHit("player", playerAsset?.effects, dmg, pr.shooterKey || null, pcx, p.y, pr.turnRolled === "player")) { /* 🐞 / 🪞 nothing lands on you · a rocket that struck you had its roll on contact (turnShot) */ }
               else {
-              playerHP.current = playerHpAfterHit(playerHP.current, dmg);
+              playerHP.current = playerHpAfterHit(playerHP.current, mountTakes(dmg));
               p.invuln = PLAYER_INVULN_FRAMES;
               if (playerHP.current > 0) afflictBody(p, pr);
               if (playerHP.current <= 0) { playerDefeated(p, "💀 Caught in the blast — back to the start."); }
@@ -23983,7 +24163,7 @@ export default function AssetStudio({ game = false } = {}) {
               markHit(p, ix, pcx);
               if (shrugsHit("player", playerAsset?.effects, dmg, "player", pcx, p.y)) { /* 🐞 your own blast: luck, never a reflect */ }
               else {
-              playerHP.current = playerHpAfterHit(playerHP.current, dmg);
+              playerHP.current = playerHpAfterHit(playerHP.current, mountTakes(dmg));
               p.invuln = PLAYER_INVULN_FRAMES;
               if (playerHP.current <= 0) { playerDefeated(p, "💀 Caught in your own blast — back to the start."); }
               else if ((pr.stun ?? 0) > 0) { stunPlayer(p, pr.stun); flash("💥 Caught in your own blast for " + dmg + crouchGuardNote(playerAsset?.effects, p.crouch) + " — 💫 stunned for " + pr.stun + "s (" + playerHP.current + " HP left)"); }
@@ -24007,7 +24187,7 @@ export default function AssetStudio({ game = false } = {}) {
         // centered on the same guide-hand point a weapon would use, riding the arm the same way.
         const unarmedSwing = !!(p.firing && p.firing.unarmed); // Q/V bare-handed swing — ignores the held weapon entirely
         if (unarmedSwing || !playtestWeapon || !isRanged(playtestWeapon.wtype)) {
-          const angleNow = playerPoseKey({ climbing: p.climbing, climbKind: p.climbKind, climbJumpKind: p.climbJumpKind, crouch: p.crouch, walking: p.walking, topdown: p.topdown, tdView: p.tdView });
+          const angleNow = playerPoseKey({ mount: p.mount, climbing: p.climbing, climbKind: p.climbKind, climbJumpKind: p.climbJumpKind, crouch: p.crouch, walking: p.walking, topdown: p.topdown, tdView: p.tdView });
           const heldMirH = playerSpriteMirrored(basePlayerAsset, p.face); // the swing is the held arm's, as drawn (heldArmOf)
           const heldPoseH = (ang) => (heldMirH ? bake(playerAsset, ang) : (playerAsset.angles[ang] || []));
           const armPiece = playerAsset ? heldArmOf(heldPoseH(angleNow), heldMirH) : null;
@@ -24050,7 +24230,7 @@ export default function AssetStudio({ game = false } = {}) {
               const swingMirrored = playerSpriteMirrored(basePlayerAsset, p.face);
               const swingBoxes = biteBox ? [biteBox] : hbPieces.map((hb) => {
                 const lxP = (hb.x / W) * renderWNow0, bw = (hb.w / W) * renderWNow0;
-                return { x: wrapLeft + (swingMirrored ? renderWNow0 - (lxP + bw) : lxP), y: p.y + (hb.y / H) * ph, w: bw, h: (hb.h / H) * ph };
+                return { x: wrapLeft + (swingMirrored ? renderWNow0 - (lxP + bw) : lxP), y: p.y + (hb.y / H) * gph, w: bw, h: (hb.h / H) * gph };
               });
               // PARRY: a swing that sweeps through an incoming shot knocks it out of the air. This
               // is what gives melee a reason to exist against a ranged enemy — you can close the
@@ -24401,7 +24581,7 @@ export default function AssetStudio({ game = false } = {}) {
               const dmg = incomingPlayerDamage(impactDmg, playerAsset?.defense ?? 0, p.face, g.x, p.x + pw / 2, backGuardReduce, crouchGuardReduce, p.crouch, !!(g.asset && g.asset.ignoreArmor));
               markHit(p, g.x, p.x + pw / 2);
               if (shrugsHit("player", playerAsset?.effects, dmg, g.throwerKey || null, p.x + pw / 2, p.y)) continue; // 🐞 / 🪞
-              playerHP.current = playerHpAfterHit(playerHP.current, dmg);
+              playerHP.current = playerHpAfterHit(playerHP.current, mountTakes(dmg));
               p.invuln = PLAYER_INVULN_FRAMES;
               if (playerHP.current <= 0) { playerDefeated(p, "💀 Blown off your feet — back to the start."); }
               else impactNote += " · 🪨 hit you for " + dmg + crouchGuardNote(playerAsset?.effects, p.crouch) + " (" + playerHP.current + " HP left)";
@@ -24643,11 +24823,11 @@ export default function AssetStudio({ game = false } = {}) {
             if (playerHP.current <= 0 || p.dying || vehDriven || !playtestWeapon || !isChargeLaser(playtestWeapon)) return null;
             const aimDegL = aimAngleDeg(p.aimDir, aimSteepDown(p)) + ((p.firing && p.firing.aimTilt) || 0);
             const aimRadL = Math.atan2(Math.sin(aimDegL * Math.PI / 180), (p.face || 1) * Math.cos(aimDegL * Math.PI / 180));
-            const angleL = playerPoseKey({ climbing: p.climbing, climbKind: p.climbKind, climbJumpKind: p.climbJumpKind, aiming: true, aimDir: p.aimDir, crouch: p.crouch, walking: p.walking, topdown: p.topdown, tdView: p.tdView });
+            const angleL = playerPoseKey({ mount: p.mount, climbing: p.climbing, climbKind: p.climbKind, climbJumpKind: p.climbJumpKind, aiming: true, aimDir: p.aimDir, crouch: p.crouch, walking: p.walking, topdown: p.topdown, tdView: p.tdView });
             const heldMirL = playerSpriteMirrored(basePlayerAsset, p.face);
             const heldPoseL = (ang) => (heldMirL ? bake(playerAsset, ang) : (playerAsset.angles[ang] || []));
             const armPieceL = playerAsset ? heldArmOf(heldPoseL(angleL), heldMirL) : null;
-            if (!armPieceL) return { x: p.x + pw / 2 + p.face * pw * 0.3, y: p.y + ph * 0.35, aimRad: aimRadL };
+            if (!armPieceL) return { x: p.x + pw / 2 + p.face * pw * 0.3, y: p.y + gph * 0.35, aimRad: aimRadL };
             const baseArmRotL = armPieceL.rot || 0, wPoseL = weaponArtPose(angleL);
             const aimingNowL = angleL !== "up";
             const curArmL = { ...armPieceL, rot: aimingNowL ? (armAimAbs(armPieceL.armPivot) + aimArmOffsetDeg(p.aimDir, aimSteepDown(p)) + ((p.firing && p.firing.aimTilt) || 0)) * armMirrorTwist(armPieceL) : baseArmRotL };
@@ -24656,11 +24836,11 @@ export default function AssetStudio({ game = false } = {}) {
             const wBaseL = wPoseL === angleL ? baseArmRotL : armBaseFrom(heldArmOf(heldPoseL(wPoseL), heldMirL), armPieceL, baseArmRotL);
             const heldL = (angles) => attachHeldToArms(bake({ ...playtestWeapon, angles: angles || blankAngles() }, wPoseL), curArmL, null, guideHandL, wBaseL);
             const mpL = heldShotPoint(heldL(weaponFireArt(wfitL.states, wPoseL)), heldL(wfitL.states.rest), heldArmView(curArmL));
-            if (!mpL) return { x: p.x + pw / 2 + p.face * pw * 0.3, y: p.y + ph * 0.35, aimRad: aimRadL };
+            if (!mpL) return { x: p.x + pw / 2 + p.face * pw * 0.3, y: p.y + gph * 0.35, aimRad: aimRadL };
             const renderWL = CW * PLAYER_RENDER_W_CELLS;
             const wrapLeftL = p.x - (bodyShape.centerFrac * renderWL - pw / 2);
             const lxL = (mpL.x / W) * renderWL;
-            return { x: wrapLeftL + (heldMirL ? renderWL - lxL : lxL), y: p.y + (mpL.y / H) * ph, aimRad: aimRadL };
+            return { x: wrapLeftL + (heldMirL ? renderWL - lxL : lxL), y: p.y + (mpL.y / H) * gph, aimRad: aimRadL };
           }
           if (!owner || !lv.enemies || !lv.enemies[owner]) return null;
           const aep = enemyPos.current[owner];
@@ -24763,7 +24943,7 @@ export default function AssetStudio({ game = false } = {}) {
                 const dmg = coldResistedHit(fireResistedHit(incomingPlayerDamage(sCrit ? (pr.damage ?? 5) * 2 : (pr.damage ?? 5), playerAsset?.defense ?? 0, p.face, pr.x, p.x + pw / 2, backGuardReduce, crouchGuardReduce, p.crouch, pr.ignoreArmor), pr, playerAsset?.effects), pr, playerAsset?.effects); // 🚒 / ❄️
                 markHit(p, pr.vx ? p.x + pw / 2 - pr.vx : pr.x, p.x + pw / 2);
                 if (!shrugsHit("player", playerAsset?.effects, dmg, pr.shooterKey || null, p.x + pw / 2, p.y, !(pr.boomerang || pr.beam))) { // 🐞 / 🪞 rolled in turnShot (a 🪃 / 🔴 beam still rolls here) — either way the round is spent below
-                playerHP.current = playerHpAfterHit(playerHP.current, dmg);
+                playerHP.current = playerHpAfterHit(playerHP.current, mountTakes(dmg));
                 p.invuln = PLAYER_INVULN_FRAMES; p.invulnPair = pr.pair || null;
                 if (playerHP.current > 0) afflictBody(p, pr);
                 if (playerHP.current <= 0) { playerDefeated(p, "💀 Shot down — back to the start."); }
@@ -25041,9 +25221,10 @@ export default function AssetStudio({ game = false } = {}) {
 
       let curPedKey = null, curDropKey = null, curDoorKey = null;
       // 🚗 From the driver's seat there is no door, pedestal, loot or person at your feet to offer you.
-      const doorHit = vehDriven ? null : doorOverlapping(lv, p.x, p.y, pw, ph, CW, CH);
-      const pedHit = doorHit || vehDriven ? null : pedestalOverlapping(lv, p.x, p.y, pw, ph, CW, CH); // a cell is a door OR a pedestal, never both
-      const dropHit = (doorHit || pedHit || vehDriven) ? null : enemyDropOverlapping(enemyDrops.current, p.x, p.y, pw, ph, CW);
+      const seated = !!vehDriven || !!p.mount; // 🐎 nor from the saddle: E gets you down first
+      const doorHit = seated ? null : doorOverlapping(lv, p.x, p.y, pw, ph, CW, CH);
+      const pedHit = doorHit || seated ? null : pedestalOverlapping(lv, p.x, p.y, pw, ph, CW, CH); // a cell is a door OR a pedestal, never both
+      const dropHit = (doorHit || pedHit || seated) ? null : enemyDropOverlapping(enemyDrops.current, p.x, p.y, pw, ph, CW);
       if (doorHit) {
         curDoorKey = doorHit.key;
         if (curDoorKey !== lastDoorKey) {
@@ -25109,7 +25290,7 @@ export default function AssetStudio({ game = false } = {}) {
         return { key: k2, dialogueId: dId, name: talkerName(dlg2), cx: ep2.x + sh2.centerFrac * rw2, cy: ep2.y + enemyStandH(ea2, CW) / 2 };
       };
       let curTalk = null;
-      if (!curDoorKey && !curPedKey && !curDropKey && !p.transitioning && !vehDriven) {
+      if (!curDoorKey && !curPedKey && !curDropKey && !p.transitioning && !seated) {
         // A sign whose "One time only" talk is spent is not there any more, as far as E is
         // concerned — skipped rather than matched and refused, so a person standing beside it can
         // still be talked to.
@@ -25181,7 +25362,7 @@ export default function AssetStudio({ game = false } = {}) {
       // where its actor starts (ANIM_REACH_CELLS) hands you to it. Last in the E chain, after doors,
       // pedestals, loot and people, and once played never again.
       let reachCut = null;
-      const eFree = !curDoorKey && !curPedKey && !curDropKey && !curTalk && !p.transitioning && !vehDriven;
+      const eFree = !curDoorKey && !curPedKey && !curDropKey && !curTalk && !p.transitioning && !seated;
       if (lv.markers) {
         const nowS = performance.now() / 1000;
         for (const mk in lv.markers) {
@@ -25358,12 +25539,42 @@ export default function AssetStudio({ game = false } = {}) {
       // for the chain above on the next frame (wasInteract).
       let carHere = null;
       if (!vehDriven && eFree && !reachCut && !frozen && !talkRef.current && !shopRef.current) carHere = vehSpotAt(p.x, p.y, pw, ph);
+      // 🐎 THE SAME E, FOR AN ANIMAL YOU COULD RIDE, after a car standing in the same place. Room for
+      // the taller box over your head, or there is no getting on.
+      let mountHere = null;
+      if (!seated && eFree && !reachCut && !carHere && !frozen && !talkRef.current && !shopRef.current && p.onGround && !p.crouch && !p.climbing && !p.topdown && !p.stairs && !p.flying && !isCreatureUnit(basePlayerAsset)) {
+        const cx = p.x + pw / 2; let bd = Infinity;
+        for (const k in (lv.enemies || {})) {
+          const ep2 = enemyPos.current[k]; if (!ep2 || Math.abs(ep2.x - p.x) > CW * 24) continue;
+          const ea2 = unitAssetAt(k, lv.enemies[k]);
+          if (!canMount(ea2, ep2, enemyHP.current[k], enemiesNonHostile(itemBuffs.current, nowT))) continue;
+          const b = unitBodyBox(ea2, ep2, CW), d = Math.abs(b.x + b.w / 2 - cx);
+          if (cx < b.x - CW || cx > b.x + b.w + CW || Math.abs(b.y + b.h - (p.y + ph)) > CH * 1.5 || d >= bd) continue;
+          const lift = mountLiftCells(ea2, playerHipY()) * CH;
+          const had = new Set(cellsHitW(p.x, p.y, pw, ph).map((h) => h.r + "," + h.c));
+          if (cellsHitW(p.x, p.y - lift, pw, ph).some((h) => !had.has(h.r + "," + h.c))) continue;
+          bd = d; mountHere = { k, ep: ep2, ea: ea2, b, lift };
+        }
+      }
       if (RK.interact && !p.carWasE && !frozen && !p.transitioning) {
-        if (vehDriven) { vehEject(p, vehDriven, pw, ph); vehDriven = null; p.wasInteract = true; }
+        if (mnt && p.mount) { dismount(p); mnt = null; p.vx = 0; p.wasInteract = true; }
+        else if (mountHere) {
+          const { ep: ep2, ea: ea2, b, lift } = mountHere, sh2 = sideBodyShape(ea2), rw2 = enemyRenderW(ea2, CW), seat = mountSeat(ea2);
+          const cxA = b.x + b.w / 2, seatX = ep2.x + (enemyNeedsFlip(ea2, ep2.face) ? W - seat.x : seat.x) * rw2 / W;
+          p.mount = { ep: ep2, lift, reach: Math.max(pw / 2, rw2 * sh2.fraction * 0.5 + Math.abs(seatX - cxA)), px: null };
+          ep2.ride = { mount: true }; ep2.climbing = null; ep2.climbJump = false;
+          if (!ep2.friendly) { ep2.friendly = true; ep2.allyKind = "talked"; ep2.turned = null; ep2.peaceful = false; } // yours now: it follows you when you get down
+          p.y -= lift; p.vx = 0; p.vy = 0; p.face = ep2.face || p.face;
+          if (cellsHitW(seatX - pw / 2, p.y, pw, ph + lift - 1).length === 0) p.x = seatX - pw / 2; // you go to the saddle, not the saddle to you
+          p.firing = null; p.throwAiming = false; p.blocking = null; p.wasInteract = true; mountHere = null;
+        }
+        else if (vehDriven) { vehEject(p, vehDriven, pw, ph); vehDriven = null; p.wasInteract = true; }
         else if (carHere) { const car = vehWake(carHere); car.driven = true; p.vehicle = car.id; vehDriven = car; vehSeat(p, car); carHere = null; }
       }
       p.carWasE = !!RK.interact;
       const carSig = carHere ? carHere.uid : "";
+      const mountSig = mountHere ? mountHere.ep.uid : "";
+      if (mountSig !== lastMountSig) { lastMountSig = mountSig; setMountPrompt(mountHere ? { x: mountHere.b.x + mountHere.b.w / 2, y: mountHere.b.y } : null); }
       if (carSig !== lastCarSig) { lastCarSig = carSig; const R = carHere ? carHere.R || carHere : null; setCarPrompt(R ? { x: R.x + R.w / 2, y: R.y } : null); }
 
       // Which connected Front sheet (if any) the player is currently tucked behind — asked of the
@@ -28560,6 +28771,7 @@ export default function AssetStudio({ game = false } = {}) {
   // `entry` (cells): where you stood less where the actor starts, eased out over the first moments
   // (animEntryOffset, `age` = seconds since the cut began), so a "Walk up + E" actor starts as you.
   const beginCut = (lv, mk, m, anim, si, entry) => {
+    dismount(player.current); // 🐎 a stage's actor has no horse
     const ik = animInstKey(lv, mk);
     animInst.current[ik] = { si, t: 0, done: false };
     cutRef.current = { ik, mk, m, anim, si, t: 0, el: 0, ended: false, entry: entry || null, age: 0 };
@@ -30350,7 +30562,7 @@ export default function AssetStudio({ game = false } = {}) {
     runOrigin.current = { x: 0, y: 0, w: ((startLevel && startLevel.cols) || 0) * LV_CELL, h: ((startLevel && startLevel.rows) || 0) * LV_CELL };
     // A session STARTING scores from zero (SCORE); one stopping keeps its total readable.
     if (!play || runStart) scoreRef.current = newScoreState();
-    roomReturn.current = null; arrivingFollowers.current = null; playEditorLevel.current = null; roomState.current = {}; vehLive.current = {}; vehWoken.current = new Set(); setCarPrompt(null); sessionRooms.current = {}; talkSpentSigns.current = new Set(); setDoorPrompt(null); activeObjective.current = { list: [], done: new Set() }; lastObjLevelKey.current = null; setObjectives([]); player.current = { x: 60, y: 40, vx: 0, vy: 0, onGround: false, crouch: false, face: 1, climbing: false, climbJump: false, climbKind: null, climbJumpKind: null, climbJumpGrab: false, dropCooldown: 0, onSlope: false, slopeDir: 0, slopeRun: 0, sliding: false, slideVx: 0, stepEase: 0, transitioning: null, arriving: 0, walking: false, walkPhase: 0, firing: null, wasFire: false, blocking: null, blockCd: 0, wasMelee: false, hitRegistered: false, aimDir: 0, extraJumped: false, wasJump: false, effectAnim: null, djGravMul: 1, invuln: 0, lifeGrace: 0, jumpHoldT: 0, onFire: 0, burnPool: 0, onPoison: 0, poisonPool: 0, inFlameAura: 0, inIceAura: 0, wasThrow: false, throwAiming: false, throwAim: 0, throwFiring: 0, throwFiringId: null, hangPhase: 0, stun: 0, down: 0, downCd: 0, topdown: false, tdView: "side", tdJumpY: null, stairs: false, stairHop: false }; projectiles.current = []; thrown.current = []; booms.current = []; throwStack.current = []; enemyHP.current = {}; unitHpSeen.current = {}; enemyPos.current = {}; enemyDrops.current = {}; followTrail.current = []; corpseStripped.current = {}; hazLife.current = {}; playRunId.current += 1; playerHP.current = maxPlayerHP(basePlayerAsset); livesUsed.current = 0; studioOneUps.current = 0; pedestalRolls.current = {}; pedestalDepleted.current = new Set(); enemyGearRolls.current = {}; liveSpawnCache.current.clear(); runWarmDone.current = new WeakSet(); equipped.current = {}; itemBuffs.current = []; setWallet(0); closeShop(); shopRolls.current = {}; setPedPrompt(null); setPickupBanner(null); hadFly.current = false; setFlyHint(0); respawnSpec.current = null; spawnReq.current = (startLevel && startLevel.isRoom) ? { roomDoor: true } : { gate: true }; animInst.current = {}; cutRef.current = null; setAnimPrompt(null); bobAudio.talk(null);
+    roomReturn.current = null; arrivingFollowers.current = null; playEditorLevel.current = null; roomState.current = {}; vehLive.current = {}; vehWoken.current = new Set(); setCarPrompt(null); setMountPrompt(null); player.current.mount = null; sessionRooms.current = {}; talkSpentSigns.current = new Set(); setDoorPrompt(null); activeObjective.current = { list: [], done: new Set() }; lastObjLevelKey.current = null; setObjectives([]); player.current = { x: 60, y: 40, vx: 0, vy: 0, onGround: false, crouch: false, face: 1, climbing: false, climbJump: false, climbKind: null, climbJumpKind: null, climbJumpGrab: false, dropCooldown: 0, onSlope: false, slopeDir: 0, slopeRun: 0, sliding: false, slideVx: 0, stepEase: 0, transitioning: null, arriving: 0, walking: false, walkPhase: 0, firing: null, wasFire: false, blocking: null, blockCd: 0, wasMelee: false, hitRegistered: false, aimDir: 0, extraJumped: false, wasJump: false, effectAnim: null, djGravMul: 1, invuln: 0, lifeGrace: 0, jumpHoldT: 0, onFire: 0, burnPool: 0, onPoison: 0, poisonPool: 0, inFlameAura: 0, inIceAura: 0, wasThrow: false, throwAiming: false, throwAim: 0, throwFiring: 0, throwFiringId: null, hangPhase: 0, stun: 0, down: 0, downCd: 0, topdown: false, tdView: "side", tdJumpY: null, stairs: false, stairHop: false }; projectiles.current = []; thrown.current = []; booms.current = []; throwStack.current = []; enemyHP.current = {}; unitHpSeen.current = {}; enemyPos.current = {}; enemyDrops.current = {}; followTrail.current = []; corpseStripped.current = {}; hazLife.current = {}; playRunId.current += 1; playerHP.current = maxPlayerHP(basePlayerAsset); livesUsed.current = 0; studioOneUps.current = 0; pedestalRolls.current = {}; pedestalDepleted.current = new Set(); enemyGearRolls.current = {}; liveSpawnCache.current.clear(); runWarmDone.current = new WeakSet(); equipped.current = {}; itemBuffs.current = []; setWallet(0); closeShop(); shopRolls.current = {}; setPedPrompt(null); setPickupBanner(null); hadFly.current = false; setFlyHint(0); respawnSpec.current = null; spawnReq.current = (startLevel && startLevel.isRoom) ? { roomDoor: true } : { gate: true }; animInst.current = {}; cutRef.current = null; setAnimPrompt(null); bobAudio.talk(null);
     // A loaded game comes in by the gate it was saved at, as a death in that level would put you back.
     if (runStart && runStart.resumeSpawn) spawnReq.current = runStart.resumeSpawn;
     if (resume) applyGameResume(resume, basePlayerAsset, runStart);
@@ -33788,7 +34000,7 @@ export default function AssetStudio({ game = false } = {}) {
                   // painted over open air (Trailor Park M7's crossing) drew you mid-JUMP whenever you
                   // stood or walked side-on there: legs split, body leaning into a leap that never came,
                   // and an aimed gun tipped with it (2026-10-17, "the arms are often wonky when aiming").
-                  const airborne = !p.onGround && !p.climbing && !p.topdown && !p.transitioning; // a jump or a fall — not standing, climbing, on a plane, or mid level-transition
+                  const airborne = !p.mount && !p.onGround && !p.climbing && !p.topdown && !p.transitioning; // a jump or a fall — not standing, climbing, on a plane, or mid level-transition
                   // hatsUnderArms: a look baked before the arms-over-hat rule still has its hat on top.
                   let blocks = playerAsset ? hatsUnderArms(livePlayerBlocks(angle)) : null;
                   // A drawn ENEMY used as the player: if it has a hand-drawn Attack pose and is
@@ -33843,7 +34055,12 @@ export default function AssetStudio({ game = false } = {}) {
                   // (Shoulder anchoring for clothing arm pieces now lives in armAnchorFinder /
                   // rigidArmFollow at module level — anchored by NEAREST on-screen arm, not by
                   // mirror parity, and shared by the ladder, bars, melee and aim branches.)
-                  if (blocks && p.climbing && p.climbKind === "ladder") {
+                  if (blocks && p.mount) {
+                    // 🐎 IN THE SADDLE (see MOUNTS). A shot, swing, throw or block takes the arms in the
+                    // branches below, as it does in the air, and only the legs sit then.
+                    const mPose = { arm: MOUNT_ARM_DEG, legSwing: (playerArtFacesRight(basePlayerAsset) ? -1 : 1) * MOUNT_LEG_DEG };
+                    blocks = mountedPoseBlocks(blocks, mPose, playerArtFacesRight(basePlayerAsset), !!(p.firing || p.aiming || p.throwAiming || p.throwFiring > 0 || p.blocking || playtestWeapon));
+                  } else if (blocks && p.climbing && p.climbKind === "ladder") {
                     const { legIds, armIds } = identifyLimbs(blocks);
                     const anchorOf = armAnchorFinder(blocks);
                     blocks = blocks.map((b) => {
@@ -34244,6 +34461,7 @@ export default function AssetStudio({ game = false } = {}) {
                   })() : "";
                   const pShake = hitShakeOffset(p.hitShake); // 💥 the jolt of a blow that just landed (applyHitKick)
                   const style = { ...spriteRingVars(renderW), left: p.x - (bodyShape.centerFrac * renderW - pw / 2) + pShake.x, top: p.y + (p.stepEase || 0) - climbLift + stompDip + flyBob + pShake.y, width: renderW, height: ph, transform: (dyingDeg != null ? [flip, shrink, "translateY(" + (-fallOverLiftPx(blocks, renderW, ph, dyingDeg)).toFixed(2) + "px)", "rotate(" + dyingDeg.toFixed(1) + "deg)"] : downed ? [flip, shrink, "translateY(" + (-downLift).toFixed(2) + "px)", LAY_FLAT_ROT_CSS] : rollCss ? [flip, rollCss] : [flip, shrink, lean]).filter(Boolean).join(" ") || "none", ...((dyingDeg != null || downed || p.hsFall || doorT < 1) ? { transformOrigin: "50% 100%" } : {}), opacity: doorT < 1 ? (DOOR_MIN_OPACITY + (1 - DOOR_MIN_OPACITY) * doorT) : (p.invuln > 0 && Math.floor(p.invuln / 4) % 2 ? 0.5 : 1) };
+                  if (p.mount) style.zIndex = 5001; // 🐎 over the animal, so your near leg hangs down its side
                   const pStatusCss = bodyStatusFilter(p); // 🔥 the burn's glow / ❄️ the white rim, for the whole of each
                   if (pStatusCss) style.filter = pStatusCss;
                   else if (doorT < 1) style.filter = "brightness(" + (0.35 + 0.65 * doorT).toFixed(2) + ")"; // dimmer the deeper into the doorway you are
@@ -34397,7 +34615,7 @@ export default function AssetStudio({ game = false } = {}) {
                   // survives the handoff that re-files it under a new "r,c" (moveRunUnit); its key
                   // until then (the first frame of a level, before the loop has seeded it).
                   const uKey = ep && ep.uid ? "u" + ep.uid : "enp" + U.ns + k;
-                  if (!isDead && ep && ep.ride) return null; // 🧍 riding in your car: drawn in it (vehCarEl)
+                  if (!isDead && ep && ep.ride && !ep.ride.mount) return null; // 🧍 riding in your car: drawn in it (vehCarEl)
                   if (offScreen(eLeft - LV_CELL * 2, eTop - LV_CELL * 2, eRenderW + LV_CELL * 4, eph + LV_CELL * 4)) return null; // off the screen: no sprite this frame (its AI still runs — see cullView)
                   const hitboxOffset = eShape.centerFrac * eRenderW - epw / 2; // hitbox-left relative to the wider render box — constant regardless of live position
                   const eFootAnchor = Math.max(0, 1 - eShape.topFrac - eShape.heightFrac) * eph; // empty canvas below the drawn feet: shift the art down by it so the visible feet rest on the ground instead of hovering by that gap (scales with the enemy, so big/tall enemies do not float)
@@ -34944,6 +35162,7 @@ export default function AssetStudio({ game = false } = {}) {
                     : "🚪 Press E to leave";
                   return <div key="doorprompt" className="doorPromptFloat" style={{ left: c * LV_CELL + LV_CELL / 2, top: r * LV_CELL - 6 }}>{txt}</div>;
                 })()}
+                {play && mountPrompt && <div key="mountprompt" className="doorPromptFloat" style={{ left: mountPrompt.x, top: mountPrompt.y - 6 }}>Press E to ride</div>}
                 {play && carPrompt && <div key="carprompt" className="doorPromptFloat" style={{ left: carPrompt.x, top: carPrompt.y - 6 }}>🚗 Press E to drive</div>}
                 {/* 💬 "PRESS E TO TALK", and it is deliberately loud. Signs are invisible in play
                     (you paint your own board over the cell) so this is the only thing that says
@@ -36456,6 +36675,10 @@ export default function AssetStudio({ game = false } = {}) {
               {asset.type === "enemy" && <label className="chk"><input type="checkbox" checked={asset.hostile === false} onChange={(e) => setAsset((a) => ({ ...a, hostile: !e.target.checked }))} /> 🕊️ Not hostile</label>}
               {asset.type === "enemy" && <label className="chk"><input type="checkbox" checked={!!asset.poison} onChange={(e) => setAsset((a) => ({ ...a, poison: e.target.checked, poisonDps: a.poisonDps ?? POISON_DAMAGE_DPS }))} /> 🧪 Poison attacks</label>}
               {asset.type === "enemy" && !!asset.poison && <label className="slider">Poison / tick<input type="range" min="1" max="20" step="1" value={asset.poisonDps ?? POISON_DAMAGE_DPS} onChange={(e) => setAsset((a) => ({ ...a, poisonDps: +e.target.value }))} /><span className="hint2" style={{ marginLeft: 6 }}>{(asset.poisonDps ?? POISON_DAMAGE_DPS)} HP/tick · {POISON_DAMAGE_SECS}s</span></label>}
+              {asset.type === "enemy" && <label className="chk" title="You can get on it with E when it is not hostile"><input type="checkbox" checked={!!asset.rideable} onChange={(e) => setAsset((a) => ({ ...a, rideable: e.target.checked }))} /> Rideable</label>}
+              {asset.type === "enemy" && asset.rideable && <label className="chk" title="Where the rider sits, on the Side drawing">Saddle
+                {["x", "y"].map((ax) => <input key={ax} type="number" step="1" style={{ width: 56, marginLeft: 6 }} value={Math.round(mountSeat(asset)[ax])} onChange={(e) => { const n = +e.target.value; setAsset((a) => ({ ...a, ridePoint: cleanRidePoint({ ...mountSeat(a), [ax]: n }) })); }} />)}
+              </label>}
               {asset.type === "enemy" && <label className="chk" title="Flies instead of walking and flaps pieces flagged as 💪 Arm (wings)"><input type="checkbox" checked={!!asset.flies} onChange={(e) => setAsset((a) => ({ ...a, flies: e.target.checked }))} /> 🦸 Flies</label>}
               {asset.type === "enemy" && <label className="slider">⚔️ Attack range<input type="number" min="1" value={Math.round((asset.attackRange ?? DEFAULT_ATTACK_RANGE) / LV_CELL)} onChange={(e) => setAsset((a) => ({ ...a, attackRange: Math.max(1, +e.target.value || 1) * LV_CELL }))} style={{ width: 60 }} /><span className="hint2" style={{ marginLeft: 6 }}>cells</span></label>}
               {/* GROUND LINE, per pose. Without one the lowest drawn pixel is treated as the floor,
