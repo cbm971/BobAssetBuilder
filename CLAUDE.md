@@ -646,7 +646,7 @@ plus traps it does not cover:
   at full it was "too loud". A silent menu read to him as "the game audio didn't work".
 - Options volumes go through `bobAudio.setVolumes` (master gain + music element); the studio
   never calls it. The game's music follows the slider, not the studio's 🎵 toggle.
-- His menu has no Credits screen yet; the game-icons.net symbols still need crediting somewhere.
+- **Credits** is a row inside Options (main menu only, `GAME_CREDITS`, gameShell.js), so the main menu stays his list.
 - **Options → Upload File (2026-10-18)** takes a file from the studio (Export everything, or one asset) and
   updates THIS address's items from it (`gameUploadFile`, App.js; the row is `onUpload` on OptionsPanel, main
   menu only). It is the studio's `restoreBackup`, but a full export is passed in as a version-1 backup, so it
@@ -697,6 +697,39 @@ plus traps it does not cover:
 - The name box's CSS is `.gRoot .gLb input.gLbName`. The studio's `.bb input:not([type])` (font:inherit, the
   blue box) beats a plain class, and the game still sits inside `.bb`.
 - The packaged Beta must keep `LEADERBOARD_URL`. The Worker answers any origin (`*`), a local file included.
+
+## The Fantasy floor and what comes after the demo (2026-12-21)
+
+- **The demo is two floors, and `?full` in the address turns the rest on** (`fullGameOn`, `playFloors`,
+  `floorIsHidden`, gameFront.js). Without it nothing of a later floor shows: levels, menu backdrops, Unlocks,
+  medals. Never put Fantasy in the demo by adding it to a list that skips `playFloors`.
+- **`homeFloor` on an asset is the one floor it rolls on** (`floorAssets`: pedestals, shops, bodies, gear tags,
+  Lucky Find). Every new item for a later floor carries it, or it turns up in Trailer Park under a tag like
+  "Rare". His own T2 pieces have none and roll everywhere, as before.
+- **A floor-end animation can name the next floor (`toFloor`)**: Vietnam's end is his Beta Ending in the demo and
+  `fiseki1` "Reincarnation" when Fantasy follows.
+- **The start of Fantasy is his spec:** the System talks briefly while Bob is reincarnated, a flash of white, then
+  Bob is on the grass and stands up. **The System is only ever a voice, never drawn, and there is no portal.**
+  `fadeWhite` on an animation state makes its fade white (`animFadeCss`).
+- **T2 gear is a little stronger and dearer per rank than Trailer Park's and is tagged "T2"** plus one class tag
+  (Knight, Viking, Elf, Magic, Rogue, Dragon). Fantasy pedestals and shops always AND with T2 or a class tag:
+  "Drink" alone put a 5LOKO in the tavern. A shop's "or" sides may each hold an "and": "T2 and Food or T2 and Drink".
+- **🎁 `give` is a dialogue act** that drops one named item at your feet (`giveableItems`).
+- **🐎 Mounts** (the MOUNTS block, `creatureRideable`, `mountSeat`, `p.mount`): a creature ticked Rideable is
+  got onto with E while it is not hostile, and off with E. `ridePoint` is the saddle on the Side canvas. It is a
+  follower: it crosses seams, doors and saves with you, and a load sets it down beside you, not under you. The
+  Giraffe (`g1raff3`) is Rideable, so a caught one can be ridden. An animal people stand next to needs to be more
+  than 6 cells from a talker, or E talks.
+- **A tree never has a flat floating underside or a cut-off trunk** (Blake). The canopy hangs in lobes, the trunk
+  forks up between them, and its roots follow the slope.
+- **Every creature needs two or more x-separated `limb:"leg"` columns, one with no legs too.** With none flagged
+  the engine swings the lowest piece, which is a slime's whole body, and it walked as a splitting jellyfish.
+  Give it two small feet hidden inside the body.
+- Rooms: "Hero Cottage" (S1), "Cottage", "Tavern", "Dungeon", each of the last three with a Shop Keeper and an Evil
+  Shop Keeper version. Templates to copy: "Fantasy Template" and "Fantasy Room Template" (Floor "Template", never
+  in a run). Every street level shares one edge backdrop, so any two join. Background paint draws at about 0.42 of
+  its brightness, so fantasy backdrop colours are stored pale.
+- `window.__bobPlay` (dev hook) exposes the live player, level, run and units for a headless drive.
 
 ## Architecture — where things are
 

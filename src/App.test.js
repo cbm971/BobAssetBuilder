@@ -16929,7 +16929,7 @@ describe("enemy armor and piercing barrel hits stay intact", () => {
   test("every direct hit site on units routes through incomingUnitDamage", () => {
     const src = require("fs").readFileSync(require("path").join(__dirname, "App.js"), "utf8");
     const calls = (src.match(/incomingUnitDamage\(/g) || []).length; // definition is "incomingUnitDamage = ("
-    expect(calls).toBe(13); // +1: your 🦔 roll ball running into a unit (2026-11-28)
+    expect(calls).toBe(14); // +1: a mount taking the blow meant for its rider (mountTakes, 2026-12-21); +1: your 🦔 roll ball running into a unit (2026-11-28)
   });
 });
 

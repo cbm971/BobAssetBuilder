@@ -6579,3 +6579,26 @@ Blake: "some type of hat / hair anti clipping mechanism. One that doesn't make o
   - The side-poke rule bit Bobena's bun hanging out under the Hedgehog's back spikes -> a side run whose open end traces up through hair into the hat is hanging out underneath: left whole.
   - Corners past a hat corner were left as lone nicks -> a crumb pass, run after every piece's trims so a neighbour block that is itself trimmed does not count as "still showing" (left a hairline sliver in the live app the first time).
 - Verified in Dress Bob (dev server, live saves): BoB + Bobena Skin + Hedgehog Hat, Front and Side, clipPaths off vs on.
+
+## 2026-12-21: the Fantasy floor, mounts, and the gate after the demo
+
+Blake asked for a long stretch: easy fixes first, then the level after Bob is isekai'd, a fantasy template, T2 items
+"very slightly stronger and more expensive per rank than the F1 items", rideable horses, a rideable pet giraffe,
+and "the demo is still just supposed to be the first two floors".
+
+- What was built: S1, twelve middles (M1-M12), E1 with the throne room, ten rooms in four kinds, two templates, ten beasts plus four
+  horses, a cast of villagers and enemies, eight textures, T2 weapons, armour, food and potions.
+- The gate came first. Pools are matched by tag over the whole library, so the first fantasy sword would have
+  rolled in Trailer Park. `homeFloor` filters the library before every pool. Checked over 300 seeds each of
+  Trailer Park and Vietnam: every run is the one it was before.
+- The first start had a stone ruin, a portal and the System as a blue window with a face. He turned both down: a
+  voice "while you're being reincarnated", "then a flash of white and you're on the ground". The class pick the
+  System offered became the Milkmaid's gift. A full-screen scene drew Bob as a grey box because only stages in a
+  level were passed the player's look; it is passed now.
+- The first trees were wide ovals with a flat cut under them ("floating flat bottom"). Each is five round clumps now.
+- Playtest finds: the slimes split in half as they walked (no leg pieces), the Cave Spider slid as one block (its
+  sixteen leg pieces overlapped into one column, so only the shins are flagged now), a barrel stood sunk in a slope,
+  the stable hand took E away from the horse, and the tavern could roll a 5LOKO.
+- Driven in the running game: every ground route both ways, every ladder and stair up and down, the Hero Cottage door in and
+  out, a mount across a seam, Quit to Main Menu and Load with the horse, Vietnam E1 -> void -> flash -> grass with
+  `?full`, the Beta Ending without it, and the throne room -> "To be continued".

@@ -1,5 +1,5 @@
 {
- "set": "07318bc90b7dcb54",
+ "set": "5e6f9cb48ad30abb",
  "part": 6,
  "levels": [
   {
@@ -106193,8 +106193,8 @@
     "19,28": {
      "kind": "pedestal",
      "cats": [
-      "Drink",
-      "Common"
+      "T2",
+      "Drink"
      ],
      "logic": "and"
     }
@@ -106244,7 +106244,8 @@
    },
    "isRoom": true,
    "roomTag": "Tavern",
-   "savedAt": 1797891755459
+   "editedFrom": 1797891755459,
+   "savedAt": 1797895209208
   },
   {
    "id": "frmtav1s",
@@ -183202,7 +183203,7 @@
        "to": "",
        "act": "shop",
        "tone": "good",
-       "shopTag": "Food or Drink"
+       "shopTag": "T2 and Food or T2 and Drink"
       },
       {
        "id": "fdsnck1a1",
@@ -183217,7 +183218,8 @@
    },
    "sound": "lhxmbye",
    "soundVol": 0.7,
-   "savedAt": 1797891755459
+   "editedFrom": 1797891755459,
+   "savedAt": 1797895209208
   },
   {
    "id": "fdinn01",
@@ -183235,7 +183237,7 @@
        "to": "",
        "act": "shop",
        "tone": "good",
-       "shopTag": "Potion or Drink"
+       "shopTag": "T2 and Potion or T2 and Drink"
       },
       {
        "id": "fdinn01a1",
@@ -183250,7 +183252,8 @@
    },
    "sound": "lhxmbye",
    "soundVol": 0.7,
-   "savedAt": 1797891755459
+   "editedFrom": 1797891755459,
+   "savedAt": 1797895209208
   },
   {
    "id": "fdkni01",

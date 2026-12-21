@@ -1,5 +1,5 @@
 // The floors after the demo (2026-12-21): what is built for them never shows in the two-floor game.
-import { floorAssets, floorLootAssets, pedestalItemPool, shopStock, enemyGearTagPool, enemyTagPool, gameKillableIds, runFloors, buildRun, migrateLevel } from "./App";
+import { floorAssets, floorLootAssets, pedestalItemPool, shopStock, enemyGearTagPool, enemyTagPool, gameKillableIds, runFloors, buildRun, migrateLevel, editorReachIssues, multiLegPivot, itemRank } from "./App";
 import { GAME_FLOORS, playFloors, floorIsHidden, gameNextFloor, menuLevelLineup, unlockPool, levelOffRun } from "./gameFront";
 import { floorEndAnim, migrateAnim } from "./anim";
 
@@ -79,5 +79,57 @@ describe("the give act", () => {
   it("offers gear, weapons and consumables, never skins, people or props", () => {
     const list = [{ id: "1", type: "weapon", name: "B" }, { id: "2", type: "equipment", slot: "skin", name: "S" }, { id: "3", type: "item", name: "A" }, { id: "4", type: "prop", name: "P" }, { id: "5", type: "equipment", slot: "hat", name: "C" }, { id: "6", type: "character", name: "D" }];
     expect(giveableItems(list).map((a) => a.id)).toEqual(["3", "1", "5"]);
+  });
+});
+
+describe("a shop tag's or-sides may each ask for several tags", () => {
+  const it2 = (id, cats) => item(id, { categories: cats });
+  const stock = [it2("ale", ["T2", "Drink", ""]), it2("cola2", ["T1", "Drink", ""]), it2("pie", ["T2", "Food", ""]), it2("hat", ["T2", "Hat", ""])];
+  const names = (tag) => shopStock(stock, tag).map((a) => a.id).sort();
+  it("T2 and Drink or T2 and Food", () => expect(names("T2 and Drink or T2 and Food")).toEqual(["ale", "pie"]));
+  it("plain or / and are as before", () => {
+    expect(names("Drink or Food")).toEqual(["ale", "cola2", "pie"]);
+    expect(names("T2 and Drink")).toEqual(["ale"]);
+  });
+});
+
+describe("the REAL library's Fantasy floor", () => {
+  const lib = require("./libraryFiles").readLibraryFile(require("path").join(__dirname, "..", "asset-data", "library.json"));
+  const levels = lib.levels.filter((l) => l.floor === "Fantasy" && !l.isRoom);
+  const own = lib.assets.filter((a) => a.homeFloor === "Fantasy");
+  it("has levels, and every run on it is a whole run", () => {
+    expect(levels.length).toBeGreaterThan(8);
+    for (let i = 0; i < 40; i++) expect(buildRun(lib.levels, "f" + i, { floor: "Fantasy" }).order.length).toBe(8);
+  });
+  it("rolls none of its things on the two demo floors", () => {
+    const ids = new Set(own.map((a) => a.id));
+    for (const floor of ["Trailer Park", "Vietnam"]) for (const cats of [[], ["T2"], ["Rare"], ["Good"], ["Heal"]]) {
+      expect(pedestalItemPool(floorAssets(lib.assets, floor), cats, "and").filter((a) => ids.has(a.id))).toEqual([]);
+    }
+  });
+  it("has no pedestal that can roll a Legendary, or that rolls nothing", () => {
+    const pool = floorAssets(lib.assets, "Fantasy");
+    const rooms = new Set(levels.flatMap((l) => Object.values(l.markers || {}).filter((m) => m.kind === "door").map((m) => m.tag)));
+    for (const l of lib.levels.filter((x) => levels.includes(x) || rooms.has(x.roomTag))) for (const m of Object.values(l.markers || {})) if (m.kind === "pedestal") {
+      const got = pedestalItemPool(pool, m.cats, m.logic);
+      expect([l.name, got.length > 0, got.filter((a) => itemRank(a) === "mystic").map((a) => a.name)]).toEqual([l.name, true, []]);
+    }
+  });
+  it("is made of things his editor can make", () => {
+    for (const a of own) expect([a.name, editorReachIssues(a)]).toEqual([a.name, []]);
+  });
+  it("walks every creature on two legs or more, never on its whole body", () => {
+    for (const a of own.filter((x) => x.type === "enemy" && x.enemyKind !== "look" && !x.flies)) {
+      const side = (a.angles && a.angles.side) || [];
+      const legs = new Set(side.filter((p) => p.limb === "leg").map((p) => p.id));
+      expect([a.name, !!multiLegPivot(side, legs, 10)]).toEqual([a.name, true]);
+    }
+  });
+  it("keeps each keeper's version of a room the same room", () => {
+    const same = ({ id, name, savedAt, editedFrom, enemies, markers, ...rest }) => rest;
+    for (const n of ["Cottage", "Tavern", "Dungeon"]) {
+      const base = lib.levels.find((l) => l.name === n);
+      for (const v of [" Shop Keeper", " Evil Shop Keeper"]) expect(same(lib.levels.find((l) => l.name === n + v))).toEqual(same(base));
+    }
   });
 });

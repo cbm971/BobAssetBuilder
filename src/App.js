@@ -4704,7 +4704,10 @@ export const shopTagFilter = (tag) => {
 export const shopStock = (assets, tag) => {
   const f = shopTagFilter(tag);
   if (!f.cats.length) return [];
-  return (assets || []).filter((a) => HAS_CATEGORIES(a) && !isMoneyItem(a) && itemMatchesPedestal(a, f.cats, f.logic));
+  // "T2 and Drink or T2 and Food": each side of an "or" may itself ask for several tags at once, or the
+  // fantasy tavern could only sell everything drinkable (5LOKO included) or nothing to eat.
+  const sides = f.logic === "or" ? f.cats.map(shopTagFilter).map((s) => (s.cats.length > 1 ? s : { cats: s.cats, logic: "or" })) : [f];
+  return (assets || []).filter((a) => HAS_CATEGORIES(a) && !isMoneyItem(a) && sides.some((s) => itemMatchesPedestal(a, s.cats, s.logic)));
 };
 // Sorted for the shelf: dearest last, so a row of prices reads as a ladder. Ties keep name order
 // rather than library order — two identically-priced hats jumping around between visits reads as
