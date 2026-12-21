@@ -64,3 +64,20 @@ test("a closing scene that leads to a floor plays only on the way there", () => 
   }
   expect("toFloor" in beta).toBe(false);
 });
+
+// 🎁 A conversation can hand you an item (the System's class choice).
+describe("the give act", () => {
+  const { migrateDialogue, dialogueAdvance, giveableItems, dialogueActNeedsPerson } = require("./App");
+  const tree = { id: "d", name: "d", start: "n", nodes: { n: { id: "n", speaker: "S", text: "Pick.", choices: [{ id: "a", text: "Sword.", to: "", act: "give", giveId: "sword1" }, { id: "b", text: "Nothing.", to: "", act: "" }] } } };
+  it("carries the item through a load and out of the choice, and only when one is set", () => {
+    const d = migrateDialogue(tree);
+    expect(dialogueAdvance(d, "n", 0)).toMatchObject({ ok: true, act: "give", giveId: "sword1" });
+    expect("giveId" in d.nodes.n.choices[1]).toBe(false);
+    expect("giveId" in dialogueAdvance(d, "n", 1)).toBe(false);
+    expect(dialogueActNeedsPerson("give")).toBe(false);
+  });
+  it("offers gear, weapons and consumables, never skins, people or props", () => {
+    const list = [{ id: "1", type: "weapon", name: "B" }, { id: "2", type: "equipment", slot: "skin", name: "S" }, { id: "3", type: "item", name: "A" }, { id: "4", type: "prop", name: "P" }, { id: "5", type: "equipment", slot: "hat", name: "C" }, { id: "6", type: "character", name: "D" }];
+    expect(giveableItems(list).map((a) => a.id)).toEqual(["3", "1", "5"]);
+  });
+});

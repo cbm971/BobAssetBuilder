@@ -1,5 +1,5 @@
 {
- "set": "1a40c905fe8206de",
+ "set": "fa1ac4e93a34f4b4",
  "part": 1,
  "assets": [
   {
@@ -454097,12 +454097,31 @@
     ]
    },
    "scale": 2.1,
-   "savedAt": 1791514171592,
+   "savedAt": 1797891755459,
    "holdPoint": {
     "side": {
      "x": 10,
      "y": 82
     }
+   },
+   "sounds": {
+    "attack": "5542xx2",
+    "hurt": "n5wassx",
+    "death": "b9qzwp7"
+   },
+   "editedFrom": 1792267324772,
+   "soundVol": {
+    "attack": 0.5,
+    "hurt": 0.05,
+    "death": 0.05
+   },
+   "flies": false,
+   "poison": false,
+   "poisonDps": 2,
+   "rideable": true,
+   "ridePoint": {
+    "x": 104,
+    "y": 129
    }
   },
   {

@@ -4,7 +4,7 @@ import { flushSync } from "react-dom";
 // the game's own front end will play the same data without the studio — see src/audio.js. The clip
 // hash there is the same function the dev server and the keeper use (saveKeeperCore.clipHash), held
 // identical by a test, so all three name a sound file the same way.
-import { ANIM_POSES, ANIM_TRIGGERS, ANIM_ENDINGS, ANIM_STAND_HIP_CELLS, newAnim, migrateAnim, animActorPromptSpot, animLayerAt, animFrame, animShotsBetween, animMirrorValues, animPropTransform, animStateDur, animStep, animCanSkip, ANIM_SKIP_LEAVE_MS, animFadeAt, animPromptUp, animActorShown, animClothShape, CLOTH, CLOTH_LOOK, clothLook, animReachAt, animReachPromptState, animSceneryStep, animEntryOffset, animWalkedIn, animPropPoint, animHandsAt, animRopeShape, ROPE, ROPE_LOOK, ANIM_REACH_CELLS, ANIM_PROP_SIZE_MAX, animKeyIndexAt, animAddKey, animSetValues, animShiftLayer, animDeleteKey, animMoveKey, animSetState, animSetLength, animCutStart, animCutEnd, animAddState, animDeleteState, animMoveState, animAddLayer, animSetLayer, animRemoveLayer, animMoveLayer, animStageBox, animMarkerFlipped, floorEndAnim, animScreenFit, ANIM_TEXT_COLOR, animTalkOpen, ANIM_LOOK_SIZE, ANIM_LOOK_SIZE_MAX } from "./anim";
+import { ANIM_POSES, ANIM_TRIGGERS, ANIM_ENDINGS, ANIM_STAND_HIP_CELLS, newAnim, migrateAnim, animActorPromptSpot, animLayerAt, animFrame, animShotsBetween, animMirrorValues, animPropTransform, animStateDur, animStep, animCanSkip, ANIM_SKIP_LEAVE_MS, animFadeAt, animFadeCss, animPromptUp, animActorShown, animClothShape, CLOTH, CLOTH_LOOK, clothLook, animReachAt, animReachPromptState, animSceneryStep, animEntryOffset, animWalkedIn, animPropPoint, animHandsAt, animRopeShape, ROPE, ROPE_LOOK, ANIM_REACH_CELLS, ANIM_PROP_SIZE_MAX, animKeyIndexAt, animAddKey, animSetValues, animShiftLayer, animDeleteKey, animMoveKey, animSetState, animSetLength, animCutStart, animCutEnd, animAddState, animDeleteState, animMoveState, animAddLayer, animSetLayer, animRemoveLayer, animMoveLayer, animStageBox, animMarkerFlipped, floorEndAnim, animScreenFit, ANIM_TEXT_COLOR, animTalkOpen, ANIM_LOOK_SIZE, ANIM_LOOK_SIZE_MAX } from "./anim";
 import { SOUND_EVENTS, assetSoundSlots, withAssetSound, SOUND_BOARD_ID, newSoundBoard, isSoundRecord, isSoundBoard, CLIP_MAX_BYTES, clipExtOf, fmtClipSize, fmtClipDur, createAudioEngine, PICKUP_LEGENDARY_STRETCH, clipHash, clipNameOk, clipMatches, talkSeconds, dialogueSoundId, soundVolume, SOUND_VOL_MAX, slotVolume, withSlotVolume, oneVolume, splitHurtDeath, EXPLOSION_MIN_GAIN, houseBasics } from "./audio";
 // THE GAME (2026-10-17): BOB as players get it — title, main menu, saved games, options,
 // unlocks — is this same component started with `game` (src/index.js, at the /game address). Its
@@ -5159,6 +5159,11 @@ export const DIALOGUE_ACTS = {
   // It pays EVERY time the option is picked — to pay only once, tick One time only on its LINE
   // (dialogueEntryNode), which is what his owner does. `anyone`: a sign can hand money out too.
   money: { label: "💵 Give you money", blurb: "They hand you the amount you type in the box that appears. Tick One time only on the line if it should only ever happen once.", flash: MONEY_CHAR + " {name} · +{n}", moneyParam: true, anyone: true },
+  // 🎁 AN ITEM FOR YOU (2026-12-21, the System's "pick your class"). It lands at your feet as an
+  // ordinary drop, so taking it is the same E, the same comparison and the same swap as any loot:
+  // nothing in your hands is ever thrown away by a conversation. `itemParam`, like `tagParam`: the
+  // act needs one item picked on the option (`giveId`). One time only on the line pays it once.
+  give: { label: "🎁 Give you an item", blurb: "They put the item you pick at your feet, to take or leave. Tick One time only on the line if it should only ever happen once.", flash: "🎁 {name} hands you something.", itemParam: true, anyone: true },
   // 💵😡 A STICK-UP (Blake, 2026-11-28, Liquor Store 1's "This is a stick-up!": it "should both give
   // you money and turn them hostile"). The two halves in one act, money first, so the till is in
   // your pocket before the bat comes out from under the counter.
@@ -5171,6 +5176,8 @@ export const DIALOGUE_ACTS = {
   joinTurn: { label: "🟢😡 Join you, the others here turn on you", blurb: "They fight FOR you from now on, and every other talking person near them turns on you.", flash: "🟢 {name} is fighting for you — and the others here turn on you!" },
   feud: { label: "⚔️ Attack the others here", blurb: "They and every other talking person near them fight EACH OTHER, not you, and none of them will talk to you again.", flash: "⚔️ {name} attacks the others here!" },
 };
+// What a 🎁 can be: gear, weapons and consumables, by name. Never a skin, a unit or a prop.
+export const giveableItems = (assets) => (assets || []).filter((a) => a && (a.type === "equipment" || a.type === "weapon" || a.type === "item") && a.slot !== "skin").sort((a, b) => NAME_COLLATOR.compare(a.name || "", b.name || ""));
 // Who "the others here" are for 🟢😡 joinTurn and ⚔️ feud: the people (units carrying a dialogue)
 // still standing on the neutral side within `rangePx` of the speaker. A hostile is already fighting
 // you and an ally is already yours, so neither is anybody a conversation can turn. `units` =
@@ -5271,6 +5278,8 @@ export const migrateDialogue = (raw) => {
         ...(Number(c.points) > 0 ? { points: Math.round(Number(c.points)) } : {}),
         // 💵 How much the "Give you money" act pays. Carried only when set, for the same reason.
         ...(Number(c.money) > 0 ? { money: Math.round(Number(c.money)) } : {}),
+        // 🎁 What the "Give you an item" act hands over (an asset id). Carried only when set.
+        ...(typeof c.giveId === "string" && c.giveId ? { giveId: c.giveId } : {}),
       })),
       // One time only on a LINE (dialogueEntryNode): carried only when ticked, like the tree's.
       ...(n.once ? { once: true } : {}),
@@ -5405,7 +5414,7 @@ export const dialogueAdvance = (d, nodeId, i) => {
   const opt = dialogueOptions(node)[i];
   if (!node || !opt) return { ok: false, act: "", nextId: null, shopTag: "" };
   const money = Number(opt.money) > 0 ? Math.round(Number(opt.money)) : 0; // 💵 the "Give you money" amount, only when set
-  return { ok: true, act: DIALOGUE_ACTS[opt.act] ? opt.act : "", nextId: (opt.to && d.nodes[opt.to]) ? opt.to : null, shopTag: (opt.shopTag || "").trim(), ...(money ? { money } : {}) };
+  return { ok: true, act: DIALOGUE_ACTS[opt.act] ? opt.act : "", nextId: (opt.to && d.nodes[opt.to]) ? opt.to : null, shopTag: (opt.shopTag || "").trim(), ...(money ? { money } : {}), ...(opt.giveId ? { giveId: opt.giveId } : {}) };
 };
 // Every node the talk can actually get to from the start. The editor flags the rest — an
 // orphaned node is a line you wrote that no player will ever see, and it looks identical to a
@@ -18953,6 +18962,14 @@ export default function AssetStudio({ game = false } = {}) {
       setWallet(wallet.current + n);
       flash(DIALOGUE_ACTS.money.flash.replace("{name}", name).replace("{n}", String(n)) + " (" + wallet.current + " total)"); // the same words a bill off a plinth flashes
       return;
+    } else if (act === "give") {
+      // 🎁 A drop at your feet, in the live level's own drop list. Its key is no unit's, so no body is
+      // ever stripped for it, and giving the same thing twice leaves one on the ground, not a pile.
+      const item = findA((step && step.giveId) || "");
+      if (!item) { flash("🎁 That option has no item picked on it — open the 💬 Dialogue editor and pick one."); return; }
+      const p = player.current, bodyA = findA(playerId), pw = LV_CELL * PLAYER_RENDER_W_CELLS * (bodyA ? sideBodyShape(bodyA).fraction : 1), ph = LV_CELL * (p.crouch ? PLAYER_CROUCH_H_CELLS : PLAYER_H_CELLS);
+      enemyDrops.current["gift|" + t.key + "|" + item.id] = { item, x: p.x + pw / 2, y: p.y + ph };
+      return;
     } else if (ep) {
       // A sign cannot turn anybody hostile — there is nobody there. Said out loud rather than
       // silently ignored, because a choice that visibly does nothing reads as a broken feature.
@@ -32267,7 +32284,7 @@ export default function AssetStudio({ game = false } = {}) {
               {animHandles.length > 0 && <div className="animHandles">
                 {animHandles.map((h) => <div key={h.mode} className={"animHandle " + h.mode} style={{ left: h.x * cellPx, top: h.y * cellPx }} onPointerDown={(e) => onHandleDown(e, h)} />)}
               </div>}
-              {fade > 0 && <div className="animFade inStage" style={{ opacity: fade }} />}
+              {fade > 0 && <div className="animFade inStage" style={{ opacity: fade, ...animFadeCss(d, viewSi) }} />}
               {promptUp && <button className="talkCallout animPrompt animPromptBtn" style={{ left: promptAt.x, top: promptAt.y }} onClick={() => { animPressE.current = true; }}>{animPromptWords(d.states[viewSi].prompt)}</button>}
             </div>
             <div className="card animStates">
@@ -32311,6 +32328,7 @@ export default function AssetStudio({ game = false } = {}) {
               </div>
               <div className="animStateRow">
                 <label className="catfield">Fade in {numIn(st.fadeIn, (v) => put(animSetState(d, si, { fadeIn: Math.max(0, Math.min(10, v)) })), 0.1, 56)} s</label>
+                <label className="catfield"><input type="checkbox" checked={!!st.fadeWhite} onChange={(e) => put(animSetState(d, si, { fadeWhite: e.target.checked }))} /> Fade white</label>
                 {!st.wait && <label className="catfield">Fade out {numIn(st.fadeOut, (v) => put(animSetState(d, si, { fadeOut: Math.max(0, Math.min(10, v)) })), 0.1, 56)} s</label>}
                 <span className="sndRow">
                   <span className="wslab">🔊</span>
@@ -32610,6 +32628,16 @@ export default function AssetStudio({ game = false } = {}) {
                       <>
                         <input className="dlgPoints" type="number" min="0" step="1" value={c.money || ""} onChange={(e) => { const v = Math.max(0, Math.round(+e.target.value || 0)); patchChoice(nid, ci, { money: v || undefined }); }} placeholder={MONEY_CHAR} title="How much money they give you" />
                         {!(c.money > 0) && <span className="hint2">⚠ no amount</span>}
+                      </>
+                    )}
+                    {/* 🎁 Which item "Give you an item" hands over: anything you can hold, wear or use. */}
+                    {DIALOGUE_ACTS[c.act] && DIALOGUE_ACTS[c.act].itemParam && (
+                      <>
+                        <select value={c.giveId || ""} onChange={(e) => patchChoice(nid, ci, { giveId: e.target.value || undefined })} title="The item they give you">
+                          <option value="">Pick an item</option>
+                          {giveableItems(allAssets).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+                        </select>
+                        {!c.giveId && <span className="hint2">⚠ no item</span>}
                       </>
                     )}
                     <button className="ltbtn" disabled={ci === 0} onClick={() => moveChoice(nid, ci, -1)} title="Move up — this is the number the player presses">⌃</button>
@@ -33750,9 +33778,9 @@ export default function AssetStudio({ game = false } = {}) {
               {/* 🎬 A FLOOR END scene, over the whole view and under its own fade: the stage fitted
                   to the view and letterboxed in black (animScreenFit). Its props' frames run on the
                   scene's own clock (age), so the General talks only while the scene plays. */}
-              {play && cutRef.current && cutRef.current.screen && (() => { const c = cutRef.current; const fit = animScreenFit(c.anim, c.vw, c.vh); return <div className="animScreen">{animStageEl(c.anim, c.si, c.t, fit.cell, { key: "animscreen", left: fit.left, top: fit.top, clock: c.age || 0 })}{!c.ended && animCanSkip(c.anim, c.si, c.age) && <div className="animSkip" style={{ right: fit.left + 26, bottom: fit.top + 20 }}>{animPromptWords("Press E to skip")}</div>}</div>; })()}
-              {/* 🎬 A cutscene's fade to and from black, over the whole view (outside the camera). */}
-              {play && cutRef.current && (() => { const c = cutRef.current; const f = c.ended ? 1 : animFadeAt(c.anim, c.si, c.t, c.el); return f > 0.001 ? <div className="animFade" style={{ opacity: f }} /> : null; })()}
+              {play && cutRef.current && cutRef.current.screen && (() => { const c = cutRef.current; const fit = animScreenFit(c.anim, c.vw, c.vh); return <div className="animScreen">{animStageEl(c.anim, c.si, c.t, fit.cell, { key: "animscreen", left: fit.left, top: fit.top, clock: c.age || 0, actor: animPlayerActor, alphaRoot: findA(playerId) })}{!c.ended && animCanSkip(c.anim, c.si, c.age) && <div className="animSkip" style={{ right: fit.left + 26, bottom: fit.top + 20 }}>{animPromptWords("Press E to skip")}</div>}</div>; })()}
+              {/* 🎬 A cutscene's fade to and from black (or white), over the whole view (outside the camera). */}
+              {play && cutRef.current && (() => { const c = cutRef.current; const f = c.ended ? 1 : animFadeAt(c.anim, c.si, c.t, c.el); return f > 0.001 ? <div className="animFade" style={{ opacity: f, ...animFadeCss(c.anim, c.si) }} /> : null; })()}
 
               {/* THE WORLD NEVER MOVES AT A GATE (2026-09-26). A run used to draw every level in the
                   LIVE level's pixels: the live one at 0,0, its neighbours at their seam offsets, and

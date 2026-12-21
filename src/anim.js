@@ -211,6 +211,7 @@ export const migrateAnim = (a0, mkId) => {
       // ...and how much higher than its spot, in cells, to clear whatever stands behind that layer.
       promptLift: clamp(num(s.promptLift, 0), -10, 20),
       fadeIn: clamp(num(s.fadeIn, 0), 0, 10), fadeOut: clamp(num(s.fadeOut, 0), 0, 10),
+      fadeWhite: s.fadeWhite ? true : undefined, // carried only when set
       sound: typeof s.sound === "string" ? s.sound : "",
       soundVol: clamp(num(s.soundVol, 1), 0, 2),
       keys,
@@ -352,6 +353,9 @@ export const animFadeAt = (anim, si, t, el = t) => {
   if (!st.wait && st.fadeOut > 0 && t > d - st.fadeOut) a = Math.max(a, clamp((t - (d - st.fadeOut)) / st.fadeOut, 0, 1));
   return clamp(a, 0, 1);
 };
+// A state can fade by WHITE instead of black (`fadeWhite`): Bob is reincarnated in a white flash and
+// comes to out of it in the grass (Blake, 2026-12-21).
+export const animFadeCss = (anim, si) => (anim && anim.states && anim.states[Math.min(si, anim.states.length - 1)] || {}).fadeWhite ? { background: "#fff" } : null;
 // Is the prompt up? Only on a waiting state, and only once the screen has come up from black.
 export const animPromptUp = (anim, si, el) => {
   const st = anim && anim.states && anim.states[si];
