@@ -17650,6 +17650,7 @@ export default function AssetStudio({ game = false } = {}) {
   const [sessionAssets, setSessionAssets] = useState([]);
   const [loadout, setLoadout] = useState({ bodyId: "", skinId: "", slots: {}, weaponId: "" });
   const [dressedBobName, setDressedBobName] = useState(""); // editable — blank falls back to "<body> — dressed"
+  const [dressedBobScale, setDressedBobScale] = useState(1); // how big this look stands as a UNIT (a goblin, a troll); you always play at your own size
   const [dressedBobCat, setDressedBobCat] = useState("");   // the look's filing category — one free-text group, same field and rules as an Object's (see groupByCategory)
   const [savedDressedIds, setSavedDressedIds] = useState({}); // name -> id, so re-saving under the SAME name updates it; a different name saves as a new, separate entry
   const [viewDressed, setViewDressed] = useState(null); // a previously-saved dressed character currently being viewed
@@ -20471,7 +20472,7 @@ export default function AssetStudio({ game = false } = {}) {
       // Gone, dead, floored or no longer yours: you are on your feet.
       mnt = p.mount ? mountNow(p) : null;
       if (p.mount && (!mnt || (p.down || 0) > 0)) { dismount(p); mnt = null; }
-      if (godModeOn()) window.__bobPlay = { p, lv, pos: enemyPos.current, hp: enemyHP.current, playerHP, run: runNow }; // for a drive from the console (see CLAUDE.md, god mode)
+      if (godModeOn()) window.__bobPlay = { p, lv, pos: enemyPos.current, hp: enemyHP.current, playerHP, run: runNow, rebuildLook }; // for a drive from the console (see CLAUDE.md, god mode)
       const stompPlanted = !!(p.stomp && p.onGround);
       const K = mergeInputIntent(frozen || vehDriven ? {} : stompPlanted ? { ...RK, left: false, right: false, jump: false, crouch: false, down: false } : RK, wpnIsRanged); // aimLeft/aimRight stay: they are half of the 45° hold (a stomp must not drop you to straight up); the turn they cause is held back below
       // 🚗 VEHICLES, ONE FRAME. Every car you have been in rolls (vehicleStep): yours on your keys — the
@@ -29184,7 +29185,7 @@ export default function AssetStudio({ game = false } = {}) {
   // Opening a look also fills its name and 📂 category into the header, so "open it, file it under
   // Gangsters, Save" lands on the SAME record — before this the name box stayed blank and Save
   // minted a second "<body> — dressed" beside the one you meant to tidy.
-  const openDressedLook = (a) => { setViewDressed(a); setDressedBobName(a.name || ""); setDressedBobCat(typeof a.category === "string" ? a.category : ""); if (a.recipe) setLoadout({ bodyId: a.recipe.bodyId || "", skinId: a.recipe.skinId || "", slots: { ...(a.recipe.slots || {}) }, weaponId: a.recipe.weaponId || "" }); };
+  const openDressedLook = (a) => { setViewDressed(a); setDressedBobName(a.name || ""); setDressedBobCat(typeof a.category === "string" ? a.category : ""); setDressedBobScale(enemyScale(a)); if (a.recipe) setLoadout({ bodyId: a.recipe.bodyId || "", skinId: a.recipe.skinId || "", slots: { ...(a.recipe.slots || {}) }, weaponId: a.recipe.weaponId || "" }); };
   // Same fix as the Playtest attach sites above, for the Dress Bob composer/preview: the offset
   // and art shown here must come from the TARGET body's own resolved fit, not whatever body the
   // weapon editor's guide picker was last left on.
@@ -29289,7 +29290,7 @@ export default function AssetStudio({ game = false } = {}) {
     // carrying `isEnemy: true` are unaffected: nothing reads it any more, so it is simply inert.
     // `category` is the look's filing group (see groupByCategory) — trimmed here so "Gangsters "
     // and "Gangsters" never become two folders. Blank is simply absent: it files under Unknown.
-    const base = { id: idOverride || uid(), name: body.name + " — dressed", type: "character", ...((dressedBobCat || "").trim() ? { category: dressedBobCat.trim() } : {}) };
+    const base = { id: idOverride || uid(), name: body.name + " — dressed", type: "character", ...((dressedBobCat || "").trim() ? { category: dressedBobCat.trim() } : {}), ...(dressedBobScale !== 1 ? { scale: dressedBobScale } : {}) };
     // The look IS its layers — embed full copies of every component so any layer can be
     // recovered, re-edited, or swapped later, even if the source assets get deleted.
     // The baked angles are just the pre-rendered output for playtest.
@@ -32735,6 +32736,10 @@ export default function AssetStudio({ game = false } = {}) {
               <div className="ct">📂 Category</div>
               <input className="catItemInput dressCat" value={dressedBobCat} onChange={(e) => setDressedBobCat(e.target.value)} placeholder={"e.g. Gangsters, Townsfolk — blank files under \"" + PROP_UNCAT + "\""} maxLength={28} />
               {lookCatSuggest.length > 0 && <div className="catchips">{lookCatSuggest.map((c) => <button key={c} className={propCatKey(c) === propCatKey(dressedBobCat) ? "on" : ""} onClick={() => setDressedBobCat(c)}>{c}</button>)}</div>}
+            </div>
+            <div className="card">
+              <div className="ct">Size as an enemy</div>
+              <label className="slider"><input type="range" min="0.5" max="2" step="0.1" value={dressedBobScale} onChange={(e) => setDressedBobScale(+e.target.value)} /><span className="hint2" style={{ marginLeft: 6 }}>{dressedBobScale.toFixed(1)}×</span></label>
             </div>
             <div className="card">
               <div className="ct">Skin (tone / face / hair)</div>
