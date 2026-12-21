@@ -173,6 +173,7 @@ export const migrateAnim = (a0, mkId) => {
   a.h = clamp(Math.round(num(a.h, 9)), 2, 46);
   if (!ANIM_TRIGGERS.some((t) => t.key === a.trigger)) a.trigger = "start";
   if (typeof a.floor !== "string") a.floor = "";
+  if (typeof a.toFloor !== "string") delete a.toFloor; // carried only when set (floorEndAnim)
   if (!ANIM_ENDINGS.some((t) => t.key === a.ending)) a.ending = "play";
   if (!a.angles || typeof a.angles !== "object") a.angles = { front: [], back: [], side: [], up: [], crouch: [] };
   let layers = (Array.isArray(a.layers) ? a.layers : []).filter((l) => l && l.id && (l.kind === "actor" || l.kind === "prop" || l.kind === "cloth" || l.kind === "rope" || l.kind === "text" || l.kind === "look"));
@@ -285,11 +286,16 @@ export const animMirrorValues = (v, w) => ({ ...v, x: w - v.x, rot: -(v.rot || 0
 // floor's own last cutscene (the rope up into the Chinook). Which one: a "floor" animation whose
 // `floor` names this floor (the level's Floor, the same loose match a gate's "accepts" uses), else
 // one that names none. null when there is none, and the floor ends the way it always did.
-export const floorEndAnim = (anims, floor) => {
+// `next` is the floor play goes on to ("" when it ends here). A scene can say which floor it LEADS TO
+// (`toFloor`, 2026-12-21): the demo's end of Vietnam is his Beta Ending, and the same end in the whole
+// game is the one that wakes Bob in the fantasy world. One that leads somewhere plays only on the way there,
+// and there it wins over one that names no way on.
+export const floorEndAnim = (anims, floor, next = "") => {
   // "Trailor" is the floor's old spelling of "Trailer" (renamed 2026-11-07): either names the same floor.
   const key = (s) => String(s || "").trim().toLowerCase().replace(/trailor/g, "trailer");
   const want = key(floor);
-  const ends = (anims || []).filter((a) => a && a.type === "anim" && a.trigger === "floor");
+  const ends = (anims || []).filter((a) => a && a.type === "anim" && a.trigger === "floor" && (!key(a.toFloor) || key(a.toFloor) === key(next)))
+    .sort((a, b) => (key(b.toFloor) ? 1 : 0) - (key(a.toFloor) ? 1 : 0));
   return ends.find((a) => want && key(a.floor) === want)
     || ends.find((a) => !String(a.floor || "").trim()) || null;
 };

@@ -217,8 +217,8 @@ export const menuLevelScore = (l) => {
   const props = objs.filter((o) => o.kind === "prop").length;
   return Math.min(MENU_SCENE_PROP_CAP, props * 3 + Math.min(40, objs.length - props)) + 6 * Object.keys((l && l.enemies) || {}).length;
 };
-export const menuLevelLineup = (levels) => {
-  const all = (levels || []).filter((l) => l && l.cols && l.rows);
+export const menuLevelLineup = (levels, full = fullGameOn()) => {
+  const all = (levels || []).filter((l) => l && l.cols && l.rows && !floorIsHidden(l.floor, full)); // no backdrop gives away a floor the demo does not have
   const street = all.filter((l) => !l.isRoom && l.cols >= 40 && l.rows >= 20 && !/sewer/i.test((l.floor || "") + " " + (l.name || "")));
   if (!street.length) return all.slice(0, 1);
   const floors = {};
@@ -471,7 +471,7 @@ export const floorMark = (floor) => { const m = String(floor || "").trim().match
 // A floor with a DRAWN picture instead of its letter (gameShell.js FloorMedal): the Trailor Park is a
 // little trailer and Vietnam an army helmet (Blake, 2026-10-25: "an outline of a small simple
 // identifyable Trailor", "That will be an outline of a helmet"). Either spelling of Trailor counts.
-export const FLOOR_ICONS = { trailerpark: "trailer", vietnam: "helmet" };
+export const FLOOR_ICONS = { trailerpark: "trailer", vietnam: "helmet", fantasy: "castle" };
 export const floorIcon = (floor) => FLOOR_ICONS[floorKey(floor)] || null;
 // Floors the card shows a medal for even before a run can start on them (Blake, 2026-10-25: make the
 // Vietnam medal "even though there isn't enough to route to vietnam yet"). App.js gameFloors adds
@@ -484,19 +484,44 @@ export const PLANNED_FLOORS = ["Vietnam"];
 // The game names its floor now: a save's own `runFloor`, else floor 1. A save made before this has
 // no runFloor and rebuilds exactly as it was made (floor 1's Intro and Exit were the only ones then).
 export const GAME_FLOORS = ["Trailer Park", "Vietnam"];
+// THE FLOORS AFTER THE DEMO (2026-12-21). Blake, starting the fantasy world: "the demo is still just
+// supposed to be the first two floors". GAME_FLOORS stays the demo; a floor built after it goes here
+// instead, and what players get never shows it: no run reaches it, no menu backdrop, medal, Unlocks
+// tile or enemy names it, and its items (asset.homeFloor, App.js floorAssets) roll nowhere else.
+// THE WHOLE GAME is a switch with no button, like god mode: ?full in the address, localStorage
+// bobFull = "1", or window.__bobFull = true. With it on the end of Vietnam goes on into the next one.
+export const LATER_FLOORS = ["Fantasy"];
+// Never dealt, never shown: a blank to load, rename and build on.
+export const TEMPLATE_FLOOR = "Template";
+export const fullGameOn = () => {
+  try {
+    if (typeof window === "undefined") return false;
+    if (window.__bobFull) return true;
+    if (/[?&]full(?:=1|=true)?(?:&|$)/.test(window.location.search || "")) return true;
+    return window.localStorage.getItem("bobFull") === "1";
+  } catch (e) { return false; }
+};
+// A level of a later floor, or a template, has no place in a run of `floor`.
+export const levelOffRun = (l, floor) => floorIsHidden(l && l.floor, true) || (LATER_FLOORS.some((f) => floorKey(f) === floorKey(l && l.floor)) && !!floorKey(floor) && floorKey(l.floor) !== floorKey(floor));
+export const playFloors = (full = fullGameOn()) => (full ? [...GAME_FLOORS, ...LATER_FLOORS] : GAME_FLOORS);
+export const floorIsHidden = (floor, full = fullGameOn()) => {
+  const k = floorKey(floor);
+  return !!k && (k === floorKey(TEMPLATE_FLOOR) || (!full && LATER_FLOORS.some((f) => floorKey(f) === k)));
+};
 export const gameRunFloor = (save) => String((save && save.runFloor) || "").trim() || GAME_FLOORS[0];
 // Floors in play order (GAME_FLOORS), any other floor after them in the order given.
 export const orderGameFloors = (floors) => {
-  const rank = (f) => { const i = GAME_FLOORS.findIndex((g) => floorKey(g) === floorKey(f)); return i < 0 ? GAME_FLOORS.length : i; };
+  const order = playFloors(true);
+  const rank = (f) => { const i = order.findIndex((g) => floorKey(g) === floorKey(f)); return i < 0 ? order.length : i; };
   return (floors || []).map((f, i) => ({ f, i })).sort((a, b) => rank(a.f) - rank(b.f) || a.i - b.i).map((x) => x.f);
 };
 // THE FLOORS ARE CHAINED (Blake, 2026-11-10: "Yes, chain floors"). A floor's end — the Trailer Park's
 // helicopter rope and the General's briefing — no longer ends the game: play goes straight on into
 // the next floor in GAME_FLOORS. gameNextFloor is that floor: "" after the last one, and "" for a
 // floor that is not in the list.
-export const gameNextFloor = (floor) => {
-  const i = GAME_FLOORS.findIndex((g) => floorKey(g) === floorKey(floor));
-  return i < 0 || i + 1 >= GAME_FLOORS.length ? "" : GAME_FLOORS[i + 1];
+export const gameNextFloor = (floor, full = fullGameOn()) => {
+  const list = playFloors(full), i = list.findIndex((g) => floorKey(g) === floorKey(floor));
+  return i < 0 || i + 1 >= list.length ? "" : list[i + 1];
 };
 // NO FLOOR COMPLETE CARD (Blake, 2026-11-14: "No need for the floor complete pop up after a level.
 // Maybe a 'To be continued' after beating Vietnam"). What the game shows when a floor ends, given
@@ -665,7 +690,8 @@ export const UNLOCK_TABS = [
 ];
 export const unlockPool = (assets, tabId, only) => {
   const tab = UNLOCK_TABS.find((t) => t.id === tabId) || UNLOCK_TABS[0];
-  return (assets || []).filter((a) => a && a.id && tab.match(a) && (!only || only.has(a.id))).sort((a, b) => String(a.name || "").localeCompare(String(b.name || "")) || (a.id < b.id ? -1 : 1));
+  // An item of a floor the demo does not have (homeFloor) is not on its list, or a tile could never be filled.
+  return (assets || []).filter((a) => a && a.id && tab.match(a) && !floorIsHidden(a.homeFloor) && (!only || only.has(a.id))).sort((a, b) => String(a.name || "").localeCompare(String(b.name || "")) || (a.id < b.id ? -1 : 1));
 };
 
 // Roll a 0..999999 seed string that never deals the immediately preceding run's seed twice in a row.

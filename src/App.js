@@ -10,7 +10,7 @@ import { SOUND_EVENTS, assetSoundSlots, withAssetSound, SOUND_BOARD_ID, newSound
 // unlocks — is this same component started with `game` (src/index.js, at the /game address). Its
 // rules and store are src/gameFront.js and its screens src/gameShell.js; the GAME FRONT END block
 // after startRun is where it meets the run engine.
-import { GAME_KEYS, slotKey, normalizeGameSlot, keepsSavedOutfit, createGameStore, sortGameSaves, upsertGameSave, dropGameSave, makeGameSave, newGameSaveId, resumeNodeKey, scorePlaySecs, pickStartLook, normalizeGameOptions, GAME_OPTIONS_DEFAULT, newGameRecord, normalizeGameRecord, recordFound, recordDefeated, recordFloorDone, recordMet, gameAddressFor, difficultyOf, deathEndsRun, runLivesLeft, GAME_MENU_CLICK_GAIN, menuLevelLineup, menuSceneLevels, MENU_SCENE_PINNED, sceneSurface, sceneTopRow, sceneGroundRow, MENU_GROUND_BAND, withPlannedFloors, newlyUnlocked, UNLOCK_BANNER_MS, FIGHTER_PORTRAIT_FRAC, freshRunSeed, GAME_FLOORS, gameRunFloor, orderGameFloors, gameNextFloor, floorEndView, carryToNextFloor } from "./gameFront";
+import { GAME_KEYS, slotKey, normalizeGameSlot, keepsSavedOutfit, createGameStore, sortGameSaves, upsertGameSave, dropGameSave, makeGameSave, newGameSaveId, resumeNodeKey, scorePlaySecs, pickStartLook, normalizeGameOptions, GAME_OPTIONS_DEFAULT, newGameRecord, normalizeGameRecord, recordFound, recordDefeated, recordFloorDone, recordMet, gameAddressFor, difficultyOf, deathEndsRun, runLivesLeft, GAME_MENU_CLICK_GAIN, menuLevelLineup, menuSceneLevels, MENU_SCENE_PINNED, sceneSurface, sceneTopRow, sceneGroundRow, MENU_GROUND_BAND, withPlannedFloors, newlyUnlocked, UNLOCK_BANNER_MS, FIGHTER_PORTRAIT_FRAC, freshRunSeed, GAME_FLOORS, playFloors, floorIsHidden, levelOffRun, gameRunFloor, orderGameFloors, gameNextFloor, floorEndView, carryToNextFloor } from "./gameFront";
 import { GameShell, GamePause, MENU_PHASE_STEPS } from "./gameShell";
 import { leaderboardUrl, createLeaderboard, normalizeLbMemory, rememberLbPost, runToken } from "./leaderboard";
 // library.json is an index naming its part files (libraryParts.js: one file would pass GitHub's 100 MB
@@ -4151,6 +4151,32 @@ export const itemMatchesPedestal = (item, cats, logic) => {
   const itemCats = normCats(itemTagList(item));
   const has = (f) => itemCats.includes(f);
   return logic === "and" ? filters.every(has) : filters.some(has);
+};
+// 🏠 A FLOOR'S OWN THINGS STAY ON IT (2026-12-21). Every pool below is the WHOLE library matched by
+// tag, so the first sword made for the fantasy floor would have turned up on a Trailer Park pedestal
+// tagged "Rare", in a blank-tagged one, in a Vietkong's gear roll and off any body. `homeFloor` on an
+// asset names the one floor it rolls on; none (everything saved before this) rolls everywhere, as ever.
+// Not read off the "T2" tag: his own T2 pieces (Hood, Katana, Iron Dagger...) already roll in the
+// demo and go on doing it. A level with no Floor set filters nothing, so a new level being built
+// still shows its tags' whole pool. Handing the pools a smaller library here keeps every one of them
+// (pedestal, shop, gear tags, unit tags, loot, Lucky Find) on the same rule with one call.
+const floorAssetsMemo = new WeakMap();
+export const floorAssets = (assets, floor) => {
+  const f = placeKey(floor);
+  if (!assets || !f || !assets.some((a) => a && a.homeFloor)) return assets || [];
+  let by = floorAssetsMemo.get(assets);
+  if (!by) floorAssetsMemo.set(assets, by = new Map());
+  if (!by.has(f)) by.set(f, assets.filter((a) => a && (!placeKey(a.homeFloor) || placeKey(a.homeFloor) === f)));
+  return by.get(f);
+};
+// What a BODY can drop off the general consumable roll. A floor with consumables of its own drops
+// those alone: a goblin with a can of Fizz Cola on it is the wrong world. A floor with none (both
+// of the demo's) drops from everything it always did.
+export const floorLootAssets = (assets, floor) => {
+  const all = floorAssets(assets, floor), f = placeKey(floor);
+  if (!f) return all;
+  const own = all.filter((a) => a && a.type === "item" && placeKey(a.homeFloor) === f);
+  return own.length ? own : all;
 };
 export const pedestalItemPool = (assets, cats, logic) => (assets || []).filter((a) => HAS_CATEGORIES(a) && itemMatchesPedestal(a, cats, logic));
 // Which pose to draw an item in when it's displayed on its own (on a pedestal). Front is the right
@@ -15097,13 +15123,14 @@ const sameFloor = (a, b) => placeKey(a) === placeKey(b);
 // already in the record's `defeated` (gameShell.js Unlocks); a starter look nobody placed is not on it.
 export const gameKillableIds = (assets, levels) => {
   const ids = new Set();
-  const dealt = (l) => l && (l.isRoom || runRole(l) === "side" || GAME_FLOORS.some((f) => sameFloor(l.floor, f)));
+  const floors = playFloors();
+  const dealt = (l) => l && !floorIsHidden(l.floor) && (l.isRoom || runRole(l) === "side" || floors.some((f) => sameFloor(l.floor, f)));
   for (const l of levels || []) {
     if (!dealt(l)) continue;
     for (const sp of Object.values(l.enemies || {})) {
       if (!sp) continue;
       const tag = spawnEnemyTagOf(sp);
-      if (tag) for (const a of enemyTagPool(assets, tag)) ids.add(a.id);
+      if (tag) for (const a of enemyTagPool(assets, tag)) { if (!floorIsHidden(a.homeFloor)) ids.add(a.id); }
       else if (sp.enemyId) ids.add(sp.enemyId);
     }
   }
@@ -15116,7 +15143,7 @@ export const runFloors = (levels) => {
   const out = [];
   for (const l of levels || []) {
     const role = l && l.conns ? runRole(l) : null, f = role && role !== "side" ? String(l.floor || "").trim() : "";
-    if (f && !out.some((x) => sameFloor(x, f))) out.push(f);
+    if (f && !floorIsHidden(f, true) && !out.some((x) => sameFloor(x, f))) out.push(f);
   }
   return out.sort((a, b) => NAME_COLLATOR.compare(a, b));
 };
@@ -15125,7 +15152,7 @@ export const buildRun = (levels, seed, opts = {}) => {
   const planPassages = opts.passages !== false;
   const rnd = seededRng(seed);
   const floor = String(opts.floor || "").trim(), onFloor = (l) => !floor || sameFloor(l.floor, floor);
-  const pool = (levels || []).filter((l) => l && !l.isRoom && l.conns).map(migrateLevel);
+  const pool = (levels || []).filter((l) => l && !l.isRoom && l.conns && !levelOffRun(l, floor)).map(migrateLevel);
   const intros = pool.filter((l) => runRole(l) === "intro" && onFloor(l)), exits = pool.filter((l) => runRole(l) === "exit" && onFloor(l)), middles = pool.filter((l) => runRole(l) === "middle");
   const maxMiddles = opts.maxMiddles !== undefined ? opts.maxMiddles : RUN_LEVELS_PER_FLOOR - (intros.length ? 1 : 0) - (exits.length ? 1 : 0);   // eight in all (RUN_LEVELS_PER_FLOOR)
   // What may sit off the street: a sewer/tree-top level, or a middle level whose gates happen to fit.
@@ -18652,6 +18679,9 @@ export default function AssetStudio({ game = false } = {}) {
     ep.phaseNoted = true;
     flash("💬 " + ((ea && ea.name) || "They") + " isn't fighting you — your hits pass straight through." + (ep.talkSpent ? "" : " Press E to talk.")); // a spent one-time talk has no E left to press
   };
+  // The floor a roll is made for (floorAssets): the RUN's, since a sewer or a room on the way names
+  // its own or none; else the level's, so a plain Playtest of one level rolls what its floor would.
+  const rollFloor = (l) => (runRef.current && runRef.current.floor) || (l && l.floor) || (level && level.floor) || "";
   const clearTalkTimer = () => { if (talkTimer.current) { clearTimeout(talkTimer.current); talkTimer.current = null; } };
   useEffect(() => () => clearTalkTimer(), []); // unmount mid-conversation must not leave a timer pointing at dead state
   // Which tree a sign or spawn actually runs. A saved tree by id; failing that, for a sign only,
@@ -18753,7 +18783,7 @@ export default function AssetStudio({ game = false } = {}) {
     // roll is keyed on the SPEAKER as well as the tag, so two stalls both selling "T1" stock
     // different things, which is the entire point of not putting the whole pool on one shelf.
     const rk = (key || "") + "|" + (tag || "").trim().toLowerCase();
-    if (!shopRolls.current[rk]) shopRolls.current[rk] = rollShopStock(allAssets, tag, playRunId.current + "|" + rk).map((a) => a.id);
+    if (!shopRolls.current[rk]) shopRolls.current[rk] = rollShopStock(floorAssets(allAssets, rollFloor()), tag, playRunId.current + "|" + rk).map((a) => a.id);
     // `tab` is which half of the counter is up. Every visit opens on Buy (Blake: "The buy menu
     // should be as it is"), so walking up to a shopkeeper looks exactly as it always has.
     const s = { tag, name: name || "", roll: rk, tab: "buy" };
@@ -19591,13 +19621,13 @@ export default function AssetStudio({ game = false } = {}) {
     // Pre-roll this level's not-yet-taken pedestals so each shows its item immediately (not the
     // "no match" placeholder) the first time it's on screen — rooms included, since this runs on
     // every level swap. Already-rolled or spent pedestals in the bucket are left as they are.
-    if (lv.markers) for (const _mk in lv.markers) { const _pm = lv.markers[_mk]; if (_pm && _pm.kind === "pedestal" && pedestalRolls.current[_mk] === undefined && !pedestalDepleted.current.has(_mk)) pedestalRolls.current[_mk] = rollPedestalItem(allAssets, _pm.cats, _pm.logic); }
+    if (lv.markers) for (const _mk in lv.markers) { const _pm = lv.markers[_mk]; if (_pm && _pm.kind === "pedestal" && pedestalRolls.current[_mk] === undefined && !pedestalDepleted.current.has(_mk)) pedestalRolls.current[_mk] = rollPedestalItem(floorAssets(allAssets, rollFloor(lv)), _pm.cats, _pm.logic); }
     // Same one-roll-per-thing rule, for the spawns carrying a 🎲 gear tag: rolled the first time
     // this level is entered and then left alone, so the guard you walked past is still wearing the
     // coat he rolled when you come back through the door — and so the four readers of a spawn's
     // weapon can never disagree about which gun he rolled. A spawn with no tag never enters the
     // map, which is what keeps every level built before this untouched. Only ▶ Playtest re-rolls.
-    if (lv.enemies) for (const _ek in lv.enemies) { if (spawnRolls(lv.enemies[_ek]) && enemyGearRolls.current[_ek] === undefined) enemyGearRolls.current[_ek] = rollSpawn(allAssets, lv.enemies[_ek]); }
+    if (lv.enemies) for (const _ek in lv.enemies) { if (spawnRolls(lv.enemies[_ek]) && enemyGearRolls.current[_ek] === undefined) enemyGearRolls.current[_ek] = rollSpawn(floorAssets(allAssets, rollFloor(lv)), lv.enemies[_ek]); }
     // A hazard cell is still burning if it's permanent (never entered the ref) or its countdown
     // hasn't hit zero. Shared by the damage sampler and the visual, so they can't disagree.
     const hazardAlive = (key) => hazardStillBurning(hazLife.current, key);
@@ -20131,7 +20161,7 @@ export default function AssetStudio({ game = false } = {}) {
       if (c.anim.ending === "leave") {
         // The floor's own closing scene, if it has one (the General's briefing after the rope up
         // into the Chinook): it starts from the black this one ended on, and ends the floor itself.
-        const fin = floorEndAnim(animLib, lv.floor);
+        const fin = floorEndAnim(animLib, lv.floor, gameNextFloor(lv.floor));
         if (fin) {
           const view = lscrollRef.current;
           cutRef.current = { screen: true, ik: "floor|" + fin.id, mk: null, m: {}, anim: fin, si: 0, t: 0, el: 0, ended: false, entry: null, age: 0, vw: view ? view.clientWidth : 0, vh: view ? view.clientHeight : 0 };
@@ -24990,8 +25020,9 @@ export default function AssetStudio({ game = false } = {}) {
         // a unit gets every ability its look has). Your own charm still counts on every body, as it
         // always has; a kill by your ally or a foe in Lucky Find kit adds theirs to the roll.
         const killerFx = (ep && ep.lastHitByFx) || null;
-        const lucky = rollTagLuckDrop(allAssets, ownGear, killerFx ? [...(playerAsset?.effects || []), ...killerFx] : playerAsset?.effects);
-        const item = lucky || rollEnemyItemDrop(allAssets, ownGear);
+        const lootLib = floorLootAssets(allAssets, rollFloor(lv));
+        const lucky = rollTagLuckDrop(floorAssets(allAssets, rollFloor(lv)), ownGear, killerFx ? [...(playerAsset?.effects || []), ...killerFx] : playerAsset?.effects);
+        const item = lucky || rollEnemyItemDrop(lootLib, ownGear);
         if (!item) { enemyDrops.current[k] = null; continue; }
         const shape = ea ? sideBodyShape(ea) : { fraction: 1 }, renderW = ea ? enemyRenderW(ea, CW) : CW;
         // The feet are the bottom of the wrapper AS IT IS — crouch height if it ducked under the
@@ -25026,7 +25057,7 @@ export default function AssetStudio({ game = false } = {}) {
         if (lastDoorKey !== null) { setDoorPrompt(null); lastDoorKey = null; }
         if (pedHit) {
           const mk = pedHit.key, pm = pedHit.marker;
-          if (pedestalRolls.current[mk] === undefined) pedestalRolls.current[mk] = rollPedestalItem(allAssets, pm.cats, pm.logic);
+          if (pedestalRolls.current[mk] === undefined) pedestalRolls.current[mk] = rollPedestalItem(floorAssets(allAssets, rollFloor(lv)), pm.cats, pm.logic);
           curPedKey = mk;
           if (mk !== lastPedestalKey) {
             const item = pedestalRolls.current[mk];
@@ -30359,12 +30390,12 @@ export default function AssetStudio({ game = false } = {}) {
       let b = roomState.current[s.key];
       if (!b) { b = { rolls: {}, depleted: new Set(), eHP: {}, ePos: {}, drops: {}, stripped: {}, haz: {}, gear: {} }; roomState.current[s.key] = b; }
       if (!b.gear) b.gear = {};
-      for (const ek of Object.keys(s.level.enemies || {})) { const sp = s.level.enemies[ek]; if (spawnRolls(sp) && b.gear[ek] === undefined) b.gear[ek] = rollSpawn(allAssets, sp); }
+      for (const ek of Object.keys(s.level.enemies || {})) { const sp = s.level.enemies[ek]; if (spawnRolls(sp) && b.gear[ek] === undefined) b.gear[ek] = rollSpawn(floorAssets(allAssets, rollFloor(s.level)), sp); }
       // ...and its pedestals' items, the same roll-once roll the loop effect makes when a level goes
       // live (it finds them made and keeps them). A neighbour's pedestals are drawn across the gate
       // now (playPedSets), so the item has to exist before you get there.
       if (!b.rolls) b.rolls = {}; if (!b.depleted) b.depleted = new Set();
-      for (const mk of Object.keys(s.level.markers || {})) { const pm = s.level.markers[mk]; if (pm && pm.kind === "pedestal" && b.rolls[mk] === undefined && !b.depleted.has(mk)) b.rolls[mk] = rollPedestalItem(allAssets, pm.cats, pm.logic); }
+      for (const mk of Object.keys(s.level.markers || {})) { const pm = s.level.markers[mk]; if (pm && pm.kind === "pedestal" && b.rolls[mk] === undefined && !b.depleted.has(mk)) b.rolls[mk] = rollPedestalItem(floorAssets(allAssets, rollFloor(s.level)), pm.cats, pm.logic); }
     }
   };
   // RUN — THE LEVEL AFTER NEXT IS GOT READY WHILE YOU WALK (2026-09-26). At a handoff the level
@@ -30395,7 +30426,7 @@ export default function AssetStudio({ game = false } = {}) {
     if (!b.gear) b.gear = {};
     for (const ek of Object.keys(lvl.enemies || {})) {
       const spawn = lvl.enemies[ek];
-      if (spawnRolls(spawn) && b.gear[ek] === undefined) { b.gear[ek] = rollSpawn(allAssets, spawn); return true; }
+      if (spawnRolls(spawn) && b.gear[ek] === undefined) { b.gear[ek] = rollSpawn(floorAssets(allAssets, rollFloor()), spawn); return true; }
       const n0 = enemyGearLookCache.current.size;
       unitAssetAt(ek, spawn, b.gear);
       if (enemyGearLookCache.current.size > n0) return true;
@@ -31105,7 +31136,7 @@ export default function AssetStudio({ game = false } = {}) {
   const gameFloors = useMemo(() => {
     if (!game || !gameLevelsIn) return [];
     const out = [];
-    for (const l of levelLib) { const f = l && runRole(l) === "intro" ? String(l.floor || "").trim() : ""; if (f && !out.includes(f)) out.push(f); }
+    for (const l of levelLib) { const f = l && runRole(l) === "intro" ? String(l.floor || "").trim() : ""; if (f && !floorIsHidden(f) && !out.includes(f)) out.push(f); }
     // In PLAY order (GAME_FLOORS), not library order: Vietnam has an Intro too since 2026-11-10, and
     // the Trailer Park medal stays first whichever of the two was saved first.
     return withPlannedFloors(orderGameFloors(out));
@@ -32089,7 +32120,7 @@ export default function AssetStudio({ game = false } = {}) {
               {d.trigger === "reach" && d.states.length > 2 && <div className="animRowF"><span className="wslab">E</span><select value={d.states[animReachAt(d)].id} onChange={(e) => put({ ...d, eState: e.target.value === d.states[1].id ? "" : e.target.value })} title="The state E starts. Every state before it plays on its own as you walk up.">
                 {d.states.map((s, i) => (i > 0 ? <option key={s.id} value={s.id}>{i + 1}. {s.name || "State"}</option> : null))}
               </select></div>}
-              {d.trigger === "floor" ? <div className="animRowF"><span className="wslab">Floor</span><input className="catinline" list="animFloors" value={d.floor || ""} onChange={(e) => put({ ...d, floor: e.target.value })} placeholder="Any floor" />
+              {d.trigger === "floor" ? <div className="animRowF"><span className="wslab">Floor</span><input className="catinline" list="animFloors" value={d.floor || ""} onChange={(e) => put({ ...d, floor: e.target.value })} placeholder="Any floor" /><span className="wslab">To</span><input className="catinline" list="animFloors" value={d.toFloor || ""} onChange={(e) => put({ ...d, toFloor: e.target.value })} placeholder="Any" title="Plays only when the game goes on to this floor next" />
                 <datalist id="animFloors">{[...new Set(levelLib.map((l) => (l.floor || "").trim()).filter(Boolean))].sort((x, y) => NAME_COLLATOR.compare(x, y)).map((fl) => <option key={fl} value={fl} />)}</datalist></div>
               : <div className="animRowF"><span className="wslab">Ends</span><div className="seg">{ANIM_ENDINGS.map((t) => <button key={t.key} className={d.ending === t.key ? "on" : ""} onClick={() => put({ ...d, ending: t.key })}>{t.label}</button>)}</div></div>}
               <div className="animRowF">
@@ -36759,6 +36790,7 @@ export default function AssetStudio({ game = false } = {}) {
               {[0, 1, 2].map((i) => (
                 <input key={i} className="catItemInput" value={(asset.categories || [])[i] || ""} onChange={(e) => setAsset((a) => { const cats = [...(a.categories || ["", "", ""])]; cats[i] = e.target.value; return { ...a, categories: cats }; })} placeholder={"Category " + (i + 1)} maxLength={24} />
               ))}
+              <label className="slider" title="Rolls only on this floor: its pedestals, shops, bodies and gear tags. Empty = every floor.">Floor<input value={asset.homeFloor || ""} onChange={(e) => setAsset((a) => ({ ...a, homeFloor: e.target.value }))} placeholder="Any" maxLength={24} style={{ width: 110 }} /></label>
             </div>
           )}
           {/* 💵 WHAT IT IS WORTH. Sits directly under the categories because the two are one

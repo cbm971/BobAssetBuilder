@@ -232,6 +232,10 @@ const MEDAL_ICONS = {
     { d: "M7.5 25.2Q7.5 23.2 10 22.9C10.6 15.6 14.8 11.5 20 11.5C25.2 11.5 29.4 15.6 30 22.9Q32.5 23.2 32.5 25.2Z M11 19.6H29V21H11Z" },
     { d: "M12.5 25.2Q20 31.5 27.5 25.2", line: true },
   ],
+  // A castle front: two battlemented towers, the wall between them and its gate.
+  castle: [
+    { d: "M8.5 29V11.5H11V13.5H12.7V11.5H15.2V17H17V15H19V17H21V15H23V17H24.8V11.5H27.3V13.5H29V11.5H31.5V29Z M17 29V24.5A3 3 0 0 1 23 24.5V29Z" },
+  ],
 };
 const medalShapes = (icon, cls) => MEDAL_ICONS[icon].map((s, i) => (s.circle
   ? <circle key={i} className={cls} cx={s.circle[0]} cy={s.circle[1]} r={s.circle[2]} />
@@ -471,9 +475,15 @@ const useFullscreen = () => {
 // (Export everything, or one asset) and updates the game's items from it — App.js gameUploadFile.
 // slot/setSlot (main menu only, never the pause menu: a run belongs to the file it was started in):
 // which save file is in use, 1..GAME_SLOTS (gameFront.js); left/right or a click steps it.
+export const GAME_CREDITS = [
+  ["A game by", "Blake"],
+  ["Icons", "game-icons.net (Lorc, Delapouite and contributors), CC BY 3.0"],
+  ["More icons", "Material Design Icons, Apache 2.0"],
+];
 export function OptionsPanel({ options, setOptions, back, click, overlay, onUpload, slot, setSlot }) {
   const [at, setAt] = useState(0);
   const [upStatus, setUpStatus] = useState("");
+  const [credits, setCredits] = useState(false);
   const fileRef = useRef(null);
   const [fs, toggleFs] = useFullscreen();
   const VOL_STEP = 5;
@@ -489,9 +499,11 @@ export function OptionsPanel({ options, setOptions, back, click, overlay, onUplo
     { id: "fullscreen", label: "Fullscreen", right: <b className="gToggle">{fs ? "On" : "Off"}</b> },
     ...(setSlot ? [{ id: "slot", label: "Save File", right: <b className="gToggle">{slot}</b> }] : []),
     ...(onUpload ? [{ id: "upload", label: "Upload File", right: upStatus ? <b className="gToggle gUpStatus">{upStatus}</b> : null }] : []),
+    ...(!overlay ? [{ id: "credits", label: "Credits" }] : []),
     { id: "__back", label: "Back" },
   ];
   const nudge = (d) => {
+    if (credits) return;
     const r = rows[at];
     if (r.id === "music" || r.id === "effects") setOptions({ ...options, [r.id]: Math.min(100, Math.max(0, options[r.id] + d * VOL_STEP)) });
     else if (r.id === "fullscreen") toggleFs();
@@ -499,6 +511,7 @@ export function OptionsPanel({ options, setOptions, back, click, overlay, onUplo
   };
   const pick = (r) => {
     if (r.id === "__back") { click(); back(); }
+    else if (r.id === "credits") { click(); setCredits(true); }
     else if (r.id === "fullscreen") { click(); toggleFs(); }
     else if (r.id === "slot" && setSlot) { click(); setSlot(stepGameSlot(slot, 1)); }
     else if (r.id === "upload") { click(); if (fileRef.current) fileRef.current.click(); }
@@ -510,7 +523,17 @@ export function OptionsPanel({ options, setOptions, back, click, overlay, onUplo
     setUpStatus("Working");
     try { setUpStatus(await onUpload(f)); } catch { setUpStatus("Could not read that file"); }
   };
-  useMenuKeys(true, { move: (d) => setAt((i) => menuStep(rows, i, d)), side: nudge, pick: () => pick(rows[at]), back });
+  const shut = () => { click(); setCredits(false); };
+  useMenuKeys(true, { move: (d) => { if (!credits) setAt((i) => menuStep(rows, i, d)); }, side: nudge, pick: () => (credits ? shut() : pick(rows[at])), back: () => (credits ? shut() : back()) });
+  // CREDITS (2026-12-21), a row in here so the main menu stays his list. The game-icons.net symbols
+  // are CC BY 3.0: the game has to name them, and until this nothing in it did.
+  if (credits) return (
+    <Panel>
+      <div className="gHead">Credits</div>
+      {GAME_CREDITS.map(([what, who]) => <div key={what} className="gCredit"><span>{what}</span><b>{who}</b></div>)}
+      <MenuList rows={[{ id: "__back", label: "Back" }]} at={0} setAt={() => {}} onPick={shut} className="gBackOnly" />
+    </Panel>
+  );
   const body = (
     <>
       <div className="gHead">Options</div>
@@ -876,6 +899,8 @@ export const GAME_CSS = `
 .gTileArt{width:60px;height:60px;position:relative;overflow:hidden;filter:brightness(0) opacity(.5)}
 .gTile.got .gTileArt{filter:none}
 .gTile.got{border-color:rgba(241,239,228,.4);background:radial-gradient(circle at 50% 40%,rgba(255,255,255,.16),rgba(0,0,0,.12) 75%)}
+.gCredit{display:flex;gap:1.4em;justify-content:space-between;align-items:baseline;margin:.7vh 0;font-size:clamp(14px,1.2vw,19px);color:#fff}
+.gCredit b{text-align:right;color:#ffe45c;max-width:30em}
 .gHover{height:1.6em;margin:1.2vh 0 .4vh;font-size:clamp(14px,1.2vw,19px);letter-spacing:.1em;text-transform:uppercase;color:#fff}
 .gBackOnly{margin-top:.6vh}
 .gItem,.gTab,.gDel,.gFighter,.gDiff,.gStart,.gSelBack{user-select:none;-webkit-user-select:none}
