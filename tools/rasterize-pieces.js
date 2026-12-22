@@ -234,10 +234,12 @@ function renderLevel(lib, lv, s, win, opts = {}) {
   const layer = (name, alpha) => {
     for (const [k, cell] of Object.entries(lv[name] || {})) {
       const [r, c] = cellXY(k); if (r < r0 || r >= r1 || c < c0 || c >= c1) continue;
-      for (const f of lvFills(cell).reverse()) {
-        if (opts.play && f.hideInPlay) continue;
-        const col = hex(f.c || "#888");
-        for (let y = 0; y < s; y++) for (let x = 0; x < s; x++) if (lvCovers(f, (x + 0.5) / s, (y + 0.5) / s)) put((c - c0) * s + x, (r - r0) * s + y, col, alpha);
+      // One fill per pixel, the topmost: a layer is dimmed as a whole, so blending each stacked fill in
+      // turn drew pale rims on Background ramps that the game does not have.
+      const fills = lvFills(cell).filter((f) => !(opts.play && f.hideInPlay)).map((f) => [f, hex(f.c || "#888")]);
+      for (let y = 0; y < s; y++) for (let x = 0; x < s; x++) {
+        const top = fills.find(([f]) => lvCovers(f, (x + 0.5) / s, (y + 0.5) / s));
+        if (top) put((c - c0) * s + x, (r - r0) * s + y, top[1], alpha);
       }
     }
   };

@@ -7248,6 +7248,15 @@ export const enemyMaxHP = (ea) => (ea && ea.type === "character") ? enemyLookHP(
 const DEFAULT_ATTACK_RANGE = 60;   // px — used when an enemy asset hasn't set its own attackRange
 const DEFAULT_RANGED_ATTACK_RANGE = 540; // px = 18 cells @ 30px — an enemy holding a bow/gun engages from far further out than a fist
 const ATTACK_COOLDOWN_FRAMES = 45; // frames between one enemy's attacks (~0.75s)
+// Is a creature's drawn Attack pose on screen now? Through a melee swing, always. With a RANGED weapon
+// only if the creature carries it at a ✋ hold point it was given: the weapon stays where it was, at
+// that point, so the breath still leaves the Elder Dragon's mouth. Its Attack pose never showed at all
+// before 2026-12-22, because a breath is a gun to the game. autoFire holds the pose between the rounds
+// of a stream, or it would flick back to Side eight times a second.
+export const creatureShowsAttack = (ea, ep, ranged) => {
+  if (!ea || !ep || ea.type !== "enemy" || !(ea.angles && (ea.angles.attack || []).length)) return false;
+  return ranged ? !!enemyHoldPoint(ea, "attack") && (ep.swingT > 0 || !!ep.autoFire) : ep.swingT > 0;
+};
 const ATTACK_SWING_FRAMES = 14;    // how long the attack's arm-swing/lunge visual plays
 export const unitSwingFrames = (w, effects = null) => Math.max(4, Math.round(ATTACK_SWING_FRAMES / swingSpeedMultiplier(w, effects)));
 export const unitMeleeCooldownFrames = (w, effects = null) => Math.max(12, Math.round(ATTACK_COOLDOWN_FRAMES / swingSpeedMultiplier(w, effects)));
@@ -34928,7 +34937,8 @@ export default function AssetStudio({ game = false } = {}) {
                   // A drawn enemy can have an optional hand-drawn Attack pose. While it's mid melee
                   // swing, show that pose — it OVERRIDES the arm-swing animation. If it's blank, fall
                   // through to swinging the arm (below), exactly as before.
-                  const eUseAtkPose = !!(ep && ep.swingT > 0) && !eRanged && ea.type === "enemy" && !!(ea.angles && (ea.angles.attack || []).length);
+                  // A creature whose ranged weapon sits at its ✋ hold point shows it too (creatureShowsAttack).
+                  const eUseAtkPose = creatureShowsAttack(ea, ep, eRanged);
                   // SOMEONE WITH SOMETHING TO SAY STANDS FACING YOU, in their FRONT pose, until the
                   // conversation has been had. Turning side-on to look at you was the first attempt
                   // and it is too quiet — front-on is unmistakably "this one is waiting for you",
@@ -35182,7 +35192,7 @@ export default function AssetStudio({ game = false } = {}) {
                   }
                   // 🪃 A unit's boomerang gun in the air is out of its hand too, as yours is (weaponAmmo is in unitArtSig).
                   const eBoomerangAway = isBoomerang(ew) && eRanged && !!(ep && ep.weaponAmmo) && ep.weaponAmmo.clip > 0 && ep.weaponAmmo.ammo <= 0;
-                  if (ew && !eUseAtkPose && !eThrowingNow && !eBoomerangAway && !(ep && ep.rolling)) { // 🦔 tucked in with it while it rolls, as yours is
+                  if (ew && (!eUseAtkPose || eRanged) && !eThrowingNow && !eBoomerangAway && !(ep && ep.rolling)) { // 🦔 tucked in with it while it rolls, as yours is
                     const curArm = eHeldArmNow();
                     if (curArm) {
                       const ebid = ea.type === "enemy" ? ea.id : equippedBodyIdFor(ea);
