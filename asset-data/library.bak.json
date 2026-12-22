@@ -1,13 +1,14 @@
 {
  "format": "bob-library-parts-1",
- "set": "585d2acdc5a49f5e",
+ "set": "31b2f3ddb390ea4f",
  "parts": [
   "library.bak.1.json",
   "library.bak.2.json",
   "library.bak.3.json",
   "library.bak.4.json",
   "library.bak.5.json",
-  "library.bak.6.json"
+  "library.bak.6.json",
+  "library.bak.7.json"
  ],
  "savedAt": "2026-10-16T23:09:35.058Z",
  "removed": {
