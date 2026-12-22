@@ -4939,7 +4939,7 @@ export const extraLifeHP = (owed, max) => Math.max(1, Math.min(Math.max(1, Math.
 // ...plus what its OWN side's 🟣 Ally Health wearers have raised it by (ep.sideHpBonus, paid in the
 // unit loop), so a hostile made tougher by the hostile beside it shows the taller bar too.
 export const unitMaxHP = (ea, ep, allyBonus) =>
-  Math.max(1, enemyMaxHP(ea) + ((ep && ep.friendly) ? Math.max(0, Math.round(allyBonus || 0)) : 0) + Math.max(0, Math.round((ep && ep.sideHpBonus) || 0)));
+  Math.max(1, ((ep && ep.friendly) ? allyBaseHP(ea) + Math.max(0, Math.round(allyBonus || 0)) : enemyMaxHP(ea)) + Math.max(0, Math.round((ep && ep.sideHpBonus) || 0)));
 // Still-active temporary buffs summed per stat at time nowMs, as { stat: totalAmount }. Expired
 // entries (until <= nowMs) contribute nothing; two buffs on the same stat stack. Pure.
 // A 🎯 range buff has no `stat` (it is a multiplier, read by activeRangeMult) and is skipped here.
@@ -5340,6 +5340,9 @@ export const dialogueIsOnce = (d) => !!(d && d.once);
 // placed facing side-on (the robber on the shop keeper, gun out) instead of standing front-on and
 // turning to watch you walk up, which is what an ordinary talker waiting for E does.
 export const dialogueTalksFirst = (d) => !!(d && d.talksFirst);
+// ...and only until you have heard them OUT (2026-12-22): the Demon Lord, already your ally, gave his whole
+// speech again every time he caught up with you. E still opens the talk again.
+export const talkOpensItself = (ep, inReach) => !!(inReach && ep && !ep.talkNear && !ep.talkDone && !ep.friendly);
 // AFTER THE FIGHT (same day: the owner "thanks you for fighting off the robber"). Nobody can talk
 // to a speaker with this ticked while a fight is on or about to start near them — see
 // talkWaitsOnFight for exactly who counts. Without it you could walk round the robber, have the owner
@@ -7244,7 +7247,13 @@ export const enemyLookHP = (look) => maxPlayerHP(look);
 // for. Every `character` is placeable as an enemy now, so every character reads its HP off its own
 // assembled stats; an Enemy-creator asset (an animal) still uses the number typed into its editor.
 // That is the same split isCreatureUnit draws, which is what its own comment always claimed.
-export const enemyMaxHP = (ea) => (ea && ea.type === "character") ? enemyLookHP(ea) : Math.max(1, (ea && ea.hp) ?? 10);
+// BOSS HP (2026-12-22, the Demon Lord died in 1.4 s): the ❤️ slider stops at 10, so no look could stand
+// up with more than ~80. A look's typed Boss HP is its pool while it is a unit against you; played, or
+// once it is your ally (allyBaseHP), it has its ordinary stats HP.
+export const lookBossHP = (look) => (look && look.type === "character" && look.bossHp > 0 ? Math.min(BOSS_HP_MAX, Math.round(look.bossHp)) : 0);
+export const BOSS_HP_MAX = 5000;
+export const enemyMaxHP = (ea) => (ea && ea.type === "character") ? (lookBossHP(ea) || enemyLookHP(ea)) : Math.max(1, (ea && ea.hp) ?? 10);
+export const allyBaseHP = (ea) => (ea && ea.type === "character") ? enemyLookHP(ea) : enemyMaxHP(ea);
 const DEFAULT_ATTACK_RANGE = 60;   // px — used when an enemy asset hasn't set its own attackRange
 const DEFAULT_RANGED_ATTACK_RANGE = 540; // px = 18 cells @ 30px — an enemy holding a bow/gun engages from far further out than a fist
 const ATTACK_COOLDOWN_FRAMES = 45; // frames between one enemy's attacks (~0.75s)
@@ -17829,6 +17838,7 @@ export default function AssetStudio({ game = false } = {}) {
   const [sessionAssets, setSessionAssets] = useState([]);
   const [loadout, setLoadout] = useState({ bodyId: "", skinId: "", slots: {}, weaponId: "" });
   const [dressedBobName, setDressedBobName] = useState(""); // editable — blank falls back to "<body> — dressed"
+  const [dressedBobHp, setDressedBobHp] = useState(0); // Boss HP (lookBossHP); 0 = the HP of its stats
   const [dressedBobScale, setDressedBobScale] = useState(1); // how big this look stands as a UNIT (a goblin, a troll); you always play at your own size
   const [dressedBobCat, setDressedBobCat] = useState("");   // the look's filing category — one free-text group, same field and rules as an Object's (see groupByCategory)
   const [savedDressedIds, setSavedDressedIds] = useState({}); // name -> id, so re-saving under the SAME name updates it; a different name saves as a new, separate entry
@@ -19155,7 +19165,7 @@ export default function AssetStudio({ game = false } = {}) {
         const merged = mergeEquip(base, equipped.current, equippedBodyIdFor(base));
         const bonus = allyMaxHPBonus(merged && merged.effects);
         const ea = unitAssetAt(t.key, level && level.enemies && level.enemies[t.key]);
-        const ownBase = enemyMaxHP(ea) + Math.max(0, Math.round(ep.sideHpBonus || 0)); // keep what its side's 🟣 wearers already gave it
+        const ownBase = allyBaseHP(ea) + Math.max(0, Math.round(ep.sideHpBonus || 0)); // keep what its side's 🟣 wearers already gave it
         const cur = enemyHP.current[t.key] === undefined ? ownBase : enemyHP.current[t.key];
         const res = payAllyHPSources(cur, ownBase, bonus, playerAllyHPSources(merged), ep.allyHpPaid);
         enemyHP.current[t.key] = res.hp; ep.allyHpPaid = res.paid;
@@ -19247,7 +19257,7 @@ export default function AssetStudio({ game = false } = {}) {
     for (const ak of Object.keys(enemies || {})) {
       const aep = enemyPos.current[ak]; if (!aep || !aep.friendly) continue;
       const aea = unitAssetAt(ak, enemies[ak]); if (!aea) continue;
-      const baseA = enemyMaxHP(aea) + Math.max(0, Math.round(aep.sideHpBonus || 0)); // its side's 🟣 share stands
+      const baseA = allyBaseHP(aea) + Math.max(0, Math.round(aep.sideHpBonus || 0)); // its side's 🟣 share stands
       const curA = enemyHP.current[ak] === undefined ? baseA : enemyHP.current[ak];
       const res = payAllyHPSources(curA, baseA, bonus, sources, aep.allyHpPaid);
       enemyHP.current[ak] = res.hp; aep.allyHpPaid = res.paid;
@@ -22000,7 +22010,7 @@ export default function AssetStudio({ game = false } = {}) {
             const mySide = unitSide(ea, ep, pacified);
             const want = (mySide === "hostile" || mySide === "friendly") ? Math.max(0, sideAllyHp[mySide] - allyMaxHPBonus(ea.effects)) : 0;
             if (want !== (ep.sideHpBonus || 0) && !(enemyHP.current[k] !== undefined && enemyHP.current[k] <= 0)) {
-              const ownMax = enemyMaxHP(ea) + ((ep.friendly) ? Math.max(0, Math.round(allyHpBonus || 0)) : 0);
+              const ownMax = unitMaxHP(ea, { friendly: ep.friendly }, allyHpBonus);
               const r = applyAllyHPBonus(enemyHP.current[k] === undefined ? ownMax : enemyHP.current[k], ownMax, want, ep.sideHpGranted);
               enemyHP.current[k] = r.hp; ep.sideHpGranted = r.granted; ep.sideHpBonus = want;
             }
@@ -24463,7 +24473,7 @@ export default function AssetStudio({ game = false } = {}) {
                     const hitTop = ep.y + unitHitTop(ea, eShape, eph), hitH = eShape.heightFrac * eph;
                     const eHitLeft = ep.x + (eShape.centerFrac * eRenderW - epw / 2);
                     if (b.x < eHitLeft + epw && b.x + b.w > eHitLeft && b.y < hitTop + hitH && b.y + b.h > hitTop) {
-                      enemyHP.current[k] = enemyMaxHP(ea) + allyHpBonus; // raised at the ALLY ceiling
+                      enemyHP.current[k] = allyBaseHP(ea) + allyHpBonus; // raised at the ALLY ceiling
                       ep.allyHpPaid = allyHpPaidAll();                     // ...and every worn item counts as paid this life
                       ep.friendly = true; ep.allyKind = "raised"; ep.resurrectedOnce = true; ep.stun = 0; ep.attackT = 0; ep.swingT = 0; ep.reactT = 0;
                       ep.restedDead = false;
@@ -24937,7 +24947,7 @@ export default function AssetStudio({ game = false } = {}) {
               // over again if it is beaten a second time.
               // Full HP at the ALLY ceiling, and the bonus is stamped as already paid — it came
               // baked into the number it just got up with, so a later re-equip must not pay again.
-              enemyHP.current[c.k] = enemyMaxHP(c.ea) + allyHpBonus;
+              enemyHP.current[c.k] = allyBaseHP(c.ea) + allyHpBonus;
               c.ep.allyHpPaid = allyHpPaidAll();
               // DELIBERATELY NOT `resurrectedOnce` — see canCapture. That flag is the staff's own
               // budget; writing it here is what used to make one grenade the last one that could
@@ -25189,7 +25199,7 @@ export default function AssetStudio({ game = false } = {}) {
               const hitTop = ep.y + unitHitTop(ea, eShape, eph), hitH = eShape.heightFrac * eph;
               const eHitLeft = ep.x + (eShape.centerFrac * eRenderW - epw / 2);
               if (shotHitsBox(eHitLeft, hitTop, epw, hitH)) {
-                enemyHP.current[k] = enemyMaxHP(ea) + allyHpBonus; // back on its feet, full HP at the ALLY ceiling
+                enemyHP.current[k] = allyBaseHP(ea) + allyHpBonus; // back on its feet, full HP at the ALLY ceiling
                 ep.allyHpPaid = allyHpPaidAll();                   // ...which counts as paying every worn item this life
                 ep.friendly = true; ep.allyKind = "raised"; ep.resurrectedOnce = true; ep.stun = 0; ep.attackT = 0; ep.swingT = 0; ep.reactT = 0;
                 ep.restedDead = false; // back on its feet — let it fall again if it is ever defeated a second time
@@ -25541,9 +25551,9 @@ export default function AssetStudio({ game = false } = {}) {
           if (!dialogueTalksFirst(dlg2)) continue;
           const c2 = talkableUnit(lv, k2);
           const inReach = !!(c2 && Math.abs(c2.cx - pcx) <= TALK_RANGE_CELLS * CW && Math.abs(c2.cy - pcy) <= TALK_RANGE_ROWS * CH);
-          const was = !!ep2.talkNear;
+          const opens = talkOpensItself(ep2, inReach);
           ep2.talkNear = inReach;
-          if (inReach && !was && !opener) opener = { kind: "npc", key: k2, name: c2.name, marker: null, lvKey: lv.runKey || lv.id || "" };
+          if (opens && !opener) opener = { kind: "npc", key: k2, name: c2.name, marker: null, lvKey: lv.runKey || lv.id || "" };
         }
         if (opener) openTalk(opener);
       }
@@ -29382,7 +29392,7 @@ export default function AssetStudio({ game = false } = {}) {
   // Opening a look also fills its name and 📂 category into the header, so "open it, file it under
   // Gangsters, Save" lands on the SAME record — before this the name box stayed blank and Save
   // minted a second "<body> — dressed" beside the one you meant to tidy.
-  const openDressedLook = (a) => { setViewDressed(a); setDressedBobName(a.name || ""); setDressedBobCat(typeof a.category === "string" ? a.category : ""); setDressedBobScale(enemyScale(a)); if (a.recipe) setLoadout({ bodyId: a.recipe.bodyId || "", skinId: a.recipe.skinId || "", slots: { ...(a.recipe.slots || {}) }, weaponId: a.recipe.weaponId || "" }); };
+  const openDressedLook = (a) => { setViewDressed(a); setDressedBobName(a.name || ""); setDressedBobCat(typeof a.category === "string" ? a.category : ""); setDressedBobScale(enemyScale(a)); setDressedBobHp(lookBossHP(a)); if (a.recipe) setLoadout({ bodyId: a.recipe.bodyId || "", skinId: a.recipe.skinId || "", slots: { ...(a.recipe.slots || {}) }, weaponId: a.recipe.weaponId || "" }); };
   // Same fix as the Playtest attach sites above, for the Dress Bob composer/preview: the offset
   // and art shown here must come from the TARGET body's own resolved fit, not whatever body the
   // weapon editor's guide picker was last left on.
@@ -29487,7 +29497,7 @@ export default function AssetStudio({ game = false } = {}) {
     // carrying `isEnemy: true` are unaffected: nothing reads it any more, so it is simply inert.
     // `category` is the look's filing group (see groupByCategory) — trimmed here so "Gangsters "
     // and "Gangsters" never become two folders. Blank is simply absent: it files under Unknown.
-    const base = { id: idOverride || uid(), name: body.name + " — dressed", type: "character", ...((dressedBobCat || "").trim() ? { category: dressedBobCat.trim() } : {}), ...(dressedBobScale !== 1 ? { scale: dressedBobScale } : {}) };
+    const base = { id: idOverride || uid(), name: body.name + " — dressed", type: "character", ...((dressedBobCat || "").trim() ? { category: dressedBobCat.trim() } : {}), ...(dressedBobScale !== 1 ? { scale: dressedBobScale } : {}), ...(dressedBobHp > 0 ? { bossHp: dressedBobHp } : {}), ...(((idOverride && findA(idOverride)) || {}).homeFloor ? { homeFloor: findA(idOverride).homeFloor } : {}) }; // the floor it belongs to (floorAssets) outlives a re-save
     // The look IS its layers — embed full copies of every component so any layer can be
     // recovered, re-edited, or swapped later, even if the source assets get deleted.
     // The baked angles are just the pre-rendered output for playtest.
@@ -32948,6 +32958,10 @@ export default function AssetStudio({ game = false } = {}) {
             <div className="card">
               <div className="ct">Size as an enemy</div>
               <label className="slider"><input type="range" min="0.5" max="2" step="0.1" value={dressedBobScale} onChange={(e) => setDressedBobScale(+e.target.value)} /><span className="hint2" style={{ marginLeft: 6 }}>{dressedBobScale.toFixed(1)}×</span></label>
+            </div>
+            <div className="card">
+              <div className="ct">Boss HP</div>
+              <input className="catItemInput bossHpBox" type="number" min="0" max={BOSS_HP_MAX} step="10" title="Its HP when it fights you. Empty = the HP of its stats." value={dressedBobHp || ""} onChange={(e) => setDressedBobHp(Math.max(0, Math.min(BOSS_HP_MAX, Math.round(+e.target.value || 0))))} />
             </div>
             <div className="card">
               <div className="ct">Skin (tone / face / hair)</div>

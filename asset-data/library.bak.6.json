@@ -1,5 +1,5 @@
 {
- "set": "31b2f3ddb390ea4f",
+ "set": "91854f82a7cc3c02",
  "part": 6,
  "levels": [
   {
@@ -646337,7 +646337,7 @@
     }
    },
    "enemies": {
-    "35,19": {
+    "34,27": {
      "facing": -1,
      "ai": "seek",
      "enemyTag": "Orc",
@@ -646444,8 +646444,8 @@
      "accepts": "Fantasy"
     }
    },
-   "editedFrom": 1797940446389,
-   "savedAt": 1797946018860
+   "editedFrom": 1797946018860,
+   "savedAt": 1797958312262
   },
   {
    "id": "fntm012",
@@ -1094190,7 +1094190,7 @@
      "facing": -1,
      "ai": "guard",
      "enemyTag": "Goblin",
-     "weaponId": "flongb1"
+     "weaponId": "fclevr1"
     },
     "13,146": {
      "facing": -1,
@@ -1094237,8 +1094237,8 @@
      "accepts": "Fantasy"
     }
    },
-   "editedFrom": 1797940446389,
-   "savedAt": 1797946018860
+   "editedFrom": 1797946018860,
+   "savedAt": 1797958312262
   },
   {
    "id": "fntm015",
@@ -1149225,7 +1149225,7 @@
     }
    },
    "enemies": {
-    "33,23": {
+    "33,31": {
      "facing": -1,
      "ai": "seek",
      "enemyTag": "Bandit",
@@ -1149235,9 +1149235,9 @@
      "facing": -1,
      "ai": "guard",
      "enemyTag": "Bandit",
-     "weaponId": "flongb1"
+     "weaponId": "fdirk01"
     },
-    "35,10": {
+    "35,39": {
      "facing": -1,
      "ai": "seek",
      "enemyId": "fdirewf"
@@ -1149357,8 +1149357,8 @@
      "accepts": "Fantasy"
     }
    },
-   "editedFrom": 1797941796493,
-   "savedAt": 1797946018860
+   "editedFrom": 1797946018860,
+   "savedAt": 1797958312262
   },
   {
    "id": "fntm016",
@@ -1295210,7 +1295210,7 @@
      "facing": -1,
      "ai": "guard",
      "enemyTag": "Bandit",
-     "weaponId": "fxbow01"
+     "weaponId": "fshrts1"
     },
     "13,114": {
      "facing": -1,
@@ -1295257,8 +1295257,8 @@
      "accepts": "Fantasy"
     }
    },
-   "editedFrom": 1797941796493,
-   "savedAt": 1797946018860
+   "editedFrom": 1797946018860,
+   "savedAt": 1797958312262
   }
  ]
 }

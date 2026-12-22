@@ -747,6 +747,12 @@ plus traps it does not cover:
 - **The Elder Dragon (`feldrg1`)** breathes fire (`fdrbrt1`, its own untagged weapon, never a drop) and swings its tail (an
   ordinary Tail Swing effect; the Enemy Creator has boxes for Defense and Tail Swing, `withTailSwing`). It needs a flat arena of 20+ cells.
 - **Legendary T2 is the Explosion Staff (`fexpst1`)**: no pedestal rolls it, and never give it to an ally (radius 7, it hits you).
+- **A boss needs Boss HP** (`bossHp` on a look, the box in Dress Bob; `lookBossHP`). The HP slider stops at about 80 and a Longsword does 57 a second,
+  so the Demon Lord died in 1.4 s. It counts only while the look fights you: played or as an ally (`allyBaseHP`) it has its stats' HP.
+- **Judge a fight with damage on and a bare 25 HP BoB.** Nobody may shoot at a chain or vine line you must hang from (one Crossbow killed 12 of
+  12 tries on M18), and nobody stands in the first 26 columns of a middle level: you walk in there on the next frame.
+- **Talks first opens once per approach and never after you heard them out or recruited them** (`talkOpensItself`).
+- **A creature with a ranged weapon at a hold point still shows its Attack pose** (`creatureShowsAttack`, the Elder Dragon's open jaws).
 - **Talk height is measured from the feet** (`talkHeightY`), so a talker may be any size.
 - `window.__bobPlay` (dev hook) exposes the live player, level, run and units for a headless drive.
 

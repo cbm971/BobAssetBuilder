@@ -1,5 +1,5 @@
 {
- "set": "0435dba9bf9fd4e7",
+ "set": "83f5a3d0c296d58c",
  "part": 4,
  "assets": [
   {
@@ -154949,13 +154949,13 @@
    "category": "Fantasy Beasts",
    "homeFloor": "Fantasy",
    "scale": 2.6,
-   "hp": 900,
+   "hp": 600,
    "stats": {
     "hp": 5,
     "speed": 4,
     "agility": 3,
     "intelligence": 5,
-    "strength": 12
+    "strength": 8
    },
    "effects": [
     {
@@ -185128,8 +185128,8 @@
      "death": []
     }
    },
-   "editedFrom": 1797941796493,
-   "savedAt": 1797946018860
+   "editedFrom": 1797946018860,
+   "savedAt": 1797958312262
   },
   {
    "id": "fdrbrt1",
@@ -524148,8 +524148,9 @@
      "slot": "jacket"
     }
    ],
-   "editedFrom": 1797941796493,
-   "savedAt": 1797946018860
+   "bossHp": 400,
+   "editedFrom": 1797946018860,
+   "savedAt": 1797958312262
   },
   {
    "id": "pkhrd01",

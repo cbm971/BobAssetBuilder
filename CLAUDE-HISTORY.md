@@ -6636,3 +6636,16 @@ fantasy forest style environment. You may parody common anime tropes and charact
 - Its HP went 450 -> 900: the Knight's Longsword (120 DPS) ended it in about 4 seconds.
 - The Demon Lord could not be talked to at 1.5x: talk reach compared the middles of the two bodies, and his middle was 1.75 rows
   above yours on level ground (the reach is 1.6). It is measured from the feet now (`talkHeightY`).
+
+## The Fantasy polish round and the damage-on playthrough (2026-12-22)
+
+A bot (walks up and hits, never dodges or heals) played the floor as BoB, 25 HP, no armour, with Forest M9 as the yardstick.
+- Demon Lord: 80 HP, dead in 1.4 s with a Longsword. He now has 400 Boss HP.
+- Elder Dragon: 900 HP and a 24-damage bite, 11 deaths to kill it. Now 600 HP and Strength 8 (a 16 bite).
+- M18: the Bandit with a Crossbow at 23,100 shot along the chain (row 16) and killed every try. He has a Short Sword now.
+- M14: the Longbow Goblin on the far deck shot you in the gap. He has a cleaver now.
+- M15: a Dire Wolf 10 columns from the west edge and a Longbow behind it. The wolf is at 39 and the bow is gone.
+- The Demon Lord and Sir Aldric gave their whole speech again on every approach: `talkOpensItself`.
+- Holding D as the run ended typed D into the leaderboard name box: the box ignores a key's repeats until it is pressed there.
+
+The Explosion Staff is safe from about 10 cells and kills you at 8 or less.

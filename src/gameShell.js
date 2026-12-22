@@ -697,7 +697,12 @@ function PostScore({ lb, entry, mem, onPosted, click }) {
     if (r.ok) { setRes(r); setPhase("done"); if (onPosted) onPosted(n, r.me); }
     else { setErr(r.error); setPhase("entry"); }
   };
+  // The run can end with D still held, and its repeats typed "DDD" into the box: a key only types here
+  // once it has been pressed here.
+  const typed = useRef(false);
   const onKey = (e) => {
+    if (!e.repeat) typed.current = true;
+    else if (!typed.current) { e.preventDefault(); return; }
     if (e.key === "Enter") { e.preventDefault(); send(); }
     else if (e.key === "Escape" || e.key === "ArrowDown") { e.preventDefault(); e.currentTarget.blur(); }
   };
