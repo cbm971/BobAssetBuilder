@@ -17390,6 +17390,14 @@ export const tailSwingOf = (a) => {
   const num = (v, d) => (Number.isFinite(v) ? v : d);
   return { damage: Math.max(0, num(e.damage, 10)), reach: Math.max(0, num(e.reach, 1.5)), push: Math.max(0, num(e.push, 2)) };
 };
+// A creature's own tail, set in the Enemy creator: `patch` merges into the effect (made on first use), null
+// takes it off. Its other effects are left as they are.
+export const withTailSwing = (a, patch) => {
+  const list = (a.effects || []).filter(Boolean), have = list.find((x) => x.type === "tailSwing"), rest = list.filter((x) => x !== have);
+  if (!patch) return { ...a, effects: rest };
+  const fresh = have || { id: uid(), type: "tailSwing", ...Object.fromEntries(EFFECT_TYPES.tailSwing.params.map((q) => [q.key, q.def])), animByBody: {}, lastFit: "default" };
+  return { ...a, effects: [...rest, { ...fresh, ...patch }] };
+};
 // Everybody a swing from this box would hit, nearest first. x/y/w/h is the wearer's own box (the
 // player's physics box, a unit's trimmed body box over its full height); swingDir is the side the
 // tail sweeps into (+1 = right), which is the way the wearer was facing BEFORE the turn; reachPx is
@@ -36874,6 +36882,13 @@ export default function AssetStudio({ game = false } = {}) {
                 {["x", "y"].map((ax) => <input key={ax} type="number" step="1" style={{ width: 56, marginLeft: 6 }} value={Math.round(mountSeat(asset)[ax])} onChange={(e) => { const n = +e.target.value; setAsset((a) => ({ ...a, ridePoint: cleanRidePoint({ ...mountSeat(a), [ax]: n }) })); }} />)}
               </label>}
               {asset.type === "enemy" && <label className="chk" title="Flies instead of walking and flaps pieces flagged as 💪 Arm (wings)"><input type="checkbox" checked={!!asset.flies} onChange={(e) => setAsset((a) => ({ ...a, flies: e.target.checked }))} /> 🦸 Flies</label>}
+              {/* A creature's own hide and tail (2026-12-22, the Slime Knight and the Elder Dragon). Play already read
+                  both off any unit; only the controls were missing, so a creature with them could not be made here. */}
+              {asset.type === "enemy" && <label className="slider">{sym("stat.def", null, 14)} Defense<input type="number" min="0" step="1" value={asset.defense || 0} onChange={(e) => { const n = Math.max(0, Math.round(+e.target.value) || 0); setAsset((a) => ({ ...a, defense: n })); }} style={{ width: 60 }} /></label>}
+              {asset.type === "enemy" && <label className="chk" title={EFFECT_TYPES.tailSwing.blurb}><input type="checkbox" checked={!!tailSwingOf(asset)} onChange={(e) => { const on = e.target.checked; setAsset((a) => withTailSwing(a, on ? {} : null)); }} /> Tail Swing</label>}
+              {asset.type === "enemy" && tailSwingOf(asset) && EFFECT_TYPES.tailSwing.params.map((q) => (
+                <label className="slider" key={q.key}>{"Tail " + q.label.toLowerCase()}<input type="range" min={q.min} max={q.max} step={q.step} value={tailSwingOf(asset)[q.key]} onChange={(e) => { const n = +e.target.value; setAsset((a) => withTailSwing(a, { [q.key]: n })); }} /><span className="hint2" style={{ marginLeft: 6 }}>{q.fmt ? q.fmt(tailSwingOf(asset)[q.key]) : tailSwingOf(asset)[q.key]}</span></label>
+              ))}
               {asset.type === "enemy" && <label className="slider">⚔️ Attack range<input type="number" min="1" value={Math.round((asset.attackRange ?? DEFAULT_ATTACK_RANGE) / LV_CELL)} onChange={(e) => setAsset((a) => ({ ...a, attackRange: Math.max(1, +e.target.value || 1) * LV_CELL }))} style={{ width: 60 }} /><span className="hint2" style={{ marginLeft: 6 }}>cells</span></label>}
               {/* GROUND LINE, per pose. Without one the lowest drawn pixel is treated as the floor,
                   which is right for a standing creature and wrong for one lying down — see
