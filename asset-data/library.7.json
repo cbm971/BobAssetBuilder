@@ -1,5 +1,5 @@
 {
- "set": "31123e37cc072705",
+ "set": "bd32295b77432109",
  "part": 7,
  "levels": [
   {
@@ -38826,11 +38826,11 @@
      "enemyTag": "Mage",
      "weaponId": "fstaff1"
     },
-    "15,118": {
+    "15,121": {
      "facing": -1,
      "ai": "guard",
-     "enemyTag": "Mage",
-     "weaponId": "fstaff3"
+     "enemyTag": "Skeleton",
+     "weaponId": "fshrts1"
     }
    },
    "conns": {
@@ -38867,8 +38867,8 @@
      "accepts": "Fantasy"
     }
    },
-   "editedFrom": 1797941796493,
-   "savedAt": 1797946018860
+   "editedFrom": 1797946018860,
+   "savedAt": 1797960764858
   },
   {
    "id": "fntm020",
