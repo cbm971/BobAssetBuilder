@@ -1,5 +1,5 @@
 {
- "set": "83f5a3d0c296d58c",
+ "set": "31123e37cc072705",
  "part": 6,
  "levels": [
   {
@@ -1149237,11 +1149237,6 @@
      "enemyTag": "Bandit",
      "weaponId": "fdirk01"
     },
-    "35,39": {
-     "facing": -1,
-     "ai": "seek",
-     "enemyId": "fdirewf"
-    },
     "35,48": {
      "facing": -1,
      "ai": "guard",
@@ -1149357,8 +1149352,8 @@
      "accepts": "Fantasy"
     }
    },
-   "editedFrom": 1797946018860,
-   "savedAt": 1797958312262
+   "editedFrom": 1797958312262,
+   "savedAt": 1797959586736
   },
   {
    "id": "fntm016",

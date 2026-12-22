@@ -1,5 +1,5 @@
 {
- "set": "83f5a3d0c296d58c",
+ "set": "31123e37cc072705",
  "part": 4,
  "assets": [
   {
@@ -185138,10 +185138,10 @@
    "wtype": "ranged",
    "guideId": "telfv37",
    "projectileId": "fdrflm1",
-   "damage": 3,
-   "fireRate": 15,
-   "clipSize": 24,
-   "reloadTime": 2.6,
+   "damage": 2,
+   "fireRate": 10,
+   "clipSize": 14,
+   "reloadTime": 3,
    "projectileRange": 20,
    "projectileSpeed": 15,
    "weight": 5,
@@ -187679,7 +187679,8 @@
    "confirmedFits": [
     "telfv37"
    ],
-   "savedAt": 1797940446389
+   "editedFrom": 1797940446389,
+   "savedAt": 1797959586736
   },
   {
    "id": "fdrflm1",
