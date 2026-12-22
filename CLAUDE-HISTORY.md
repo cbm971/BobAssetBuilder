@@ -6619,3 +6619,20 @@ ways. A stubby pistol or the Megaphone can sit off the fist and need a nudge.
 
 Redo had never worked after an Undo by mouse: onPointerDownCapture snapshots on every press, the press on Redo too, and a
 snapshot emptied the redo list. Fixed in both editors (undoneKey ignores the save stamps, which the autosave moves).
+
+## The Fantasy forest, M13-M20, the anime parodies and the dragon (2026-12-22)
+
+Blake: "If you make many levels, mix ones that need parkour with ones that don't. The fantasy world should start in a
+fantasy forest style environment. You may parody common anime tropes and characters ... A dragon enemy would be cool too."
+
+- S1-S3 and the Fantasy Template were restyled as a giant forest; M13 (no parkour) and M14 (the hollow tree climb) are more of it.
+- M15 the slime village, M16 the guild town with six parody heroes, M17 the dragon's lair, M18 sky islands (parkour), M19 the
+  clock tower (parkour, with an Agility 8 ladder to its one Rare pedestal), M20 the Demon Lord's gate.
+- 400 seeds: every run is 8 levels, no repeats, every level in 27-37% of them.
+- Broken trees came from the level kit, not the drawings: roots stacked as jagged steps on a slope and canopy clumps placed
+  lopsided. Fixed in the kit, so every tree on the floor was redrawn.
+- The dragon's four legs first ran together into one column (6 units apart or less is one leg to `multiLegPivot`), so its whole
+  underside slid as a block. The library test for creature legs caught it; the far legs moved apart.
+- Its HP went 450 -> 900: the Knight's Longsword (120 DPS) ended it in about 4 seconds.
+- The Demon Lord could not be talked to at 1.5x: talk reach compared the middles of the two bodies, and his middle was 1.75 rows
+  above yours on level ground (the reach is 1.6). It is measured from the feet now (`talkHeightY`).

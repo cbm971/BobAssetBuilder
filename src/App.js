@@ -5483,6 +5483,10 @@ export const spawnStartsPeaceful = (spawn) => !!talkDialogueId(spawn);
 // the balcony above your head, through the floor.
 export const TALK_RANGE_CELLS = 6;
 export const TALK_RANGE_ROWS = 1.6;
+// Where a talker counts as being, up and down: the middle of a body YOUR size standing where they
+// stand. Their own middle rises with their size, so a 1.5x Demon Lord on your very floor sat 1.75
+// rows above you, out of reach, and never spoke (2026-12-22); a half-size slime was nearly out below.
+export const talkHeightY = (feetY, cell) => feetY - PLAYER_H_CELLS * cell / 2;
 // ...and the band at which an NPC with no front pose to stand in turns to LOOK at you instead (see
 // the wantFace rule in the enemy loop). Wider than the talk range on purpose: turning to watch you
 // walk up is the signal that there is a conversation here, so it has to start before you are in it.
@@ -25465,7 +25469,7 @@ export default function AssetStudio({ game = false } = {}) {
           if (talkWaitsOnFight(others, AFTER_FIGHT_CELLS * CW)) return null;
         }
         const sh2 = sideBodyShape(ea2), rw2 = enemyRenderW(ea2, CW);
-        return { key: k2, dialogueId: dId, name: talkerName(dlg2), cx: ep2.x + sh2.centerFrac * rw2, cy: ep2.y + enemyStandH(ea2, CW) / 2 };
+        return { key: k2, dialogueId: dId, name: talkerName(dlg2), cx: ep2.x + sh2.centerFrac * rw2, cy: talkHeightY(ep2.y + enemyStandH(ea2, CW), CW) };
       };
       let curTalk = null;
       if (!curDoorKey && !curPedKey && !curDropKey && !p.transitioning && !seated) {
