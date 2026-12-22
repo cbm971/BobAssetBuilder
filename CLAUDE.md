@@ -437,6 +437,13 @@ plus traps it does not cover:
 - There is no Front pose. Front uses the Back art (`weaponArtPose`), and a ranged weapon has no
   front at all.
 - A one-round gun draws its projectile in the Rest art and leaves it out of Fire.
+- **Which way round a weapon is held** (Blake, 2026-12-22, on the first Fantasy weapons: "reversing some weapons"): the edge
+  faces DOWN at the strike, a bow's limb (never its string) is in the fist, a knife's blade points away from the arm.
+  Render a new weapon beside his nearest one, on both bodies, every pose, Rest and Fire. The weapon editor has
+  **⇋ Flip whole weapon** (edge side) and **⇋ Flip ends** (`flipWeaponAsset`: every pose, state and body, through the
+  grip); a second press must restore the art exactly.
+- **↪ Redo:** every press takes an undo snapshot first, so a snapshot keeps the redo list while the record is still what
+  the last Undo put back (`redoSurvives`), in the asset and the level editor.
 - A fired projectile renders in a square `size` cells across over the whole 200×260 canvas, so
   fill the canvas.
 - Shots leave from the 🔴 muzzle of the Fire drawing, else Rest's, else the far end of the art

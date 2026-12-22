@@ -6602,3 +6602,20 @@ and "the demo is still just supposed to be the first two floors".
 - Driven in the running game: every ground route both ways, every ladder and stair up and down, the Hero Cottage door in and
   out, a mount across a seam, Quit to Main Menu and Load with the horse, Vietnam E1 -> void -> flash -> grass with
   `?full`, the Beta Ending without it, and the throne room -> "To be continued".
+
+## Weapons held the wrong way round, the flip tool, and Redo (2026-12-22)
+
+Blake played the first Fantasy floor: "it requires quite a lot of human tidying down to reversing some weapons so they
+are in the correct position". 13 of its 22 weapons were wrong: cleaver and axe edge up, knives up the forearm, bows held
+by the string, crossbow strings and the storm staff's crescent detached, thrown things above BoB's fist, staffs below the
+raised fist. All were drawn once and placed by a hand frame, and nobody had put them beside his own weapons.
+
+The old piece Flip could not fix one: it mirrors the selection left-right about its own middle in one pose and state, so
+an angled weapon left the hand and it took about twenty goes. flipWeaponAsset mirrors each drawing about a line through
+its own grip (measureWeaponAxis: the way the drawing runs, then the long block nearest the hand). A flipped drawing has to
+measure as the mirror image of the first, or two presses walk the gun out of the fist (his M16, his Kitchen Knife); where
+it would not, the mirror runs through the hand itself. All 69 library weapons came back exactly after two presses, both
+ways. A stubby pistol or the Megaphone can sit off the fist and need a nudge.
+
+Redo had never worked after an Undo by mouse: onPointerDownCapture snapshots on every press, the press on Redo too, and a
+snapshot emptied the redo list. Fixed in both editors (undoneKey ignores the save stamps, which the autosave moves).

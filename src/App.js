@@ -1070,6 +1070,13 @@ export const stampSave = (rec, from) => {
 // another copy's work, and put back what the undo had taken out. Tree Int 2, 2026-10-24: 5 walkway
 // squares taken out at 8:27 came back in the online copy. A step from another record (undoing a
 // 📂 Open or a New) is left exactly as it was.
+// What an Undo step put on screen, save stamps aside (the autosave re-stamps it behind you). Every press
+// in an editor takes an undo snapshot first (onPointerDownCapture), the press on ↪ Redo too, and a
+// snapshot used to drop the redo list: the button lit up after an Undo and then did nothing, in the
+// asset editor and the level editor alike (2026-12-22). A press only ends the redo list once the record
+// is no longer what the last Undo or Redo put back, i.e. once something was really changed.
+export const undoneKey = (rec) => JSON.stringify(rec ? { ...rec, savedAt: undefined, editedFrom: undefined } : null);
+export const redoSurvives = (rec, restoredKey) => restoredKey != null && undoneKey(rec) === restoredKey;
 export const keepSaveStamp = (rec, now) => {
   if (!rec || !now || rec.id !== now.id) return rec;
   const out = { ...rec };
@@ -14330,6 +14337,145 @@ export const flipVehicleAsset = (a) => {
   for (const st of VEHICLE_STATES) out[st] = flipPiecesHorizontally(frame[st] || [], pivotX);
   return { ...a, frames: [out, ...((a.frames || []).slice(1))], angles: out, facesRight: !a.facesRight };
 };
+// ⇋ A WEAPON turned over, every pose, state and body at once (2026-12-22). Blake, on the first Fantasy
+// weapons: "it requires quite a lot of human tidying down to reversing some weapons so they are in the
+// correct position". The piece Flip (flipSelH) could not do it: it mirrors the selection left-right about
+// the selection's OWN middle, in the one pose and state on screen, so a weapon held at an angle swung out
+// of the hand, its Fire art and its other body stayed the wrong way round, and it had to be redone about
+// twenty times. Nor would flipPiecesHorizontally do: it is a left-right mirror too, and it rounds to whole
+// units and turns a half triangle into a polygon for good, so a second press did not give the art back.
+//
+// Here each drawing is mirrored about a line through its OWN grip:
+//   side "edge" — along the weapon: the edge, the sights or the trigger change sides, both ends stay put.
+//   side "ends" — across it at the hand: the far end comes to the near side, the edge stays on its side.
+// Every block goes, art or not: the muzzle, the hitbox and the cutters are part of the drawing.
+const weaponArtPieces = (ps) => (ps || []).filter((p) => p && !p.isMuzzle && !p.isHitbox && !p.isCutter);
+const pieceDrawnCentre = (p) => {
+  const o = pieceOriginPoint(p), r = ((p.rot || 0) * Math.PI) / 180, dx = p.x + p.w / 2 - o.x, dy = p.y + p.h / 2 - o.y;
+  return { x: o.x + dx * Math.cos(r) - dy * Math.sin(r), y: o.y + dx * Math.sin(r) + dy * Math.cos(r) };
+};
+const axisGap = (a, b) => { const d = (((a - b) % 180) + 180) % 180; return Math.min(d, 180 - d); };
+const roundAxis = (deg) => Math.round((((deg % 180) + 180) % 180) * 20) / 20; // twice this is a whole tenth of a degree, the finest turn the editor makes
+export const WEAPON_AXIS_REACH = 14;   // how far from the hand (canvas units) a handle can pass and still be the one held
+export const WEAPON_AXIS_LEAN = 35;    // degrees a handle can be off the way the drawing runs: a one-sided axe head drags that well over
+// The line a weapon lies along: a point on it, and its angle. First which way the drawing as a whole runs
+// (its spread), then the long block nearest the hand that runs that way (the handle), whose own middle line
+// is the mirror, so the handle stays exactly where it is in the fist.
+const measureWeaponAxis = (pieces, hand, melee) => {
+  const art = weaponArtPieces(pieces);
+  if (!art.length || !hand) return null;
+  let m = 0, mx = 0, my = 0;
+  const bits = art.map((p) => { const c = pieceDrawnCentre(p), a = Math.max(p.w * p.h, 0.01); m += a; mx += a * c.x; my += a * c.y; return { p, c, a }; });
+  mx /= m; my /= m;
+  let xx = 0, yy = 0, xy = 0;
+  for (const { p, c, a } of bits) {
+    const r = ((p.rot || 0) * Math.PI) / 180, cs = Math.cos(r), sn = Math.sin(r), u = p.w * p.w / 12, v = p.h * p.h / 12, dx = c.x - mx, dy = c.y - my;
+    xx += a * (u * cs * cs + v * sn * sn + dx * dx); yy += a * (u * sn * sn + v * cs * cs + dy * dy); xy += a * ((u - v) * cs * sn + dx * dy);
+  }
+  const mid = (xx + yy) / 2, dev = Math.hypot((xx - yy) / 2, xy);
+  let run = (Math.atan2(2 * xy, xx - yy) / 2) * 180 / Math.PI;
+  // Only a melee weapon is held at a slant of its own. A gun, a bow or a throwable lies along the arm, which
+  // hangs straight down the canvas, whatever its outline says: a pistol is an L, whose spread runs corner to
+  // corner, and a bow is widest across the arrow. The one exception is a long gun drawn well off the arm (his
+  // Experimental Rifle in Crouch), and its muzzle marker lying the same way says so. A stubby melee thing
+  // (his Megaphone) has no slant to speak of.
+  const muz = (pieces || []).find((p) => p && p.isMuzzle), at = muz && pieceDrawnCentre(muz);
+  const slanted = at && Math.hypot(at.x - hand.x, at.y - hand.y) > 20 && dev > mid * 0.55 && axisGap(run, 90) > WEAPON_AXIS_LEAN && axisGap(Math.atan2(at.y - hand.y, at.x - hand.x) * 180 / Math.PI, run) < WEAPON_AXIS_LEAN;
+  const byArm = dev < mid * 0.5 || (!melee && !slanted);
+  if (byArm) run = 90;
+  let best = null;
+  for (const { p, c } of bits) {
+    const long = Math.max(p.w, p.h), wide = Math.min(p.w, p.h);
+    if (p.kind === "text" || p.kind === "emoji" || long < wide * 2) continue;
+    const deg = (p.rot || 0) + (p.w > p.h ? 0 : 90);
+    if (axisGap(deg, run) > WEAPON_AXIS_LEAN) continue;
+    const r = deg * Math.PI / 180, dx = hand.x - c.x, dy = hand.y - c.y;
+    const off = Math.abs(dy * Math.cos(r) - dx * Math.sin(r)), past = Math.abs(dx * Math.cos(r) + dy * Math.sin(r)) - long / 2;
+    if (off > WEAPON_AXIS_REACH || past > WEAPON_AXIS_REACH) continue;
+    const score = off + Math.max(0, past) - long * 0.1; // nearest the hand; of two as near, the longer
+    if (!best || score < best.score - 1e-3) best = { score, x: c.x, y: c.y, deg };
+  }
+  return best ? { x: best.x, y: best.y, deg: roundAxis(best.deg), byArm } : { x: hand.x, y: hand.y, deg: roundAxis(run), byArm };
+};
+// Sums of sines leave 104.00000000000001: back to the thousandth the editor works in when that is what it is.
+const settleNum = (n) => { const r = SNAP_R3(n); return Math.abs(r - n) < 5e-7 ? r : +n.toFixed(8); };
+const mirroredShape = (p) => {
+  const pts = shapePolyPoints(p);
+  if (!pts || polySymmetricX(pts)) return null;
+  const flipped = pts.map(([x, y]) => [+(1 - x).toFixed(9), y]);
+  // A half triangle has no mirrored twin in the shape list, so it becomes a polygon; turned back, it is a
+  // half triangle again (not a polygon that looks like one), or a second press would not restore it.
+  const named = p.kind === "poly" && Object.keys(SHAPE_POINTS).find((k) => SHAPE_POINTS[k].length === flipped.length && SHAPE_POINTS[k].every(([x, y], i) => Math.abs(x - flipped[i][0]) < 1e-6 && Math.abs(y - flipped[i][1]) < 1e-6));
+  return named ? { kind: named } : { kind: "poly", points: flipped };
+};
+// The pieces mirrored about the line through (x, y) at `deg`. Each keeps its own pivot (an arm block still
+// turns about its shoulder end); only where it is drawn moves.
+export const flipPiecesAcrossLine = (pieces, line) => (pieces || []).map((p) => {
+  const c = pieceDrawnCentre(p), t = 2 * line.deg * Math.PI / 180, dx = c.x - line.x, dy = c.y - line.y;
+  const nx = line.x + dx * Math.cos(t) + dy * Math.sin(t), ny = line.y + dx * Math.sin(t) - dy * Math.cos(t);
+  const was = p.rot || 0, glyph = p.kind === "text" || p.kind === "emoji";
+  const near = (d) => (((d % 360) + 540) % 360) - 180;
+  let rot = 2 * line.deg - 180 - was;
+  if (glyph && Math.abs(near(rot - was)) > 90) rot += 180; // letters cannot be mirrored: keep them the right way up
+  rot = Math.round((((rot % 360) + 360) % 360) * 1e6) / 1e6 % 360;
+  if (was < 0) rot -= 360; else if (was >= 360) rot += 360;  // an old -5 comes back as -5, not 355
+  const q = { ...p };
+  if (rot !== was) q.rot = rot;
+  const shape = glyph ? null : mirroredShape(p);
+  if (shape) { q.kind = shape.kind; if (shape.points) q.points = shape.points; else delete q.points; }
+  const at = pieceDrawnCentre({ ...q, x: 0, y: 0 });
+  q.x = settleNum(nx - at.x); q.y = settleNum(ny - at.y);
+  return q;
+});
+// A SECOND PRESS MUST UNDO THE FIRST, so the flipped drawing has to give the same line back. It does not
+// always: the hand stays put while the art moves past it, so with a handle held off its middle (his M16,
+// his Kitchen Knife) another block can be the nearest one afterwards, and two presses walked the gun out
+// of the fist. Where that would happen the mirror runs through the hand itself, along the arm (or at the
+// weapon's own slant): the hand is then its own reflection, and the mirrored drawing measures as the mirror
+// image of this one.
+export const weaponLongAxis = (pieces, hand, melee = true) => {
+  const a = measureWeaponAxis(pieces, hand, melee);
+  if (!a) return null;
+  const b = measureWeaponAxis(flipPiecesAcrossLine(pieces, a), hand, melee);
+  const r = a.deg * Math.PI / 180, apart = Math.abs((b.y - a.y) * Math.cos(r) - (b.x - a.x) * Math.sin(r));
+  return axisGap(a.deg, b.deg) < 0.01 && apart < 0.01 ? a : { x: hand.x, y: hand.y, deg: a.byArm ? 90 : a.deg };
+};
+// Is this state the Rest drawing with bits changed (a flash added, the arrow gone)? Then it turns about
+// Rest's line, or a gun's flash could tip the measure and Fire would jump in the hand. A Fire drawn in a
+// place of its own has a line of its own.
+const drawnLikeRest = (ps, rest) => {
+  const art = weaponArtPieces(ps), base = weaponArtPieces(rest), eq = (a, b) => Math.abs((a || 0) - (b || 0)) < 0.01;
+  if (!art.length || !base.length) return false;
+  const same = art.filter((p) => base.some((q) => eq(p.x, q.x) && eq(p.y, q.y) && eq(p.w, q.w) && eq(p.h, q.h) && eq(p.rot, q.rot))).length;
+  return same >= Math.min(art.length, base.length) * 0.4;
+};
+export const flipWeaponStates = (states, hands, side = "edge", melee = true) => {
+  const out = {};
+  for (const [st, poses] of Object.entries(states || {})) {
+    out[st] = { ...(poses || {}) };
+    for (const ang of ANGLES) {
+      const ps = poses && poses[ang]; if (!ps || !ps.length) continue;
+      const hand = (hands && hands[ang]) || DEFAULT_HAND[ang], rest = states.rest && states.rest[ang];
+      const axis = weaponLongAxis(st !== "rest" && drawnLikeRest(ps, rest) ? rest : ps, hand, melee);
+      if (!axis) continue;
+      out[st][ang] = flipPiecesAcrossLine(ps, side === "ends" ? { x: hand.x, y: hand.y, deg: axis.deg + 90 } : axis);
+    }
+  }
+  return out;
+};
+// The whole asset. `handsFor(bodyId)` gives that body's hand in each pose; `wState` is the state whose
+// drawing is live in a.angles (edits not flushed into states yet). null = nothing drawn.
+export const flipWeaponAsset = (a, { handsFor, wState = "rest", side = "edge" } = {}) => {
+  if (!a || a.type !== "weapon") return null;
+  const melee = (a.wtype || "melee") === "melee", cur = a.guideId || "default", hands = (k) => (handsFor && handsFor(k)) || DEFAULT_HAND;
+  const live = { rest: blankAngles(), fire: blankAngles(), ...(a.states || {}), [wState]: a.angles || blankAngles() };
+  const variants = { ...(a.variants || {}), ...(a.variants ? { [cur]: { ...(a.variants[cur] || {}), states: live } } : {}) };
+  const drawn = (st) => Object.values(st || {}).some((po) => ANGLES.some((ang) => ((po || {})[ang] || []).length));
+  if (!drawn(live) && !Object.values(variants).some((v) => drawn(v && v.states))) return null;
+  for (const k of Object.keys(variants)) if (variants[k] && variants[k].states) variants[k] = { ...variants[k], states: flipWeaponStates(variants[k].states, hands(k), side, melee) };
+  const states = a.variants ? variants[cur].states : flipWeaponStates(live, hands(cur), side, melee);
+  return { ...a, ...(a.variants ? { variants } : {}), states, angles: states[wState] };
+};
 export const SHAPE_LIST = [
   ["rect", "▮", "Square"], ["roundrect", "▣", "Rounded square"], ["circle", "●", "Circle"], ["stadium", "⬭", "Oval"], ["halfcircle", "◓", "Half circle"], ["tri", "▲", "Triangle"], ["tri2", "◺", "Half triangle"],
   ["curlytri", null, "Curly triangle"], // no glyph for it exists; the picker draws the shape itself
@@ -18261,9 +18407,12 @@ export default function AssetStudio({ game = false } = {}) {
   // currently loaded into asset.angles. Restoring one without the other is what used to overwrite a
   // weapon's Fire art with its Rest art.
   const nowSnapshot = () => editSnapshot(asset, { wState, eState, propFrame, effEdit, angle });
+  const undoneAsset = useRef(null), undoneLevel = useRef(null); // undoneKey of what the last Undo / Redo put back
   const restoreSnapshot = (entry) => {
     let c; try { c = readEditSnapshot(entry); } catch { return; }
-    setAsset(keepSaveStamp(c.asset, asset));
+    const back = keepSaveStamp(c.asset, asset);
+    undoneAsset.current = undoneKey(back);
+    setAsset(back);
     if (c.wState) setWState(c.wState);
     if (c.eState) setEState(c.eState);
     if (typeof c.propFrame === "number") setPropFrame(c.propFrame);
@@ -18271,7 +18420,7 @@ export default function AssetStudio({ game = false } = {}) {
     if (c.angle) setAngle(c.angle);
     setSelId(null);
   };
-  const snapshot = () => { if (!asset) return; const e = nowSnapshot(); const h = history.current; if (h.length && h[h.length - 1].s === e.s) return; h.push(e); if (h.length > 80) h.shift(); future.current = []; setCanUndo(true); setCanRedo(false); };
+  const snapshot = () => { if (!asset) return; const e = nowSnapshot(); const h = history.current; if (h.length && h[h.length - 1].s === e.s) return; h.push(e); if (h.length > 80) h.shift(); setCanUndo(true); if (future.current.length && redoSurvives(asset, undoneAsset.current)) return; future.current = []; setCanRedo(false); };
   const undo = () => {
     if (!asset) return;
     const h = history.current; const cur = nowSnapshot();
@@ -18291,13 +18440,13 @@ export default function AssetStudio({ game = false } = {}) {
   };
   const resetHistory = () => { history.current = []; future.current = []; setCanUndo(false); setCanRedo(false); };
 
-  const snapshotLevel = () => { if (!level) return; const s = JSON.stringify(level); const h = levelHistory.current; if (h[h.length - 1] === s) return; h.push(s); if (h.length > 80) h.shift(); levelFuture.current = []; setCanUndoLevel(true); setCanRedoLevel(false); };
+  const snapshotLevel = () => { if (!level) return; const s = JSON.stringify(level); const h = levelHistory.current; if (h[h.length - 1] === s) return; h.push(s); if (h.length > 80) h.shift(); setCanUndoLevel(true); if (levelFuture.current.length && redoSurvives(level, undoneLevel.current)) return; levelFuture.current = []; setCanRedoLevel(false); };
   const undoLevel = () => {
     if (!level) return;
     const h = levelHistory.current; const cur = JSON.stringify(level);
     while (h.length) {
       const prev = h.pop();
-      if (prev !== cur) { levelFuture.current.push(cur); if (levelFuture.current.length > 80) levelFuture.current.shift(); try { setLevel(keepSaveStamp(JSON.parse(prev), level)); } catch {} setLSel(null); setAreaSel(null); break; }
+      if (prev !== cur) { levelFuture.current.push(cur); if (levelFuture.current.length > 80) levelFuture.current.shift(); try { const back = keepSaveStamp(JSON.parse(prev), level); undoneLevel.current = undoneKey(back); setLevel(back); } catch {} setLSel(null); setAreaSel(null); break; }
     }
     setCanUndoLevel(h.length > 0); setCanRedoLevel(levelFuture.current.length > 0);
   };
@@ -18306,7 +18455,7 @@ export default function AssetStudio({ game = false } = {}) {
     const f = levelFuture.current; if (!f.length) return;
     const next = f.pop(); const cur = JSON.stringify(level);
     levelHistory.current.push(cur); if (levelHistory.current.length > 80) levelHistory.current.shift();
-    try { setLevel(keepSaveStamp(JSON.parse(next), level)); } catch {} setLSel(null); setAreaSel(null); // a 🔀 Move selection points at where things WERE
+    try { const back = keepSaveStamp(JSON.parse(next), level); undoneLevel.current = undoneKey(back); setLevel(back); } catch {} setLSel(null); setAreaSel(null); // a 🔀 Move selection points at where things WERE
     setCanUndoLevel(true); setCanRedoLevel(f.length > 0);
   };
   const resetLevelHistory = () => { levelHistory.current = []; levelFuture.current = []; setCanUndoLevel(false); setCanRedoLevel(false); };
@@ -27094,6 +27243,13 @@ export default function AssetStudio({ game = false } = {}) {
     if (!flipVehicleAsset(asset)) { flash("Add a block before flipping the vehicle."); return; }
     setAsset((a) => flipVehicleAsset(a) || a);
     flash("Flipped the whole vehicle — every look ✓");
+  };
+  // ⇋ The weapon's own whole flip (flipWeaponAsset): one press, every pose, state and body.
+  const flipWholeWeapon = (side) => {
+    const opts = { handsFor: handForGuideId, wState, side };
+    if (!flipWeaponAsset(asset, opts)) { flash("Add a block before flipping the weapon."); return; }
+    setAsset((a) => { dirtyGuides.current.add(a.guideId || "default"); return flipWeaponAsset(a, opts) || a; });
+    flash("Flipped the whole weapon — every pose, state and body ✓");
   };
   // Skin/equipment per-body layouts — keyed by whichever body's id was the active guide
   // (asset.guideId) when that layout was drawn; "default" when no specific body is picked.
@@ -36314,6 +36470,8 @@ export default function AssetStudio({ game = false } = {}) {
           {automaticOf(asset) && autoFrameTabs().length < AUTO_MAX_FRAMES - 1 && <button className="wcopy" onClick={addAutoFrame}>⧉ Duplicate frame</button>}
           {automaticOf(asset) && /^fire\d+$/.test(wState) && <button className="wcopy" onClick={deleteAutoFrame}>🗑 Delete frame</button>}
           {(wState === "rest" || wState === "fire") && <button className="wcopy" onClick={copyWState}>copy {wState} → {wState === "rest" ? "fire" : "rest"}</button>}
+          <button className="wcopy" title="Turns it over along its length: the edge or the sights change sides. Every pose, state and body." onClick={() => flipWholeWeapon("edge")}>⇋ Flip whole weapon</button>
+          <button className="wcopy" title="Turns it end for end at the hand: the far end and the near end change places. Every pose, state and body." onClick={() => flipWholeWeapon("ends")}>⇋ Flip ends</button>
         </div>
       )}
       {/* The On fire / Charge alternate-look tabs are GONE: the game never rendered either state
