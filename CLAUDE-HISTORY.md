@@ -6650,3 +6650,14 @@ A bot (walks up and hits, never dodges or heals) played the floor as BoB, 25 HP,
 - Holding D as the run ended typed D into the leaderboard name box: the box ignores a key's repeats until it is pressed there.
 
 The Explosion Staff is safe from about 10 cells and kills you at 8 or less.
+
+## Fantasy M21 — Frieren parody level (2026-12-22)
+
+Blake asked for another Fantasy level in the vein of M1-M20 with a Frieren parody.
+
+- Built **Fantasy M21** (`fntm021`, 46x210, W2/E2 open accepting "Fantasy", matching the Fantasy edge backdrop and ground columns):
+  - West meadow knoll with Blue Moon Flowers (`fblmfl1`), the Flowered Hero Statue (`fhrstm1`), and the **Old Elf Mage** (`flfrrn1`, `fdfrrn1`, carrying the new **Moon Ruby Staff** `ffrnst1` and wearing the **Elf Mage Capelet** `ffrncp1`).
+  - Travelling camp with the Grimoire Trunk (`flugg01`), **Pouting Apprentice** (`flfern1`, `fdfern1`, wearing the new **Apprentice Coat** `ffrnco1`), and **Nervous Axeman** (`flstrk1`, `fdstrk1`). All three can be recruited as allies via dialogue.
+  - Overgrown ancient ruin with a plain ground walk through three Mimics (`fmimic1`), the **Occupied Mimic** prop (`fmimst1`) with its talkable sign (`fdmimic`), a consumable `T2 + Potion` pedestal, and an optional two-tier parkour upper vault (`2-wide` ladders extending one row past each deck, melee guards only) holding the level's one Rare pedestal (`T2 + Magic + Rare`, zero Legendary).
+  - East moonlit courtyard with the **Golden Scales** (`fscalp1`), two melee Demon guards, and the **Scale Demon** mini-boss (`flaura1`, `bossHp: 180`, `fdaura1`, `talksFirst: true`).
+- Added 16 Fantasy assets (`fblmfl1`, `fhrstm1`, `fmimst1`, `flugg01`, `fscalp1`, `ffrncp1`, `ffrnco1`, `ffrnst1`, `fsfrrn1`, `fsfern1`, `fsstrk1`, `fsaura1`, `flfrrn1`, `flfern1`, `flstrk1`, `flaura1`), 5 dialogues (`fdfrrn1`, `fdfern1`, `fdstrk1`, `fdmimic`, `fdaura1`), and `fntm021`. Every asset passes `editorReachIssues`, fits both BoB and Bobbett (equipment/weapon) or its single body (skins), and keeps demo floor pools untouched.

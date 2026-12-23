@@ -739,11 +739,13 @@ plus traps it does not cover:
   Shop Keeper version. Templates to copy: "Fantasy Template" and "Fantasy Room Template" (Floor "Template", never
   in a run). Every street level shares one edge backdrop, so any two join. Background paint draws at about 0.42 of
   its brightness, so fantasy backdrop colours are stored pale.
-- **The starts are a fantasy FOREST** (Blake, 2026-12-22), with giant trees, mushrooms and glowing plants. The middles are M1-M20;
-  parkour ones (M14 the hollow tree, M18 the sky islands, M19 the clock tower) always have a plain ground walk below.
+- **The starts are a fantasy FOREST** (Blake, 2026-12-22), with giant trees, mushrooms and glowing plants. The middles are M1-M21;
+  parkour ones (M14 the hollow tree, M18 the sky islands, M19 the clock tower, M21 the upper ruin vault) always have a plain ground walk below.
 - **Parody by joke, silhouette and colour, with our own names** (his ask: anime tropes). M15 `fntm015` is the slime village (door
   tag "Slime Hall": the king, or his human form), M16 `fntm016` the guild town (door tag "Guild Hall"), M17 `fntm017` the Elder Dragon's
-  lair, M20 `fntm020` the Demon Lord's gate (he talks first).
+  lair, M20 `fntm020` the Demon Lord's gate (he talks first), M21 `fntm021` the old elf mage's road (Frieren parody: Flowered Hero Statue,
+  travelling camp with Old Elf Mage / Pouting Apprentice / Nervous Axeman, Mimic ruin with the Occupied Mimic sign and optional upper vault,
+  and the Scale Demon mini-boss courtyard).
 - **The Elder Dragon (`feldrg1`)** breathes fire (`fdrbrt1`, its own untagged weapon, never a drop) and swings its tail (an
   ordinary Tail Swing effect; the Enemy Creator has boxes for Defense and Tail Swing, `withTailSwing`). It needs a flat arena of 20+ cells.
 - **Legendary T2 is the Explosion Staff (`fexpst1`)**: no pedestal rolls it, and never give it to an ally (radius 7, it hits you).
