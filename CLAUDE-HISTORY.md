@@ -6650,3 +6650,17 @@ A bot (walks up and hits, never dodges or heals) played the floor as BoB, 25 HP,
 - Holding D as the run ended typed D into the leaderboard name box: the box ignores a key's repeats until it is pressed there.
 
 The Explosion Staff is safe from about 10 cells and kills you at 8 or less.
+
+## Fantasy M22-M25, the Dungeon, and the end of the two-floor Beta (2026-12-23)
+
+Blake: "every main floor has a subfloor like sewers or tree tops. The fantasy floor should have a dungeon sub floor", 25 middle levels like
+the other two floors, then "make sure it also activates the main game since we are no longer going with the 2 floor beta".
+
+- M21 is his own (made with Gemini). M22 the graveyard and its crypt, M23 the mine (parkour: decks, ladder, a chain line), M24 the market round a dry
+  well, M25 the ruined tower (parkour: two broken floors and a ledge). M23 and M25 have a plain way through on the ground.
+- Dungeon M1 the crypt, M2 the cells, M3 the cistern, M4 the glowcap cave, M5 the treasury with two mimics, M6 the mage's workshop.
+- 400 seeds: every run has 8 street levels, 248 go through the Dungeon, and every one of those has a way in and a way out.
+- Driven in real runs: a street hole down to M2, M5, quit to the menu, Load Game, and up into M25; M25 down to M1 and into M3. Vietnam's end into Fantasy S3 and
+  the throne room into THE END, on the plain /game/ address.
+- With damage on, a bot (BoB, 25 HP, no armour, a Longsword) crossed each with 0 to 2 deaths. M6 killed it 6 times until its bat and one mage went and the
+  other mage stood guard further back; M2 lost a goblin and had its slime moved off the top of its second ladder.

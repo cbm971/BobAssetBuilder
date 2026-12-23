@@ -276,7 +276,7 @@ Never set `outline` on a Curve or Fill piece: none of his own curved pieces use 
 edge like a square's ring; before that it was eight chained drop-shadows, lumpy and ~4px.)
 **A weapon looks like his weapons: a few STOCK shapes turned into place, no outline** (Blake on the
 🪃 Boomerang, 2026-10-25: a smooth Curve over a dark copy of itself was "an ugly un symetrical
-boomerang. Also it kind of looks cheated"). Survey his own first: Rock, Pokeball, Katana, Bobs Bat
+boomerang. Also it kind of looks cheated"). Survey his own first: Rock, Pakeball, Katana, Bobs Bat
 are 4-6 rects/ovals/triangles at whole-degree turns. A symmetric thing is built symmetric: each
 piece and its mirror twin at -rot, centres reflected about one axis (`boomrg1` is 6 ⬭ Ovals and
 App.test.js checks the twins). Two pieces whose edges coincide leave a hairline of the lower colour,
@@ -688,7 +688,7 @@ plus traps it does not cover:
 - **Live since 2026-11-28** at https://bob-leaderboard.bob-leaderboard.workers.dev (his Cloudflare account; deploy
   with `npx wrangler deploy` in leaderboard/ after `wrangler login`). With `LEADERBOARD_URL` empty there is no
   name box and no menu row, and the menu is his list exactly (`gameMenuRows`). `?lb=<url>` or localStorage `bobLeaderboard` points a test page at a local `wrangler dev`.
-- A run posts only at its END: Game Over and "To be continued" (`PostScore`, gameShell.js). Its token is
+- A run posts only at its END: Game Over and "The End" (`PostScore`, gameShell.js). Its token is
   `runToken(saveId, seed)`, unique per board, so a run posts once. A run that scored 0 shows the board
   with no name box.
 - Every run is kept. A rank is the bucket table (kept by triggers, score / 100) plus a count inside one
@@ -700,21 +700,28 @@ plus traps it does not cover:
   suppose hate speech"). Only the word that carries it goes ("big ****"); plain swearing stays. The lists
   are base64 in src/leaderboard.js, never plain. The client masks before posting, and the Worker masks on
   write AND on every read, so adding a word and redeploying the Worker also scrubs names already on the board.
-- The board key is `beta` for the two-floor Beta. The full release gets a new key, and the Beta's board stays.
+- The board key is `v1` for the three-floor game (2026-12-23). The two-floor Beta's board, `beta`, stays as it was.
 - The name box's CSS is `.gRoot .gLb input.gLbName`. The studio's `.bb input:not([type])` (font:inherit, the
   blue box) beats a plain class, and the game still sits inside `.bb`.
-- The packaged Beta must keep `LEADERBOARD_URL`. The Worker answers any origin (`*`), a local file included.
+- A packaged build must keep `LEADERBOARD_URL`. The Worker answers any origin (`*`), a local file included.
 
 ## The Fantasy floor and what comes after the demo (2026-12-21)
 
-- **The demo is two floors, and `?full` in the address turns the rest on** (`fullGameOn`, `playFloors`,
-  `floorIsHidden`, gameFront.js). Without it nothing of a later floor shows: levels, menu backdrops, Unlocks,
-  medals. Never put Fantasy in the demo by adding it to a list that skips `playFloors`.
+- **The game is three floors: Trailer Park, Vietnam, Fantasy** (2026-12-23: "make sure it also activates the main game since we
+  are no longer going with the 2 floor beta", and "3 floors is enough"). `GAME_FLOORS` is all three. A floor still being built goes in
+  `LATER_FLOORS` (gameFront.js, empty now): hidden everywhere until `?full` is in the address. The last screen reads THE END.
+- **`SEALED_FLOORS`: Fantasy and Dungeon levels play only in a Fantasy run**, whatever their gates accept.
+- **The Dungeon is Fantasy's sub-floor** (Floor "Dungeon", a side floor in `RUN_SIDE_WORDS` like the sewers; not the door tag "Dungeon", which
+  is a room). M1 / M2 are the ways in (N1), M3 / M4 the passages (W1 + E1), M5 / M6 the ways out (N2). Street levels with a hole down: M22, M24 (S1) and
+  M23, M25 (S2), all 160 wide. A dungeon gate up accepts "Fantasy", a side gate or a street hole accepts "Dungeon". Every end is row 19 floor, 9 clear rows.
+- **A street hole you jump over needs open air above it:** a deck 10 rows over M25's hole stopped the jump and dropped you in. It is 14 rows up now.
+- **Renamed for the release** (his ask): Pokeball → Pakeball, Nerf Gun / Trainer → Foam Blaster / Trainer, DK Arms → Big Ape Arms. Ids are the same.
+  Ash Kechmeoutside and Pika-Squirrel stay.
 - **`homeFloor` on an asset is the one floor it rolls on** (`floorAssets`: pedestals, shops, bodies, gear tags,
   Lucky Find). Every new item for a later floor carries it, or it turns up in Trailer Park under a tag like
   "Rare". His own T2 pieces have none and roll everywhere, as before.
-- **A floor-end animation can name the next floor (`toFloor`)**: Vietnam's end is his Beta Ending in the demo and
-  `fiseki1` "Reincarnation" when Fantasy follows.
+- **A floor-end animation can name the next floor (`toFloor`)**: Vietnam's end is `fiseki1` "Reincarnation".
+  His Beta Ending (`blkend1`) names no next floor, so it no longer plays; set its Floor to Fantasy to end the game with it.
 - **The start of Fantasy is his spec:** the System talks briefly while Bob is reincarnated, a flash of white, then
   Bob is on the grass and stands up. **The System is only ever a voice, never drawn, and there is no portal.**
   `fadeWhite` on an animation state makes its fade white (`animFadeCss`).
@@ -1057,7 +1064,7 @@ plus traps it does not cover:
 - **The play effect re-runs for reasons that are not a new session** (a landed grenade paints fire with
   setLevel, a pickup bumps `equipGen`, a door changes `level`). Anything it seeds must be keyed:
   `throwStockKey` (playRunId|picker id|knob) seeds the throwable stack once a session and
-  `wpnClipKey` (playRunId|asset|knob) keeps the clip across re-runs, or every Pokeball landing in its
+  `wpnClipKey` (playRunId|asset|knob) keeps the clip across re-runs, or every Pakeball landing in its
   own fire refilled the stack ("infinite, not 3").
 - **One body box for throws.** `unitBodyBox` is what a rock stops on, a stun reaches and a Capture ball
   claims. A bare `topFrac * height` sits above an animal by its ground anchor (`unitHitTop`); the capture
@@ -1368,7 +1375,7 @@ plus traps it does not cover:
 - **Flying creatures swoop** (`flyerSwoopStep`, the `FLYER_SWOOP_*` constants) and flying fighters sense 3x as far up and down (`FLYER_SENSE_HEIGHT_MUL`); NPC flyers and the player's own Fly are unchanged.
 - **A flying creature catches a flyer** (2026-11-27, Blake asking for the Vietnam E1 variants: "an eagle flying ... that can catch players trying to fly above to the ending"). Against somebody up on 🦸 Fly gear (`tgtGearFlying`) an Eagle does not swoop: a 40-frame circle never meets Super Bob, who flies about 3x its speed. It goes straight for the flyer's height at the dive's climb rate, and a **Guard** flyer does this too while holding its column, so an Eagle on Guard keeps the sky over its post. Flying into it is a catch (`flyerTouches`, swept over your step that frame): its peck lands if ready and `knockOutOfSky` ends your flight, with no take-off for `FLYER_CATCH_GROUND_FRAMES` (3 s, a unit's roof-bump `flyBlockT`), so you drop. Its blow landing on a flyer does the same (`flyerCatches`). Tackling an Eagle in the air (Super Bob wears Tackle) downs it and still catches you. Both ways: an Eagle grounds a unit on Fly gear, and you, playing a flying creature, ground one you hit or fly into. Wings (`flies`) are never grounded.
 - **Followers walk single file and climb after you** (`followChain`, `followLeader`, `me.follower` in `unitClimbRoute` / `unitDropSpot`).
-- **No Floor Complete card.** A finished floor goes straight on; after the last floor a "To be continued" screen leads to the main menu.
+- **No Floor Complete card.** A finished floor goes straight on; after the last floor a "THE END" screen leads to the main menu.
 - **The gold pickup's slowed sound** is a phase vocoder (`stretchChannels`), built when the clip decodes.
 - **A one-paragraph crawl layer centres itself** (text-align-last), so a short closing line sits in the middle.
 
