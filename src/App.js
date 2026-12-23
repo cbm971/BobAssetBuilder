@@ -10,7 +10,7 @@ import { SOUND_EVENTS, assetSoundSlots, withAssetSound, SOUND_BOARD_ID, newSound
 // unlocks — is this same component started with `game` (src/index.js, at the /game address). Its
 // rules and store are src/gameFront.js and its screens src/gameShell.js; the GAME FRONT END block
 // after startRun is where it meets the run engine.
-import { GAME_KEYS, slotKey, normalizeGameSlot, keepsSavedOutfit, createGameStore, sortGameSaves, upsertGameSave, dropGameSave, makeGameSave, newGameSaveId, resumeNodeKey, scorePlaySecs, pickStartLook, normalizeGameOptions, GAME_OPTIONS_DEFAULT, newGameRecord, normalizeGameRecord, recordFound, recordDefeated, recordFloorDone, recordMet, gameAddressFor, difficultyOf, deathEndsRun, runLivesLeft, GAME_MENU_CLICK_GAIN, menuLevelLineup, menuSceneLevels, MENU_SCENE_PINNED, sceneSurface, sceneTopRow, sceneGroundRow, MENU_GROUND_BAND, withPlannedFloors, newlyUnlocked, UNLOCK_BANNER_MS, FIGHTER_PORTRAIT_FRAC, freshRunSeed, GAME_FLOORS, playFloors, floorIsHidden, levelOffRun, gameRunFloor, orderGameFloors, gameNextFloor, floorEndView, carryToNextFloor } from "./gameFront";
+import { GAME_KEYS, sealedFloorOf, slotKey, normalizeGameSlot, keepsSavedOutfit, createGameStore, sortGameSaves, upsertGameSave, dropGameSave, makeGameSave, newGameSaveId, resumeNodeKey, scorePlaySecs, pickStartLook, normalizeGameOptions, GAME_OPTIONS_DEFAULT, newGameRecord, normalizeGameRecord, recordFound, recordDefeated, recordFloorDone, recordMet, gameAddressFor, difficultyOf, deathEndsRun, runLivesLeft, GAME_MENU_CLICK_GAIN, menuLevelLineup, menuSceneLevels, MENU_SCENE_PINNED, sceneSurface, sceneTopRow, sceneGroundRow, MENU_GROUND_BAND, withPlannedFloors, newlyUnlocked, UNLOCK_BANNER_MS, FIGHTER_PORTRAIT_FRAC, freshRunSeed, GAME_FLOORS, playFloors, floorIsHidden, levelOffRun, gameRunFloor, orderGameFloors, gameNextFloor, floorEndView, carryToNextFloor } from "./gameFront";
 import { GameShell, GamePause, MENU_PHASE_STEPS } from "./gameShell";
 import { leaderboardUrl, createLeaderboard, normalizeLbMemory, rememberLbPost, runToken } from "./leaderboard";
 // library.json is an index naming its part files (libraryParts.js: one file would pass GitHub's 100 MB
@@ -4174,7 +4174,7 @@ export const itemMatchesPedestal = (item, cats, logic) => {
 // (pedestal, shop, gear tags, unit tags, loot, Lucky Find) on the same rule with one call.
 const floorAssetsMemo = new WeakMap();
 export const floorAssets = (assets, floor) => {
-  const f = placeKey(floor);
+  const f = placeKey(sealedFloorOf(floor) || floor); // a Dungeon level tried on its own rolls the Fantasy floor's things
   if (!assets || !f || !assets.some((a) => a && a.homeFloor)) return assets || [];
   let by = floorAssetsMemo.get(assets);
   if (!by) floorAssetsMemo.set(assets, by = new Map());
@@ -4185,7 +4185,7 @@ export const floorAssets = (assets, floor) => {
 // those alone: a goblin with a can of Fizz Cola on it is the wrong world. A floor with none (both
 // of the demo's) drops from everything it always did.
 export const floorLootAssets = (assets, floor) => {
-  const all = floorAssets(assets, floor), f = placeKey(floor);
+  const all = floorAssets(assets, floor), f = placeKey(sealedFloorOf(floor) || floor);
   if (!f) return all;
   const own = all.filter((a) => a && a.type === "item" && placeKey(a.homeFloor) === f);
   return own.length ? own : all;
@@ -15269,7 +15269,7 @@ const SIDE_STEP = { N: [0, -1], S: [0, 1], E: [1, 0], W: [-1, 0] }; // [dcol, dr
 // so a run with no Intro could START in the sewer, chained east into the other sewer and dead-ended.
 // Every sewer he has is on Floor "Sewer" (the same word their gates accept), so the floor is what
 // says it now; the old Section said the same thing a second time.
-const RUN_SIDE_WORDS = ["sewer", "sewers", "underground", "tree top", "tree tops", "treetop", "treetops"];
+const RUN_SIDE_WORDS = ["sewer", "sewers", "underground", "tree top", "tree tops", "treetop", "treetops", "dungeon", "dungeons"]; // the Dungeon (2026-12-23) is the Fantasy floor's sewer
 export const runRole = (lv) => {
   if (!lv || lv.isRoom) return null;
   if (RUN_SIDE_WORDS.includes((lv.floor || "").trim().toLowerCase())) return "side";
@@ -30789,7 +30789,7 @@ export default function AssetStudio({ game = false } = {}) {
   // floor would begin. Re-pointed every render so it stops the play that is actually running.
   // The floor ending clears the level it ends in (SCORE) before play stops; the total stays in
   // scoreRef for whatever shows it next.
-  // In the GAME the floor ending runs straight on into the next floor, or "To be continued" after the last (gameFinishFloor).
+  // In the GAME the floor ending runs straight on into the next floor, or "The End" after the last (gameFinishFloor).
   animLeaveRef.current = () => { if (play) { scoreLevelClear(scoreRef.current, runRef.current ? runRef.current.curKey : (level && level.id) || "level", scoreMultNow()); if (game) gameFinishFloor(); else togglePlaytest(); } };
   // Only the level screen PLAYS: ‹ Menu out of a running playtest leaves `play` on, and keyed on
   // `play` alone this silenced every editor's "Saved ✓" (Blake: "no indication that weapons are saved").
@@ -30940,7 +30940,7 @@ export default function AssetStudio({ game = false } = {}) {
   // * The view is scaled to GAME_VIEW_ROWS rows tall whatever the window, so a level frames the
   //   way it did in his Playtest (871 px ≈ 29 rows on his screen) on any monitor, HUD included.
   // * The floor's end ("Leave the floor", then the General's briefing) goes straight on into the next
-  //   floor; after the last one it is "To be continued", then the main menu (gameFinishFloor).
+  //   floor; after the last one it is "The End", then the main menu (gameFinishFloor).
   const GAME_VIEW_ROWS = 29;
   const gameStore = useMemo(() => (game ? createGameStore() : null), [game]);
   const [gameView, setGameView] = useState("title");       // title | menu | load | options | unlocks | quit | nextFloor | toBeContinued | play
@@ -30955,8 +30955,8 @@ export default function AssetStudio({ game = false } = {}) {
   const [gameNote, setGameNote] = useState("");             // the one ⚠ the menu can show
   const [gameOverInfo, setGameOverInfo] = useState(null);   // { score, secs, floor, lookId, lookName, difficulty, seed, run } for Game Over
   // THE LEADERBOARD (2026-11-28, src/leaderboard.js): one board online for every copy of the game. A run
-  // that ends — Game Over, or "To be continued" after the last floor — offers its score to it under a
-  // name. `gameEndInfo` is the finished run for the "To be continued" screen (Game Over has its own).
+  // that ends — Game Over, or "The End" after the last floor — offers its score to it under a
+  // name. `gameEndInfo` is the finished run for the "The End" screen (Game Over has its own).
   // The client is off (no box, no menu row) until LEADERBOARD_URL is set; `?lb=<url>` or localStorage
   // `bobLeaderboard` points a test copy at a local `wrangler dev`.
   const [gameEndInfo, setGameEndInfo] = useState(null);     // { score, secs, floor, lookName, difficulty, run }
@@ -31308,7 +31308,7 @@ export default function AssetStudio({ game = false } = {}) {
     // them. After the last floor (or with nothing built there) the run is over and the save goes.
     const next = gameCur.current.saveId ? gameNextFloorReady((run && run.floor) || floor, run && run.seed) : ""; // the RUN's floor: a side level on the way may name another
     gameNextSave.current = null;
-    // The last floor done is the end of the run: its score goes to the "To be continued" screen's board.
+    // The last floor done is the end of the run: its score goes to the "The End" screen's board.
     setGameEndInfo(!next && gameCur.current.saveId ? { score: sc.total, secs: scorePlaySecs(sc), floor, lookName: look ? look.name : "", difficulty: gameCur.current.difficulty, run: runToken(gameCur.current.saveId, run && run.seed) } : null);
     if (next) {
       const carry = carryToNextFloor(gameSnapshot({ nodeKey: null, levelId: null, levelName: "", floor: next, gateKey: null }), next);
@@ -31321,7 +31321,7 @@ export default function AssetStudio({ game = false } = {}) {
     // NO FLOOR COMPLETE CARD (Blake, 2026-11-14). With a next floor the screen holds black (the
     // leaving animation ended on black) and the effect below loads the carried save the moment
     // play has stopped, which is all the card's Continue did; after the last floor it is the
-    // "To be continued" screen, and from there the main menu, where the card's Continue led.
+    // "The End" screen, and from there the main menu, where the card's Continue led.
     setScreen("game"); setGameView(floorEndView(next));
     if (next) setFloorNextTick((t) => t + 1);
   };

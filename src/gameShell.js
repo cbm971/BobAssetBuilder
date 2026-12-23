@@ -633,7 +633,7 @@ function ToBeContinued({ onDone, click, lb, end, lbMem, onLbPosted }) {
   if (boardUp) {
     return (
       <Panel className="gOver">
-        <BobLogo text="TO BE CONTINUED" className="gBanner" />
+        <BobLogo text="THE END" className="gBanner" />
         <div className="gStats gStatsBig">
           <span>Score <b>{fmtNum(end.score)}</b></span>
           <span>Time <b>{formatPlayTime(end.secs)}</b></span>
@@ -645,7 +645,7 @@ function ToBeContinued({ onDone, click, lb, end, lbMem, onLbPosted }) {
   }
   return (
     <Panel>
-      <BobLogo text="TO BE CONTINUED" className="gBanner gBannerOnly" />
+      <BobLogo text="THE END" className="gBanner gBannerOnly" />
     </Panel>
   );
 }

@@ -218,7 +218,7 @@ export const menuLevelScore = (l) => {
   return Math.min(MENU_SCENE_PROP_CAP, props * 3 + Math.min(40, objs.length - props)) + 6 * Object.keys((l && l.enemies) || {}).length;
 };
 export const menuLevelLineup = (levels, full = fullGameOn()) => {
-  const all = (levels || []).filter((l) => l && l.cols && l.rows && !floorIsHidden(l.floor, full)); // no backdrop gives away a floor the demo does not have
+  const all = (levels || []).filter((l) => l && l.cols && l.rows && !floorIsHidden(l.floor, full)); // no backdrop gives away a floor still being built
   const street = all.filter((l) => !l.isRoom && l.cols >= 40 && l.rows >= 20 && !/sewer/i.test((l.floor || "") + " " + (l.name || "")));
   if (!street.length) return all.slice(0, 1);
   const floors = {};
@@ -483,14 +483,18 @@ export const PLANNED_FLOORS = ["Vietnam"];
 // every Intro, so with Vietnam's own Intro a New Game would have started in Vietnam on some seeds.
 // The game names its floor now: a save's own `runFloor`, else floor 1. A save made before this has
 // no runFloor and rebuilds exactly as it was made (floor 1's Intro and Exit were the only ones then).
-export const GAME_FLOORS = ["Trailer Park", "Vietnam"];
-// THE FLOORS AFTER THE DEMO (2026-12-21). Blake, starting the fantasy world: "the demo is still just
-// supposed to be the first two floors". GAME_FLOORS stays the demo; a floor built after it goes here
-// instead, and what players get never shows it: no run reaches it, no menu backdrop, medal, Unlocks
+export const GAME_FLOORS = ["Trailer Park", "Vietnam", "Fantasy"];
+// A FLOOR STILL BEING BUILT goes here instead (2026-12-21, how Fantasy was made while the game was a
+// two-floor demo): what players get never shows it. No run reaches it, no menu backdrop, medal, Unlocks
 // tile or enemy names it, and its items (asset.homeFloor, App.js floorAssets) roll nowhere else.
-// THE WHOLE GAME is a switch with no button, like god mode: ?full in the address, localStorage
-// bobFull = "1", or window.__bobFull = true. With it on the end of Vietnam goes on into the next one.
-export const LATER_FLOORS = ["Fantasy"];
+// Empty since 2026-12-23: "make sure it also activates the main game since we are no longer going with
+// the 2 floor beta." A switch with no button, like god mode, shows an unfinished floor to whoever builds
+// it: ?full in the address, localStorage bobFull = "1", or window.__bobFull = true.
+export const LATER_FLOORS = [];
+// Levels that play on one floor only, whatever their gates say: the Fantasy floor's, and the Dungeon
+// under it (its sub-floor, as the sewers are Trailer Park's and the tree tops Vietnam's).
+export const SEALED_FLOORS = { fantasy: "Fantasy", dungeon: "Fantasy" };
+export const sealedFloorOf = (floor) => SEALED_FLOORS[floorKey(floor)] || "";
 // Never dealt, never shown: a blank to load, rename and build on.
 export const TEMPLATE_FLOOR = "Template";
 export const fullGameOn = () => {
@@ -501,12 +505,12 @@ export const fullGameOn = () => {
     return window.localStorage.getItem("bobFull") === "1";
   } catch (e) { return false; }
 };
-// A level of a later floor, or a template, has no place in a run of `floor`.
-export const levelOffRun = (l, floor) => floorIsHidden(l && l.floor, true) || (LATER_FLOORS.some((f) => floorKey(f) === floorKey(l && l.floor)) && !!floorKey(floor) && floorKey(l.floor) !== floorKey(floor));
-export const playFloors = (full = fullGameOn()) => (full ? [...GAME_FLOORS, ...LATER_FLOORS] : GAME_FLOORS);
-export const floorIsHidden = (floor, full = fullGameOn()) => {
+// A level sealed to another floor, or a template, has no place in a run of `floor`.
+export const levelOffRun = (l, floor) => { const own = sealedFloorOf(l && l.floor); return floorIsHidden(l && l.floor, true) || (!!own && !!floorKey(floor) && floorKey(own) !== floorKey(floor)); };
+export const playFloors = (full = fullGameOn(), later = LATER_FLOORS) => (full ? [...GAME_FLOORS, ...later] : GAME_FLOORS);
+export const floorIsHidden = (floor, full = fullGameOn(), later = LATER_FLOORS) => {
   const k = floorKey(floor);
-  return !!k && (k === floorKey(TEMPLATE_FLOOR) || (!full && LATER_FLOORS.some((f) => floorKey(f) === k)));
+  return !!k && (k === floorKey(TEMPLATE_FLOOR) || (!full && later.some((f) => floorKey(f) === k)));
 };
 export const gameRunFloor = (save) => String((save && save.runFloor) || "").trim() || GAME_FLOORS[0];
 // Floors in play order (GAME_FLOORS), any other floor after them in the order given.
@@ -527,7 +531,8 @@ export const gameNextFloor = (floor, full = fullGameOn()) => {
 // Maybe a 'To be continued' after beating Vietnam"). What the game shows when a floor ends, given
 // the floor that comes next ("" when there is none a run can be laid on): "nextFloor" is a black
 // hold while the next floor's run starts by itself (what the card's Continue used to do), and
-// "toBeContinued" is the one screen after the last floor, which leads to the main menu.
+// "toBeContinued" is the one screen after the last floor (it reads THE END since the game is all
+// three of its floors, 2026-12-23), which leads to the main menu.
 export const floorEndView = (nextFloor) => (nextFloor ? "nextFloor" : "toBeContinued");
 // The save a finished floor leaves for the next: the SAME game (its id, seed, fighter, difficulty,
 // lives, money, score, HP, what is worn and held) at the START of the next floor's run. No level to

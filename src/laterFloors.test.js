@@ -1,6 +1,7 @@
-// The floors after the demo (2026-12-21): what is built for them never shows in the two-floor game.
-import { floorAssets, floorLootAssets, pedestalItemPool, shopStock, enemyGearTagPool, enemyTagPool, gameKillableIds, runFloors, buildRun, migrateLevel, editorReachIssues, multiLegPivot, itemRank } from "./App";
-import { GAME_FLOORS, playFloors, floorIsHidden, gameNextFloor, menuLevelLineup, unlockPool, levelOffRun } from "./gameFront";
+// The Fantasy floor (2026-12-21), third of the game's three since 2026-12-23, its Dungeon, and the switch
+// that keeps a floor still being built out of what players get.
+import { floorAssets, floorLootAssets, pedestalItemPool, shopStock, enemyGearTagPool, enemyTagPool, gameKillableIds, runFloors, buildRun, migrateLevel, runRole, editorReachIssues, multiLegPivot, itemRank } from "./App";
+import { GAME_FLOORS, playFloors, floorIsHidden, gameNextFloor, menuLevelLineup, unlockPool, levelOffRun, LATER_FLOORS, fullGameOn } from "./gameFront";
 import { floorEndAnim, migrateAnim } from "./anim";
 
 const item = (id, over) => ({ id, name: id, type: "item", rank: "common", categories: ["T1", "Heal", ""], effect: { kind: "heal", amount: 5 }, ...over });
@@ -12,37 +13,39 @@ const LIB = [
 ];
 const ids = (l) => l.map((a) => a.id);
 
-test("the demo is his first two floors, and the switch adds the later ones", () => {
-  expect(GAME_FLOORS).toEqual(["Trailer Park", "Vietnam"]);
-  expect(playFloors(false)).toEqual(GAME_FLOORS);
-  expect(playFloors(true)).toEqual(["Trailer Park", "Vietnam", "Fantasy"]);
-  expect(gameNextFloor("Vietnam", false)).toBe("");
-  expect(gameNextFloor("Vietnam", true)).toBe("Fantasy");
-  expect(gameNextFloor("Fantasy", true)).toBe("");
-  expect([floorIsHidden("Fantasy", false), floorIsHidden("Fantasy", true), floorIsHidden("Template", true), floorIsHidden("", false), floorIsHidden("Vietnam", false)]).toEqual([true, false, true, false, false]);
+test("the game is three floors with no switch, and a floor still being built stays hidden without one", () => {
+  expect(GAME_FLOORS).toEqual(["Trailer Park", "Vietnam", "Fantasy"]);
+  expect(LATER_FLOORS).toEqual([]);
+  expect(fullGameOn()).toBe(false);
+  expect(playFloors()).toEqual(GAME_FLOORS);
+  expect(["Trailer Park", "Vietnam", "Fantasy"].map((f) => gameNextFloor(f))).toEqual(["Vietnam", "Fantasy", ""]);
+  expect(["Fantasy", "Dungeon", "Vietnam", "", "Template"].map((f) => floorIsHidden(f))).toEqual([false, false, false, false, true]);
+  expect(playFloors(true, ["Moon"])).toEqual([...GAME_FLOORS, "Moon"]);
+  expect(playFloors(false, ["Moon"])).toEqual(GAME_FLOORS);
+  expect([floorIsHidden("Moon", false, ["Moon"]), floorIsHidden("Moon", true, ["Moon"])]).toEqual([true, false]);
 });
 test("an item with a home floor rolls there and nowhere else; everything else rolls everywhere", () => {
-  const demo = floorAssets(LIB, "Trailor Park"), fant = floorAssets(LIB, "Fantasy");
-  expect(ids(demo)).toEqual(["cola", "t2cloak", "rat"]);
+  const tp = floorAssets(LIB, "Trailor Park"), fant = floorAssets(LIB, "Fantasy");
+  expect(ids(tp)).toEqual(["cola", "t2cloak", "rat"]);
   expect(ids(fant)).toEqual(ids(LIB));
+  expect(ids(floorAssets(LIB, "Dungeon"))).toEqual(ids(LIB)); // its sub-floor, tried on its own
   expect(ids(floorAssets(LIB, ""))).toEqual(ids(LIB));      // a level with no floor filters nothing
   expect(floorAssets(LIB, "Vietnam")).toBe(floorAssets(LIB, "Vietnam")); // kept, not rebuilt per roll
-  expect(ids(pedestalItemPool(demo, ["Heal"], "or"))).toEqual(["cola"]);
-  expect(ids(shopStock(demo, "T2"))).toEqual(["t2cloak"]);
-  expect(ids(enemyGearTagPool(demo, "Meelee"))).toEqual([]);
-  expect(ids(enemyTagPool(demo, "Enemies"))).toEqual(["rat"]);
+  expect(ids(pedestalItemPool(tp, ["Heal"], "or"))).toEqual(["cola"]);
+  expect(ids(shopStock(tp, "T2"))).toEqual(["t2cloak"]);
+  expect(ids(enemyGearTagPool(tp, "Meelee"))).toEqual([]);
+  expect(ids(enemyTagPool(tp, "Enemies"))).toEqual(["rat"]);
   expect(ids(shopStock(fant, "T2"))).toEqual(["t2cloak", "potion", "sword"]);
 });
 test("bodies on a floor with consumables of its own drop those alone", () => {
   expect(ids(floorLootAssets(LIB, "Fantasy")).sort()).toEqual(["potion"]);
   expect(ids(floorLootAssets(LIB, "Vietnam"))).toEqual(["cola", "t2cloak", "rat"]);
 });
-test("no menu, medal, Unlocks tile or run of the demo reaches a later floor", () => {
+test("a run of one floor never reaches another's sealed levels, and the menus know all three", () => {
   const lv = (id, floor, west, east) => { const l = migrateLevel({ id, name: id, floor, cols: 160, rows: 46 }); for (const k of Object.keys(l.conns)) l.conns[k] = { open: false, accepts: "" }; if (west) l.conns.W2 = { open: true, accepts: "" }; if (east) l.conns.E2 = { open: true, accepts: "" }; return l; };
   const levels = [lv("in", "Vietnam", 0, 1), lv("mid", "Vietnam", 1, 1), lv("out", "Vietnam", 1, 0), lv("fin", "Fantasy", 0, 1), lv("fmid", "Fantasy", 1, 1), lv("fout", "Fantasy", 1, 0), lv("tpl", "Template", 1, 1)];
-  expect(ids(menuLevelLineup(levels, false))).not.toEqual(expect.arrayContaining(["fin"]));
-  expect(ids(menuLevelLineup(levels, true))).toEqual(expect.arrayContaining(["fin"]));
-  expect(ids(menuLevelLineup(levels, true))).not.toContain("tpl");
+  expect(ids(menuLevelLineup(levels))).toEqual(expect.arrayContaining(["fin"]));
+  expect(ids(menuLevelLineup(levels))).not.toContain("tpl");
   expect(runFloors(levels)).toEqual(["Fantasy", "Vietnam"]);
   for (let s = 0; s < 30; s++) {
     const v = buildRun(levels, "s" + s, { floor: "Vietnam" }), f = buildRun(levels, "s" + s, { floor: "Fantasy" });
@@ -51,9 +54,11 @@ test("no menu, medal, Unlocks tile or run of the demo reaches a later floor", ()
     expect(f.order.map((k) => f.nodes[k].level.id)[0]).toBe("fin");
   }
   expect(levelOffRun({ floor: "Sewer" }, "Fantasy")).toBe(false);
-  expect(ids(unlockPool(LIB, "items"))).toEqual(["cola", "t2cloak"]);
+  expect(["Fantasy", "Vietnam", "Trailer Park", ""].map((f) => levelOffRun({ floor: "Dungeon" }, f))).toEqual([false, true, true, false]);
+  expect(runRole(lv("d", "Dungeon", 1, 1))).toBe("side");
+  expect(ids(unlockPool(LIB, "items"))).toEqual(["cola", "potion", "sword", "t2cloak"]);
   const room = { isRoom: true, floor: "Fantasy", enemies: { "1,1": { enemyId: "slime" } } }, other = { isRoom: true, floor: "", enemies: { "1,1": { enemyTag: "Enemies" } } };
-  expect([...gameKillableIds(LIB, [room, other])]).toEqual(["rat"]);
+  expect([...gameKillableIds(LIB, [room, other])].sort()).toEqual(["rat", "slime"]);
 });
 test("a closing scene that leads to a floor plays only on the way there", () => {
   const a = (id, over) => migrateAnim({ id, trigger: "floor", floor: "Vietnam", ...over }, () => "x");
@@ -101,16 +106,32 @@ describe("the REAL library's Fantasy floor", () => {
     expect(levels.length).toBeGreaterThan(8);
     for (let i = 0; i < 40; i++) expect(buildRun(lib.levels, "f" + i, { floor: "Fantasy" }).order.length).toBe(8);
   });
-  it("rolls none of its things on the two demo floors", () => {
+  it("rolls none of its things on the first two floors", () => {
     const ids = new Set(own.map((a) => a.id));
     for (const floor of ["Trailer Park", "Vietnam"]) for (const cats of [[], ["T2"], ["Rare"], ["Good"], ["Heal"]]) {
       expect(pedestalItemPool(floorAssets(lib.assets, floor), cats, "and").filter((a) => ids.has(a.id))).toEqual([]);
     }
   });
+  it("has a dungeon under it, and every way down comes back up", () => {
+    const base = lib.levels.filter((l) => l.floor === "Fantasy" && !l.isRoom && runRole(l) === "middle");
+    expect(base.length).toBeGreaterThanOrEqual(25);
+    let runs = 0; const seen = new Set();
+    for (let i = 0; i < 80; i++) {
+      const r = buildRun(lib.levels, "d" + i, { floor: "Fantasy" }), all = Object.values(r.nodes), down = all.filter((n) => n.level.floor === "Dungeon");
+      expect(r.order.length).toBe(8);
+      expect(all.every((n) => ["Fantasy", "Dungeon"].includes(n.level.floor))).toBe(true);
+      if (!down.length) continue;
+      runs++; for (const n of down) seen.add(n.level.id);
+      const gate = (n, k) => n.level.conns[k] && n.level.conns[k].open;
+      expect(down.some((n) => gate(n, "N1"))).toBe(true); expect(down.some((n) => gate(n, "N2"))).toBe(true);
+    }
+    expect(runs).toBeGreaterThan(5); expect(seen.size).toBeGreaterThan(3);
+    for (let i = 0; i < 20; i++) for (const floor of ["Trailer Park", "Vietnam"]) expect(Object.values(buildRun(lib.levels, "d" + i, { floor }).nodes).some((n) => ["Fantasy", "Dungeon"].includes(n.level.floor))).toBe(false);
+  });
   it("has no pedestal that can roll a Legendary, or that rolls nothing", () => {
     const pool = floorAssets(lib.assets, "Fantasy");
     const rooms = new Set(levels.flatMap((l) => Object.values(l.markers || {}).filter((m) => m.kind === "door").map((m) => m.tag)));
-    for (const l of lib.levels.filter((x) => levels.includes(x) || rooms.has(x.roomTag))) for (const m of Object.values(l.markers || {})) if (m.kind === "pedestal") {
+    for (const l of lib.levels.filter((x) => levels.includes(x) || x.floor === "Dungeon" || rooms.has(x.roomTag))) for (const m of Object.values(l.markers || {})) if (m.kind === "pedestal") {
       const got = pedestalItemPool(pool, m.cats, m.logic);
       expect([l.name, got.length > 0, got.filter((a) => itemRank(a) === "mystic").map((a) => a.name)]).toEqual([l.name, true, []]);
     }

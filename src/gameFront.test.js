@@ -607,13 +607,14 @@ describe("the character select's player card", () => {
   test("a finished floor goes on into the next floor in play order; after the last one the game ends", () => {
     expect(gameNextFloor("Trailer Park")).toBe("Vietnam");
     expect(gameNextFloor(" trailor park ")).toBe("Vietnam");   // either spelling
-    expect(gameNextFloor("Vietnam")).toBe("");
+    expect(gameNextFloor("Vietnam")).toBe("Fantasy");
+    expect(gameNextFloor("Fantasy")).toBe("");
     expect(gameNextFloor("Moon")).toBe("");
     expect(gameNextFloor("")).toBe("");
   });
-  test("no Floor Complete card: a finished floor goes straight on, and the last one says To be continued", () => {
+  test("no Floor Complete card: a finished floor goes straight on, and the last one says The End", () => {
     expect(floorEndView(gameNextFloor("Trailer Park"))).toBe("nextFloor");
-    expect(floorEndView(gameNextFloor("Vietnam"))).toBe("toBeContinued");
+    expect(floorEndView(gameNextFloor("Vietnam"))).toBe("nextFloor");
     expect(floorEndView(gameNextFloor(GAME_FLOORS[GAME_FLOORS.length - 1]))).toBe("toBeContinued");
     expect(floorEndView("")).toBe("toBeContinued");   // a next floor no run can be laid on yet
     for (const v of ["nextFloor", "toBeContinued"]) expect(v).not.toMatch(/floorDone/);

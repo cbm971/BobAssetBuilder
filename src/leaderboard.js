@@ -24,7 +24,7 @@
 export const LEADERBOARD_URL = "https://bob-leaderboard.bob-leaderboard.workers.dev";
 // Which board a post goes to. The Beta (two floors) has its own; a full release with more floors
 // would score higher for the same play, so it gets a fresh board ("v1") and the Beta's stays as it was.
-export const LEADERBOARD_BOARD = "beta";
+export const LEADERBOARD_BOARD = "v1";
 
 export const LB_NAME_MAX = 16;          // characters on the board
 export const LB_SCORE_MAX = 5000000;    // far above any real run (a kill is 100, a level 500); a typed-in 999999999 is refused
