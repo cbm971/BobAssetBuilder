@@ -478,6 +478,7 @@ const useFullscreen = () => {
 // which save file is in use, 1..GAME_SLOTS (gameFront.js); left/right or a click steps it.
 export const GAME_CREDITS = [
   ["A game by", "Blake"],
+  ...["Concept", "Direction", "Game Design", "Character Design", "Art Work"].map((role) => [role, "Blake"]),
   ["Icons", "game-icons.net (Lorc, Delapouite and contributors), CC BY 3.0"],
   ["More icons", "Material Design Icons, Apache 2.0"],
 ];
@@ -533,7 +534,7 @@ export function OptionsPanel({ options, setOptions, back, click, overlay, onUplo
     <Panel>
       <div className="gHead">Credits</div>
       <div className="gCredits" ref={credRef}>
-        {[...GAME_CREDITS, ...SOUND_MAKERS].map(([what, who]) => <div key={who} className="gCredit"><span>{what}</span><b>{who}</b></div>)}
+        {[...GAME_CREDITS, ...SOUND_MAKERS].map(([what, who]) => <div key={what + who} className="gCredit"><span>{what}</span><b>{who}</b></div>)}
         <div className="gCredit"><span>Sounds from</span><b>Freesound (freesound.org), Creative Commons</b></div>
         {freesoundCredits(sounds).map((f) => <div key={f.id} className="gCredit gCreditSm"><span>{f.title}</span><b>{f.author}, freesound.org/s/{f.id}</b></div>)}
       </div>
