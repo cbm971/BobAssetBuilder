@@ -1,5 +1,5 @@
 {
- "set": "348d60657bec1333",
+ "set": "4f4f2069ef845745",
  "part": 1,
  "assets": [
   {
@@ -313498,7 +313498,7 @@
   },
   {
    "id": "dkarms1",
-   "name": "DK Arms",
+   "name": "Big Ape Arms",
    "type": "weapon",
    "wtype": "ranged",
    "guideId": "oipvf3l",
@@ -320088,7 +320088,7 @@
    "projectileId": "dkbarl1",
    "projectileSpeed": 5,
    "projectileRange": 35,
-   "damage": 25,
+   "damage": 60,
    "fireRate": 0.5,
    "clipSize": 1,
    "reloadTime": 2.3,
@@ -320120,13 +320120,22 @@
     "Arms",
     "Furry"
    ],
-   "value": 30,
+   "value": 29,
    "rank": "legendary",
    "sounds": {
-    "hit": "6hh0w94",
+    "hit": "ynj37i2",
     "fire": "m2jvkmv"
    },
-   "savedAt": 1791656423785
+   "savedAt": 1798038981899,
+   "editedFrom": 1794915849779,
+   "boomerang": false,
+   "pickupCount": 3,
+   "throwBlast": false,
+   "chargeLaser": false,
+   "chargeTime": 0.65,
+   "beamTime": 0.55,
+   "backstab": 0,
+   "automatic": false
   },
   {
    "id": "dkbarl1",
@@ -352033,7 +352042,7 @@
   },
   {
    "id": "fm2kfx9",
-   "name": "Pokeball",
+   "name": "Pakeball",
    "type": "weapon",
    "angles": {
     "front": [],
@@ -353982,16 +353991,18 @@
     "back": [],
     "crouch": []
    },
-   "savedAt": 1793454712895,
+   "savedAt": 1798038981899,
    "explodeChar": "💥",
    "landChar": "🔥",
-   "value": 7,
+   "value": 10,
    "rank": "rare",
    "sounds": {
     "throw": "qd117xl",
-    "land": "b5a8mj0"
+    "land": "4283rx2"
    },
-   "editedFrom": 1792266695004
+   "editedFrom": 1795907887785,
+   "boomerang": false,
+   "pickupCount": 3
   },
   {
    "id": "fnzre7x",
