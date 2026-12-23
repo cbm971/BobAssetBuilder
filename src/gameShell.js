@@ -21,6 +21,7 @@ import {
   starterRoster, pickStartLook, selectGridCols, selectGridFill, selectBoxPx, SELECT_GRID_ROWS_SHOWN, FIGHTER_PORTRAIT_FRAC, SOON_PORTRAIT_FRAC, gridStep, DIFFICULTIES, difficultyOf, diffPointsFlash, stepMenuWalker, starterLock,
   starterStats, lookFloorMedals, gameMenuRows, stepGameSlot,
 } from "./gameFront";
+import { SOUND_MAKERS, freesoundCredits } from "./soundCredits";
 import { boardRows, cleanName, LB_NAME_MAX } from "./leaderboard";
 
 const fmtNum = (n) => Math.round(Number(n) || 0).toLocaleString("en-US");
@@ -480,7 +481,8 @@ export const GAME_CREDITS = [
   ["Icons", "game-icons.net (Lorc, Delapouite and contributors), CC BY 3.0"],
   ["More icons", "Material Design Icons, Apache 2.0"],
 ];
-export function OptionsPanel({ options, setOptions, back, click, overlay, onUpload, slot, setSlot }) {
+export function OptionsPanel({ options, setOptions, back, click, overlay, onUpload, slot, setSlot, sounds }) {
+  const credRef = useRef(null);
   const [at, setAt] = useState(0);
   const [upStatus, setUpStatus] = useState("");
   const [credits, setCredits] = useState(false);
@@ -524,13 +526,17 @@ export function OptionsPanel({ options, setOptions, back, click, overlay, onUplo
     try { setUpStatus(await onUpload(f)); } catch { setUpStatus("Could not read that file"); }
   };
   const shut = () => { click(); setCredits(false); };
-  useMenuKeys(true, { move: (d) => { if (!credits) setAt((i) => menuStep(rows, i, d)); }, side: nudge, pick: () => (credits ? shut() : pick(rows[at])), back: () => (credits ? shut() : back()) });
+  useMenuKeys(true, { move: (d) => { if (!credits) setAt((i) => menuStep(rows, i, d)); else if (credRef.current) credRef.current.scrollTop += d * 60; }, side: nudge, pick: () => (credits ? shut() : pick(rows[at])), back: () => (credits ? shut() : back()) });
   // CREDITS (2026-12-21), a row in here so the main menu stays his list. The game-icons.net symbols
   // are CC BY 3.0: the game has to name them, and until this nothing in it did.
   if (credits) return (
     <Panel>
       <div className="gHead">Credits</div>
-      {GAME_CREDITS.map(([what, who]) => <div key={what} className="gCredit"><span>{what}</span><b>{who}</b></div>)}
+      <div className="gCredits" ref={credRef}>
+        {[...GAME_CREDITS, ...SOUND_MAKERS].map(([what, who]) => <div key={who} className="gCredit"><span>{what}</span><b>{who}</b></div>)}
+        <div className="gCredit"><span>Sounds from</span><b>Freesound (freesound.org), Creative Commons</b></div>
+        {freesoundCredits(sounds).map((f) => <div key={f.id} className="gCredit gCreditSm"><span>{f.title}</span><b>{f.author}, freesound.org/s/{f.id}</b></div>)}
+      </div>
       <MenuList rows={[{ id: "__back", label: "Back" }]} at={0} setAt={() => {}} onPick={shut} className="gBackOnly" />
     </Panel>
   );
@@ -795,7 +801,7 @@ export function GamePause({ onResume, onQuit, options, setOptions, click }) {
 }
 
 // ---------- the shell: whichever menu screen is up, over the scene ----------
-export function GameShell({ view, setView, ready, saves, slot, setSlot, options, setOptions, record, assets, renderArt, renderDressed, renderHead, statIcon, abilitiesOf, floors, killable, sceneFor, onStartGame, onLoad, onUpload, onDelete, gameOver, onRetry, onGameOverMenu, note, click, lb, lbMem, onLbPosted, runEnd }) {
+export function GameShell({ sounds, view, setView, ready, saves, slot, setSlot, options, setOptions, record, assets, renderArt, renderDressed, renderHead, statIcon, abilitiesOf, floors, killable, sceneFor, onStartGame, onLoad, onUpload, onDelete, gameOver, onRetry, onGameOverMenu, note, click, lb, lbMem, onLbPosted, runEnd }) {
   const toMenu = React.useCallback(() => setView("menu"), [setView]);
   const [menuAt, setMenuAt] = useState(0);
   const vp = useViewport();
@@ -811,7 +817,7 @@ export function GameShell({ view, setView, ready, saves, slot, setSlot, options,
       {view === "menu" && <MainMenu go={setView} note={note} click={click} at={menuAt} setAt={setMenuAt} rows={gameMenuRows(!!(lb && lb.enabled))} />}
       {view === "select" && <CharacterSelect assets={assets} record={record} renderArt={renderArt} renderDressed={renderDressed} renderHead={renderHead} statIcon={statIcon} abilitiesOf={abilitiesOf} floors={floors} difficulty={options.difficulty} onStart={onStartGame} back={toMenu} click={click} vp={vp} />}
       {view === "load" && <LoadGame saves={saves} onLoad={onLoad} onDelete={onDelete} back={toMenu} click={click} />}
-      {view === "options" && <OptionsPanel options={options} setOptions={setOptions} back={toMenu} click={click} onUpload={onUpload} slot={slot} setSlot={setSlot} />}
+      {view === "options" && <OptionsPanel options={options} setOptions={setOptions} back={toMenu} click={click} onUpload={onUpload} slot={slot} setSlot={setSlot} sounds={sounds} />}
       {view === "unlocks" && <Unlocks assets={assets} record={record} killable={killable} renderArt={renderArt} back={toMenu} click={click} />}
       {view === "quit" && <QuitScreen back={toMenu} />}
       {(view === "nextFloor" || view === "reroll") && <div className="gScreen gBlack" />}
@@ -906,6 +912,9 @@ export const GAME_CSS = `
 .gTile.got{border-color:rgba(241,239,228,.4);background:radial-gradient(circle at 50% 40%,rgba(255,255,255,.16),rgba(0,0,0,.12) 75%)}
 .gCredit{display:flex;gap:1.4em;justify-content:space-between;align-items:baseline;margin:.7vh 0;font-size:clamp(14px,1.2vw,19px);color:#fff}
 .gCredit b{text-align:right;color:#ffe45c;max-width:30em}
+.gCredits{max-height:58vh;overflow-x:hidden;overflow-y:auto;padding-right:14px;scrollbar-width:thin;scrollbar-color:rgba(241,239,228,.35) transparent}
+.gCreditSm{font-size:clamp(12px,.95vw,15px);margin:.45vh 0}
+.gCreditSm span{text-transform:capitalize}
 .gHover{height:1.6em;margin:1.2vh 0 .4vh;font-size:clamp(14px,1.2vw,19px);letter-spacing:.1em;text-transform:uppercase;color:#fff}
 .gBackOnly{margin-top:.6vh}
 .gItem,.gTab,.gDel,.gFighter,.gDiff,.gStart,.gSelBack{user-select:none;-webkit-user-select:none}

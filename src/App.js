@@ -31775,7 +31775,7 @@ export default function AssetStudio({ game = false } = {}) {
         <GameShell view={gameView === "play" ? "menu" : gameView} setView={setGameView} ready={gameReady}
           saves={gameSaves} slot={gameSlot} setSlot={setGameSlot} options={gameOptions} setOptions={setGameOptions} record={gameRecord} assets={allAssets} renderArt={gameArt} renderDressed={(look, px, frac) => gameArt(gameDressed(look), px, frac)} renderHead={gameHead}
           statIcon={(k, px) => sym(k, null, px)} abilitiesOf={lookAbilityRows} floors={gameFloors} killable={gameKillable} sceneFor={menuSceneFor}
-          onStartGame={(look, diff) => gameNewGame(look, diff)} onLoad={gameLoadGame} onUpload={gameUploadFile} onDelete={(id) => putGameSaves(dropGameSave(gameSavesRef.current, id))}
+          onStartGame={(look, diff) => gameNewGame(look, diff)} onLoad={gameLoadGame} onUpload={gameUploadFile} sounds={soundRecs} onDelete={(id) => putGameSaves(dropGameSave(gameSavesRef.current, id))}
           gameOver={gameOverInfo} onRetry={gameRetry} onGameOverMenu={() => { setGameOverInfo(null); setGameView("menu"); }} note={gameNote} click={gameClick}
           lb={gameLb} lbMem={gameLbMem} onLbPosted={gameLbPosted} runEnd={gameEndInfo} />
         {unlockBannerEl}

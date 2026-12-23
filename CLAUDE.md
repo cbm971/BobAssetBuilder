@@ -654,6 +654,8 @@ plus traps it does not cover:
 - Options volumes go through `bobAudio.setVolumes` (master gain + music element); the studio
   never calls it. The game's music follows the slider, not the studio's 🎵 toggle.
 - **Credits** is a row inside Options (main menu only, `GAME_CREDITS`, gameShell.js), so the main menu stays his list.
+  Sounds are credited from their own names (`src/soundCredits.js`): **keep a Freesound download's `<id>__<author>__<title>` name**, a renamed one loses
+  its credit. Other makers go in `SOUND_MAKERS`.
 - **Options → Upload File (2026-10-18)** takes a file from the studio (Export everything, or one asset) and
   updates THIS address's items from it (`gameUploadFile`, App.js; the row is `onUpload` on OptionsPanel, main
   menu only). It is the studio's `restoreBackup`, but a full export is passed in as a version-1 backup, so it
