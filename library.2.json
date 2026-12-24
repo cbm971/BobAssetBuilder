@@ -1,5 +1,5 @@
 {
- "set": "b6aea14415105c9c",
+ "set": "9b38f7091dba1bb5",
  "part": 2,
  "assets": [
   {
@@ -1032745,7 +1032745,7 @@
   },
   {
    "id": "fm2kfx9",
-   "name": "Pokeball",
+   "name": "Pakeball",
    "type": "weapon",
    "angles": {
     "front": [],
@@ -1034694,7 +1034694,7 @@
     "back": [],
     "crouch": []
    },
-   "savedAt": 1795907887785,
+   "savedAt": 1798038981899,
    "explodeChar": "💥",
    "landChar": "🔥",
    "value": 10,
@@ -1034703,7 +1034703,7 @@
     "throw": "qd117xl",
     "land": "4283rx2"
    },
-   "editedFrom": 1794915849784,
+   "editedFrom": 1795907887785,
    "boomerang": false,
    "pickupCount": 3
   },

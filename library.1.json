@@ -1,5 +1,5 @@
 {
- "set": "b6aea14415105c9c",
+ "set": "9b38f7091dba1bb5",
  "part": 1,
  "assets": [
   {
@@ -773228,7 +773228,7 @@
   },
   {
    "id": "dkarms1",
-   "name": "DK Arms",
+   "name": "Big Ape Arms",
    "type": "weapon",
    "wtype": "ranged",
    "guideId": "oipvf3l",
@@ -779856,8 +779856,8 @@
     "hit": "ynj37i2",
     "fire": "m2jvkmv"
    },
-   "savedAt": 1794915849779,
-   "editedFrom": 1792333867493,
+   "savedAt": 1798038981899,
+   "editedFrom": 1794915849779,
    "boomerang": false,
    "pickupCount": 3,
    "throwBlast": false,
