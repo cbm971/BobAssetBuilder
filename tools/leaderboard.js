@@ -6,7 +6,7 @@
 //   node tools/leaderboard.js recent           the newest 50 posts, with ids        (admin key)
 //   node tools/leaderboard.js remove <id> ...  take entries off the board for good  (admin key)
 //
-// Options: --board <name> (default "v1"; the two-floor Beta's is "beta"), --url <address> (default LEADERBOARD_URL in
+// Options: --board <name> (default "beta", the game's one board), --url <address> (default LEADERBOARD_URL in
 // src/leaderboard.js). The admin key is the Worker secret ADMIN_KEY; this reads it from
 // BOB_LB_ADMIN_KEY, else %LOCALAPPDATA%\BobOkay\leaderboard-admin-key.txt (written at deploy, never
 // committed: anyone holding it can delete scores).
@@ -18,7 +18,7 @@ const path = require("path");
 const ROOT = path.join(__dirname, "..");
 const args = process.argv.slice(2);
 const opt = (name, d) => { const i = args.indexOf("--" + name); if (i < 0) return d; const v = args[i + 1]; args.splice(i, 2); return v; };
-const board = opt("board", "v1");
+const board = opt("board", "beta");
 const builtIn = (fs.readFileSync(path.join(ROOT, "src", "leaderboard.js"), "utf8").match(/export const LEADERBOARD_URL = "([^"]*)"/) || [])[1] || "";
 const base = String(opt("url", builtIn) || "").replace(/\/+$/, "");
 const KEY_FILE = path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), "AppData", "Local"), "BobOkay", "leaderboard-admin-key.txt");

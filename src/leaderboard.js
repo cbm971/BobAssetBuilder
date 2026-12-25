@@ -22,9 +22,10 @@
 // leaderboard/README.md). Empty = no leaderboard: the game shows no name box and no menu row, and
 // plays exactly as before.
 export const LEADERBOARD_URL = "https://bob-leaderboard.bob-leaderboard.workers.dev";
-// Which board a post goes to. The Beta (two floors) has its own; a full release with more floors
-// would score higher for the same play, so it gets a fresh board ("v1") and the Beta's stays as it was.
-export const LEADERBOARD_BOARD = "v1";
+// Which board a post goes to: the ONE board since 2026-11-28, whatever floors the game has. A switch to a
+// fresh "v1" with the third floor (2026-12-23) hid every score; Blake asked for it back (2026-12-24).
+// Never change this unless he asks for a new board.
+export const LEADERBOARD_BOARD = "beta";
 
 export const LB_NAME_MAX = 16;          // characters on the board
 export const LB_SCORE_MAX = 5000000;    // far above any real run (a kill is 100, a level 500); a typed-in 999999999 is refused

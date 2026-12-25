@@ -702,7 +702,8 @@ plus traps it does not cover:
   suppose hate speech"). Only the word that carries it goes ("big ****"); plain swearing stays. The lists
   are base64 in src/leaderboard.js, never plain. The client masks before posting, and the Worker masks on
   write AND on every read, so adding a word and redeploying the Worker also scrubs names already on the board.
-- The board key is `v1` for the three-floor game (2026-12-23). The two-floor Beta's board, `beta`, stays as it was.
+- The board key is `beta`, for every version of the game. Switching it to `v1` with the third floor (2026-12-23) hid
+  all his players' scores and he asked for them back (2026-12-24): never start a new board unless he asks.
 - The name box's CSS is `.gRoot .gLb input.gLbName`. The studio's `.bb input:not([type])` (font:inherit, the
   blue box) beats a plain class, and the game still sits inside `.bb`.
 - A packaged build must keep `LEADERBOARD_URL`. The Worker answers any origin (`*`), a local file included.

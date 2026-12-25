@@ -49,4 +49,4 @@ admin key.
 - `schema.sql` is safe to re-run (every statement is `IF NOT EXISTS`). A new column needs an
   `ALTER TABLE` run by hand with `wrangler d1 execute --remote --command "..."`.
 - `LB_BUCKET` in `src/leaderboard.js` must match the `score / 100` in the triggers (a test checks).
-- The full release gets its own board: change `LEADERBOARD_BOARD`. The Beta's board stays as it was.
+- The game keeps one board, `beta` (`LEADERBOARD_BOARD`). Start a new one only if Blake asks.
